@@ -1,0 +1,292 @@
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import '../config/app_config.dart';
+import '../models/user_model.dart';
+import 'api_service.dart';
+
+class AuthService {
+  final ApiService _apiService = ApiService();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    clientId: AppConfig.googleOAuthId,
+  );
+  
+  // Login with email and password
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    try {
+      final response = await _apiService.post(
+        AppConfig.loginEndpoint,
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = response.data;
+        
+        // Store tokens
+        if (data['access_token'] != null) {
+          await _apiService.setAccessToken(data['access_token']);
+        }
+        if (data['refresh_token'] != null) {
+          await _apiService.setRefreshToken(data['refresh_token']);
+        }
+        
+        // Store user data
+        if (data['user'] != null) {
+          await _saveUserData(User.fromJson(data['user']));
+        }
+        
+        // Mark as logged in
+        await _setLoggedIn(true);
+        
+        return {
+          'success': true,
+          'user': data['user'] != null ? User.fromJson(data['user']) : null,
+          'message': 'Login successful',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': 'Login failed',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+  
+  // Register new user
+  Future<Map<String, dynamic>> register({
+    required String email,
+    required String password,
+    required String fullName,
+    required String role,
+    String? phoneNumber,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        AppConfig.registerEndpoint,
+        data: {
+          'email': email,
+          'password': password,
+          'full_name': fullName,
+          'role': role,
+          if (phoneNumber != null) 'phone_number': phoneNumber,
+        },
+      );
+      
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = response.data;
+        
+        // Store tokens if provided
+        if (data['access_token'] != null) {
+          await _apiService.setAccessToken(data['access_token']);
+        }
+        if (data['refresh_token'] != null) {
+          await _apiService.setRefreshToken(data['refresh_token']);
+        }
+        
+        // Store user data
+        if (data['user'] != null) {
+          await _saveUserData(User.fromJson(data['user']));
+        }
+        
+        // Mark as logged in
+        await _setLoggedIn(true);
+        
+        return {
+          'success': true,
+          'user': data['user'] != null ? User.fromJson(data['user']) : null,
+          'message': 'Registration successful',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': 'Registration failed',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+  
+  // Google Sign In
+  Future<Map<String, dynamic>> signInWithGoogle() async {
+    try {
+      // Trigger Google Sign In
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      
+      if (googleUser == null) {
+        return {
+          'success': false,
+          'message': 'Google sign in cancelled',
+        };
+      }
+      
+      // Get authentication details
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      
+      // Send to backend
+      final response = await _apiService.post(
+        AppConfig.googleAuthEndpoint,
+        data: {
+          'id_token': googleAuth.idToken,
+          'access_token': googleAuth.accessToken,
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = response.data;
+        
+        // Store tokens
+        if (data['access_token'] != null) {
+          await _apiService.setAccessToken(data['access_token']);
+        }
+        if (data['refresh_token'] != null) {
+          await _apiService.setRefreshToken(data['refresh_token']);
+        }
+        
+        // Store user data
+        if (data['user'] != null) {
+          await _saveUserData(User.fromJson(data['user']));
+        }
+        
+        // Mark as logged in
+        await _setLoggedIn(true);
+        
+        return {
+          'success': true,
+          'user': data['user'] != null ? User.fromJson(data['user']) : null,
+          'message': 'Google sign in successful',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': 'Google authentication failed',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+  
+  // Logout
+  Future<void> logout() async {
+    try {
+      // Sign out from Google
+      await _googleSignIn.signOut();
+      
+      // Clear tokens
+      await _apiService.clearTokens();
+      
+      // Clear user data
+      await _clearUserData();
+      
+      // Mark as logged out
+      await _setLoggedIn(false);
+    } catch (e) {
+      // Even if there's an error, clear local data
+      await _apiService.clearTokens();
+      await _clearUserData();
+      await _setLoggedIn(false);
+    }
+  }
+  
+  // Check if user is logged in
+  Future<bool> isLoggedIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(AppConfig.isLoggedInKey) ?? false;
+  }
+  
+  // Get current user
+  Future<User?> getCurrentUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString(AppConfig.userDataKey);
+      
+      if (userJson != null) {
+        return User.fromJson(json.decode(userJson));
+      }
+      
+      // If no cached user, fetch from API
+      final response = await _apiService.get(AppConfig.getUserEndpoint);
+      
+      if (response.statusCode == 200) {
+        final user = User.fromJson(response.data);
+        await _saveUserData(user);
+        return user;
+      }
+      
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+  
+  // Get user role
+  Future<String?> getUserRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(AppConfig.userRoleKey);
+  }
+  
+  // Update user profile
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
+    try {
+      final response = await _apiService.put(
+        AppConfig.updateUserEndpoint,
+        data: data,
+      );
+      
+      if (response.statusCode == 200) {
+        final user = User.fromJson(response.data);
+        await _saveUserData(user);
+        
+        return {
+          'success': true,
+          'user': user,
+          'message': 'Profile updated successfully',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': 'Failed to update profile',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+  
+  // Private helper methods
+  Future<void> _saveUserData(User user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConfig.userDataKey, json.encode(user.toJson()));
+    await prefs.setString(AppConfig.userRoleKey, user.role);
+  }
+  
+  Future<void> _clearUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConfig.userDataKey);
+    await prefs.remove(AppConfig.userRoleKey);
+  }
+  
+  Future<void> _setLoggedIn(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConfig.isLoggedInKey, value);
+  }
+}

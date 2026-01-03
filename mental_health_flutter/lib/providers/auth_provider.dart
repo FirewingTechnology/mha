@@ -1,0 +1,186 @@
+import 'package:flutter/foundation.dart';
+import '../models/user_model.dart';
+import '../services/auth_service.dart';
+
+class AuthProvider with ChangeNotifier {
+  final AuthService _authService = AuthService();
+  
+  User? _currentUser;
+  bool _isLoggedIn = false;
+  bool _isLoading = false;
+  String? _errorMessage;
+  
+  User? get currentUser => _currentUser;
+  bool get isLoggedIn => _isLoggedIn;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  String? get userRole => _currentUser?.role;
+  
+  // Initialize auth state
+  Future<void> init() async {
+    _isLoading = true;
+    notifyListeners();
+    
+    try {
+      _isLoggedIn = await _authService.isLoggedIn();
+      if (_isLoggedIn) {
+        _currentUser = await _authService.getCurrentUser();
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+  
+  // Login
+  Future<bool> login(String email, String password) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    
+    try {
+      final result = await _authService.login(email, password);
+      
+      if (result['success']) {
+        _currentUser = result['user'];
+        _isLoggedIn = true;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = result['message'];
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+  
+  // Register
+  Future<bool> register({
+    required String email,
+    required String password,
+    required String fullName,
+    required String role,
+    String? phoneNumber,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    
+    try {
+      final result = await _authService.register(
+        email: email,
+        password: password,
+        fullName: fullName,
+        role: role,
+        phoneNumber: phoneNumber,
+      );
+      
+      if (result['success']) {
+        _currentUser = result['user'];
+        _isLoggedIn = true;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = result['message'];
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+  
+  // Google Sign In
+  Future<bool> signInWithGoogle() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    
+    try {
+      final result = await _authService.signInWithGoogle();
+      
+      if (result['success']) {
+        _currentUser = result['user'];
+        _isLoggedIn = true;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = result['message'];
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+  
+  // Logout
+  Future<void> logout() async {
+    _isLoading = true;
+    notifyListeners();
+    
+    try {
+      await _authService.logout();
+      _currentUser = null;
+      _isLoggedIn = false;
+    } catch (e) {
+      _errorMessage = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+  
+  // Update profile
+  Future<bool> updateProfile(Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    
+    try {
+      final result = await _authService.updateProfile(data);
+      
+      if (result['success']) {
+        _currentUser = result['user'];
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = result['message'];
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+  
+  // Clear error
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+}

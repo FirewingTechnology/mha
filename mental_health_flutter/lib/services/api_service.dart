@@ -1,0 +1,250 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../config/app_config.dart';
+
+class ApiService {
+  static final ApiService _instance = ApiService._internal();
+  factory ApiService() => _instance;
+  
+  late Dio _dio;
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  
+  ApiService._internal() {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: AppConfig.apiUrl,
+        connectTimeout: const Duration(milliseconds: AppConfig.connectionTimeout),
+        receiveTimeout: const Duration(milliseconds: AppConfig.receiveTimeout),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+    
+    // Add interceptors
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          // Add access token to headers
+          final token = await getAccessToken();
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          return handler.next(options);
+        },
+        onError: (error, handler) async {
+          // Handle token expiration
+          if (error.response?.statusCode == 401) {
+            // Try to refresh token
+            final refreshed = await _refreshToken();
+            if (refreshed) {
+              // Retry the request
+              final token = await getAccessToken();
+              error.requestOptions.headers['Authorization'] = 'Bearer $token';
+              return handler.resolve(await _dio.fetch(error.requestOptions));
+            }
+          }
+          return handler.next(error);
+        },
+        onResponse: (response, handler) {
+          return handler.next(response);
+        },
+      ),
+    );
+    
+    // Add logging interceptor in debug mode
+    _dio.interceptors.add(
+      LogInterceptor(
+        requestBody: true,
+        responseBody: true,
+        error: true,
+        requestHeader: true,
+        responseHeader: false,
+      ),
+    );
+  }
+  
+  Dio get dio => _dio;
+  
+  // Token management
+  Future<String?> getAccessToken() async {
+    return await _storage.read(key: AppConfig.accessTokenKey);
+  }
+  
+  Future<void> setAccessToken(String token) async {
+    await _storage.write(key: AppConfig.accessTokenKey, value: token);
+  }
+  
+  Future<String?> getRefreshToken() async {
+    return await _storage.read(key: AppConfig.refreshTokenKey);
+  }
+  
+  Future<void> setRefreshToken(String token) async {
+    await _storage.write(key: AppConfig.refreshTokenKey, value: token);
+  }
+  
+  Future<void> clearTokens() async {
+    await _storage.delete(key: AppConfig.accessTokenKey);
+    await _storage.delete(key: AppConfig.refreshTokenKey);
+  }
+  
+  Future<bool> _refreshToken() async {
+    try {
+      final refreshToken = await getRefreshToken();
+      if (refreshToken == null) return false;
+      
+      final response = await _dio.post(
+        AppConfig.refreshTokenEndpoint,
+        data: {'refresh_token': refreshToken},
+      );
+      
+      if (response.statusCode == 200) {
+        final data = response.data;
+        if (data['access_token'] != null) {
+          await setAccessToken(data['access_token']);
+          if (data['refresh_token'] != null) {
+            await setRefreshToken(data['refresh_token']);
+          }
+          return true;
+        }
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+  
+  // Generic API methods
+  Future<Response> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.get(
+        endpoint,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+  
+  Future<Response> post(
+    String endpoint, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.post(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+  
+  Future<Response> put(
+    String endpoint, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.put(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+  
+  Future<Response> delete(
+    String endpoint, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.delete(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+  
+  Future<Response> patch(
+    String endpoint, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      return await _dio.patch(
+        endpoint,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+  
+  String _handleError(DioException error) {
+    String errorMessage = 'An error occurred';
+    
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout) {
+      errorMessage = 'Connection timeout. Please check your internet connection.';
+    } else if (error.type == DioExceptionType.badResponse) {
+      final statusCode = error.response?.statusCode;
+      final data = error.response?.data;
+      
+      if (data is Map && data.containsKey('message')) {
+        errorMessage = data['message'];
+      } else if (data is Map && data.containsKey('detail')) {
+        errorMessage = data['detail'];
+      } else {
+        switch (statusCode) {
+          case 400:
+            errorMessage = 'Bad request';
+            break;
+          case 401:
+            errorMessage = 'Unauthorized. Please login again.';
+            break;
+          case 403:
+            errorMessage = 'Forbidden. You don\'t have permission.';
+            break;
+          case 404:
+            errorMessage = 'Resource not found';
+            break;
+          case 500:
+            errorMessage = 'Internal server error';
+            break;
+          default:
+            errorMessage = 'Error: $statusCode';
+        }
+      }
+    } else if (error.type == DioExceptionType.cancel) {
+      errorMessage = 'Request cancelled';
+    } else {
+      errorMessage = 'Network error. Please check your internet connection.';
+    }
+    
+    return errorMessage;
+  }
+}
