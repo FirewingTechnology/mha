@@ -365,15 +365,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
       itemCount: _doctors.length,
       itemBuilder: (context, index) {
         final doctor = _doctors[index];
-        final doctorName = doctor.user?.fullName ?? 'Dr. Unknown';
         return DoctorCard(
-          name: doctorName,
-          specialization: doctor.specialization ?? 'Specialist',
-          rating: 4.5,
-          reviews: 150,
-          fee: double.tryParse(doctor.consultationFee.toString()) ?? 500.0,
+          doctor: doctor,
           onBookTap: () {
-            _showBookingDialog(context, doctorName);
+            final docName = doctor.user?.fullName ?? 'Dr. Unknown';
+            _showBookingDialog(context, docName);
           },
         );
       },

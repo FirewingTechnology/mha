@@ -235,6 +235,40 @@ class AppointmentService {
     }
   }
   
+  // Get doctors with advanced filters (search, pagination, etc.)
+  Future<Map<String, dynamic>> getDoctorsWithFilters(Map<String, dynamic> params) async {
+    try {
+      final response = await _apiService.get(
+        AppConfig.getDoctorsEndpoint,
+        queryParameters: params,
+      );
+      
+      if (response.statusCode == 200) {
+        final responseData = response.data is Map ? response.data : {'data': response.data};
+        
+        // Parse doctors list
+        final List<dynamic> doctorsList = responseData['doctors'] ?? 
+                                          responseData['data'] ?? [];
+        final doctors = doctorsList.map((json) => Doctor.fromJson(json)).toList();
+        
+        // Parse pagination info
+        final int totalPages = responseData['totalPages'] ?? 
+                               ((responseData['total'] ?? 0) / (params['limit'] ?? 9)).ceil();
+        
+        return {
+          'doctors': doctors,
+          'totalPages': totalPages,
+          'total': responseData['total'] ?? doctors.length,
+        };
+      }
+      
+      return {'doctors': [], 'totalPages': 1, 'total': 0};
+    } catch (e) {
+      Logger.error('Error getting doctors with filters', 'AppointmentService', e);
+      rethrow;
+    }
+  }
+  
   // Get all counselors
   Future<List<Counselor>> getCounselors({String? specialization}) async {
     try {
@@ -257,6 +291,40 @@ class AppointmentService {
       return [];
     } catch (e) {
       Logger.error('Error getting counselors', 'AppointmentService', e);
+      rethrow;
+    }
+  }
+  
+  // Get counselors with advanced filters (search, pagination, etc.)
+  Future<Map<String, dynamic>> getCounselorsWithFilters(Map<String, dynamic> params) async {
+    try {
+      final response = await _apiService.get(
+        AppConfig.getCounselorsEndpoint,
+        queryParameters: params,
+      );
+      
+      if (response.statusCode == 200) {
+        final responseData = response.data is Map ? response.data : {'data': response.data};
+        
+        // Parse counselors list
+        final List<dynamic> counselorsList = responseData['counselors'] ?? 
+                                             responseData['data'] ?? [];
+        final counselors = counselorsList.map((json) => Counselor.fromJson(json)).toList();
+        
+        // Parse pagination info
+        final int totalPages = responseData['totalPages'] ?? 
+                               ((responseData['total'] ?? 0) / (params['limit'] ?? 9)).ceil();
+        
+        return {
+          'counselors': counselors,
+          'totalPages': totalPages,
+          'total': responseData['total'] ?? counselors.length,
+        };
+      }
+      
+      return {'counselors': [], 'totalPages': 1, 'total': 0};
+    } catch (e) {
+      Logger.error('Error getting counselors with filters', 'AppointmentService', e);
       rethrow;
     }
   }
