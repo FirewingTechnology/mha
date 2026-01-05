@@ -13,7 +13,7 @@ import '../../services/appointment_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/chat_service.dart';
 import '../../models/appointment_model.dart';
-import '../../models/doctor_model.dart';
+import '../../models/user_model.dart';
 import '../../models/chat_model.dart';
 
 class PatientDashboard extends StatefulWidget {
@@ -175,6 +175,26 @@ class _PatientDashboardState extends State<PatientDashboard> {
         return _buildChatsTab();
       case 4:
         return _buildProfileTab();
+      case 5:
+        return _buildMeditateTab();
+      case 6:
+        return _buildMotionTab();
+      case 7:
+        return _buildSelfTalkTab();
+      case 8:
+        return _buildMoodTrackerTab();
+      case 9:
+        return _buildCounselorsTab();
+      case 10:
+        return _buildGamesTab();
+      case 11:
+        return _buildMedicinesTab();
+      case 12:
+        return _buildPrescriptionsTab();
+      case 13:
+        return _buildCallHistoryTab();
+      case 14:
+        return _buildWalletTab();
       default:
         return _buildDashboard();
     }
@@ -345,14 +365,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
       itemCount: _doctors.length,
       itemBuilder: (context, index) {
         final doctor = _doctors[index];
+        final doctorName = doctor.user?.fullName ?? 'Dr. Unknown';
         return DoctorCard(
-          name: doctor.firstName + ' ' + doctor.lastName,
+          name: doctorName,
           specialization: doctor.specialization ?? 'Specialist',
           rating: 4.5,
           reviews: 150,
           fee: double.tryParse(doctor.consultationFee.toString()) ?? 500.0,
           onBookTap: () {
-            _showBookingDialog(context, doctor.firstName + ' ' + doctor.lastName);
+            _showBookingDialog(context, doctorName);
           },
         );
       },
@@ -375,13 +396,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
       itemCount: _appointments.length,
       itemBuilder: (context, index) {
         final appointment = _appointments[index];
+        final doctorName = appointment.doctor?.user?.fullName ?? 'Dr. Unknown';
+        
         return AppointmentCard(
-          doctorName: appointment.doctorName ?? 'Dr. Unknown',
-          specialization: 'Specialist',
-          date: appointment.appointmentDate?.toString().split(' ')[0] ?? 'N/A',
-          time: appointment.appointmentTime ?? 'N/A',
-          fee: appointment.fee ?? 500,
-          status: appointment.status ?? 'Scheduled',
+          doctorName: doctorName,
+          specialization: appointment.doctor?.specialization ?? 'Specialist',
+          date: appointment.scheduledAt.toString().split(' ')[0],
+          time: '${appointment.scheduledAt.hour}:${appointment.scheduledAt.minute.toString().padLeft(2, '0')}',
+          fee: (appointment.fee?.toInt() ?? 500).toDouble(),
+          status: appointment.status,
           onViewTap: () {},
           onCancelTap: () {},
           onRescheduleTap: () {},
@@ -406,10 +429,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
       itemCount: _chatRooms.length,
       itemBuilder: (context, index) {
         final chatRoom = _chatRooms[index];
+        // Get the name of the first participant (not the current user)
+        final participantName = chatRoom.participants?.isNotEmpty == true
+            ? chatRoom.participants!.first.fullName ?? 'Unknown'
+            : 'Unknown';
+        
         return _buildChatItem(
-          chatRoom.participantName ?? 'Unknown',
+          participantName,
           chatRoom.lastMessage ?? 'No messages yet',
-          chatRoom.unread ?? false,
+          chatRoom.unreadCount > 0,
         );
       },
     );
@@ -533,6 +561,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
         },
       ),
       SidebarItem(
+        label: 'Counselors',
+        icon: Icons.people_outline,
+        isActive: _selectedTab == 9,
+        onTap: () {
+          setState(() => _selectedTab = 9);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
         label: 'Appointments',
         icon: Icons.calendar_today,
         isActive: _selectedTab == 2,
@@ -542,11 +579,95 @@ class _PatientDashboardState extends State<PatientDashboard> {
         },
       ),
       SidebarItem(
+        label: 'Self Healing',
+        icon: Icons.spa,
+        children: [
+          SidebarItem(
+            label: 'Meditate',
+            icon: Icons.self_improvement,
+            onTap: () {
+              setState(() => _selectedTab = 5);
+              Navigator.pop(context);
+            },
+          ),
+          SidebarItem(
+            label: 'Feel the Motion',
+            icon: Icons.directions_run,
+            onTap: () {
+              setState(() => _selectedTab = 6);
+              Navigator.pop(context);
+            },
+          ),
+          SidebarItem(
+            label: 'Gentle Self Talk',
+            icon: Icons.record_voice_over,
+            onTap: () {
+              setState(() => _selectedTab = 7);
+              Navigator.pop(context);
+            },
+          ),
+          SidebarItem(
+            label: 'Mood Tracker',
+            icon: Icons.mood,
+            onTap: () {
+              setState(() => _selectedTab = 8);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+        onTap: () {},
+      ),
+      SidebarItem(
+        label: 'Relaxing Games',
+        icon: Icons.gamepad,
+        isActive: _selectedTab == 10,
+        onTap: () {
+          setState(() => _selectedTab = 10);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
+        label: 'Medicines',
+        icon: Icons.medication,
+        isActive: _selectedTab == 11,
+        onTap: () {
+          setState(() => _selectedTab = 11);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
+        label: 'Prescriptions',
+        icon: Icons.assignment,
+        isActive: _selectedTab == 12,
+        onTap: () {
+          setState(() => _selectedTab = 12);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
         label: 'Chat',
         icon: Icons.chat,
         isActive: _selectedTab == 3,
         onTap: () {
           setState(() => _selectedTab = 3);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
+        label: 'Call History',
+        icon: Icons.history,
+        isActive: _selectedTab == 13,
+        onTap: () {
+          setState(() => _selectedTab = 13);
+          Navigator.pop(context);
+        },
+      ),
+      SidebarItem(
+        label: 'Wallet',
+        icon: Icons.wallet_giftcard,
+        isActive: _selectedTab == 14,
+        onTap: () {
+          setState(() => _selectedTab = 14);
           Navigator.pop(context);
         },
       ),
@@ -590,6 +711,66 @@ class _PatientDashboardState extends State<PatientDashboard> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCounselorsTab() {
+    return const Center(
+      child: Text('Counselors - Coming Soon'),
+    );
+  }
+
+  Widget _buildMeditateTab() {
+    return const Center(
+      child: Text('Meditation - Coming Soon'),
+    );
+  }
+
+  Widget _buildMotionTab() {
+    return const Center(
+      child: Text('Feel the Motion - Coming Soon'),
+    );
+  }
+
+  Widget _buildSelfTalkTab() {
+    return const Center(
+      child: Text('Gentle Self Talk - Coming Soon'),
+    );
+  }
+
+  Widget _buildMoodTrackerTab() {
+    return const Center(
+      child: Text('Mood Tracker - Coming Soon'),
+    );
+  }
+
+  Widget _buildGamesTab() {
+    return const Center(
+      child: Text('Relaxing Games - Coming Soon'),
+    );
+  }
+
+  Widget _buildMedicinesTab() {
+    return const Center(
+      child: Text('Medicines - Coming Soon'),
+    );
+  }
+
+  Widget _buildPrescriptionsTab() {
+    return const Center(
+      child: Text('Prescriptions - Coming Soon'),
+    );
+  }
+
+  Widget _buildCallHistoryTab() {
+    return const Center(
+      child: Text('Call History - Coming Soon'),
+    );
+  }
+
+  Widget _buildWalletTab() {
+    return const Center(
+      child: Text('Wallet - Coming Soon'),
     );
   }
 }

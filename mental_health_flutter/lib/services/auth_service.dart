@@ -112,11 +112,9 @@ class AuthService {
           user = User(
             id: userData['id'] ?? '',
             email: userData['email'] ?? email,
-            firstName: firstName,
-            lastName: lastName,
+            fullName: fullName,
             role: userData['role'] ?? role,
             phoneNumber: phoneNumber,
-            username: email,
           );
         }
         
