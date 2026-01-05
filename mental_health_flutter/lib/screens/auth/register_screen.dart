@@ -79,10 +79,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (success) {
       _navigateToDashboard(_selectedRole.toLowerCase());
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.errorMessage ?? 'Registration failed'),
-          backgroundColor: ThemeConfig.errorColor,
+      // Show error dialog instead of snackbar for better visibility
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Registration Failed'),
+          content: Text(
+            authProvider.errorMessage ?? 'Registration failed',
+            style: const TextStyle(fontSize: 16),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
         ),
       );
     }

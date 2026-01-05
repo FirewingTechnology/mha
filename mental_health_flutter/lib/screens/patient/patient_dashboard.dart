@@ -9,6 +9,12 @@ import '../../widgets/session_card.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/appointment_card.dart';
 import '../../widgets/doctor_card.dart';
+import '../../services/appointment_service.dart';
+import '../../services/payment_service.dart';
+import '../../services/chat_service.dart';
+import '../../models/appointment_model.dart';
+import '../../models/doctor_model.dart';
+import '../../models/chat_model.dart';
 
 class PatientDashboard extends StatefulWidget {
   const PatientDashboard({super.key});
@@ -20,7 +26,19 @@ class PatientDashboard extends StatefulWidget {
 class _PatientDashboardState extends State<PatientDashboard> {
   bool _isDrawerOpen = false;
   int _selectedTab = 0;
-  double _walletBalance = 1250.50;
+  double _walletBalance = 0.0;
+  bool _isLoadingWallet = true;
+  bool _isLoadingAppointments = true;
+  bool _isLoadingDoctors = true;
+  bool _isLoadingChats = true;
+  
+  List<Appointment> _appointments = [];
+  List<Doctor> _doctors = [];
+  List<ChatRoom> _chatRooms = [];
+  
+  final AppointmentService _appointmentService = AppointmentService();
+  final PaymentService _paymentService = PaymentService();
+  final ChatService _chatService = ChatService();
 
   final List<String> _tabs = [
     'Dashboard',
@@ -29,6 +47,85 @@ class _PatientDashboardState extends State<PatientDashboard> {
     'Chat',
     'Profile',
   ];
+  
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+  
+  Future<void> _loadData() async {
+    await Future.wait([
+      _loadWallet(),
+      _loadAppointments(),
+      _loadDoctors(),
+      _loadChatRooms(),
+    ]);
+  }
+  
+  Future<void> _loadWallet() async {
+    try {
+      final wallet = await _paymentService.getWallet();
+      if (mounted) {
+        setState(() {
+          _walletBalance = wallet?.balance ?? 0.0;
+          _isLoadingWallet = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingWallet = false);
+      }
+    }
+  }
+  
+  Future<void> _loadAppointments() async {
+    try {
+      final appointments = await _appointmentService.getAppointments();
+      if (mounted) {
+        setState(() {
+          _appointments = appointments;
+          _isLoadingAppointments = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingAppointments = false);
+      }
+    }
+  }
+  
+  Future<void> _loadDoctors() async {
+    try {
+      final doctors = await _appointmentService.getDoctors();
+      if (mounted) {
+        setState(() {
+          _doctors = doctors;
+          _isLoadingDoctors = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingDoctors = false);
+      }
+    }
+  }
+  
+  Future<void> _loadChatRooms() async {
+    try {
+      final chatRooms = await _chatService.getChatRooms();
+      if (mounted) {
+        setState(() {
+          _chatRooms = chatRooms;
+          _isLoadingChats = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingChats = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,6 +324,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
   }
 
   Widget _buildDoctorsTab() {
+    if (_isLoadingDoctors) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    
+    if (_doctors.isEmpty) {
+      return const Center(
+        child: Text('No doctors available'),
+      );
+    }
+    
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -235,71 +342,76 @@ class _PatientDashboardState extends State<PatientDashboard> {
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
-      itemCount: 4,
-      itemBuilder: (context, index) => DoctorCard(
-        name: 'Dr. ${['Smith', 'Johnson', 'Williams', 'Brown'][index]}',
-        specialization: ['Psychiatrist', 'Therapist', 'Counselor', 'Psychologist'][index],
-        rating: 4.5 + index * 0.1,
-        reviews: 150 + index * 20,
-        fee: 500.0 + index * 50,
-        onBookTap: () {
-          // Show booking dialog
-          _showBookingDialog(context, 'Dr. ${['Smith', 'Johnson', 'Williams', 'Brown'][index]}');
-        },
-      ),
+      itemCount: _doctors.length,
+      itemBuilder: (context, index) {
+        final doctor = _doctors[index];
+        return DoctorCard(
+          name: doctor.firstName + ' ' + doctor.lastName,
+          specialization: doctor.specialization ?? 'Specialist',
+          rating: 4.5,
+          reviews: 150,
+          fee: double.tryParse(doctor.consultationFee.toString()) ?? 500.0,
+          onBookTap: () {
+            _showBookingDialog(context, doctor.firstName + ' ' + doctor.lastName);
+          },
+        );
+      },
     );
   }
 
   Widget _buildAppointmentsTab() {
-    return ListView(
+    if (_isLoadingAppointments) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    
+    if (_appointments.isEmpty) {
+      return const Center(
+        child: Text('No appointments scheduled'),
+      );
+    }
+    
+    return ListView.builder(
       padding: const EdgeInsets.all(16),
-      children: [
-        AppointmentCard(
-          doctorName: 'Dr. Smith',
-          specialization: 'Psychiatrist',
-          date: '2025-01-15',
-          time: '10:30 AM',
-          fee: 500,
-          status: 'Scheduled',
+      itemCount: _appointments.length,
+      itemBuilder: (context, index) {
+        final appointment = _appointments[index];
+        return AppointmentCard(
+          doctorName: appointment.doctorName ?? 'Dr. Unknown',
+          specialization: 'Specialist',
+          date: appointment.appointmentDate?.toString().split(' ')[0] ?? 'N/A',
+          time: appointment.appointmentTime ?? 'N/A',
+          fee: appointment.fee ?? 500,
+          status: appointment.status ?? 'Scheduled',
           onViewTap: () {},
           onCancelTap: () {},
           onRescheduleTap: () {},
-        ),
-        const SizedBox(height: 12),
-        AppointmentCard(
-          doctorName: 'Dr. Johnson',
-          specialization: 'Therapist',
-          date: '2025-01-20',
-          time: '02:00 PM',
-          fee: 550,
-          status: 'Scheduled',
-          onViewTap: () {},
-          onCancelTap: () {},
-          onRescheduleTap: () {},
-        ),
-        const SizedBox(height: 12),
-        AppointmentCard(
-          doctorName: 'Dr. Williams',
-          specialization: 'Counselor',
-          date: '2025-01-10',
-          time: '03:30 PM',
-          fee: 450,
-          status: 'Completed',
-        ),
-      ],
+        );
+      },
     );
   }
 
   Widget _buildChatsTab() {
-    return ListView(
+    if (_isLoadingChats) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    
+    if (_chatRooms.isEmpty) {
+      return const Center(
+        child: Text('No active chats'),
+      );
+    }
+    
+    return ListView.builder(
       padding: const EdgeInsets.all(16),
-      children: [
-        _buildChatItem('Dr. Smith', 'Hello, how are you feeling today?', true),
-        const SizedBox(height: 8),
-        _buildChatItem('Dr. Johnson', 'Your prescription has been updated', false),
-        const SizedBox(height: 8),
-        _buildChatItem('Dr. Williams', 'See you tomorrow!', true),
-      ],
+      itemCount: _chatRooms.length,
+      itemBuilder: (context, index) {
+        final chatRoom = _chatRooms[index];
+        return _buildChatItem(
+          chatRoom.participantName ?? 'Unknown',
+          chatRoom.lastMessage ?? 'No messages yet',
+          chatRoom.unread ?? false,
+        );
+      },
     );
   }
 

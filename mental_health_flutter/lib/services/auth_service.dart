@@ -102,9 +102,26 @@ class AuthService {
           await _apiService.setRefreshToken(data['refresh_token']);
         }
         
-        // Store user data
+        // Create user object from registration response
+        User? user;
         if (data['user'] != null) {
-          await _saveUserData(User.fromJson(data['user']));
+          user = User.fromJson(data['user']);
+        } else if (data['data'] != null) {
+          // Backend returns user data in 'data' field for registration
+          final userData = data['data'];
+          user = User(
+            id: userData['id'] ?? '',
+            email: userData['email'] ?? email,
+            firstName: firstName,
+            lastName: lastName,
+            role: userData['role'] ?? role,
+            phoneNumber: phoneNumber,
+            username: email,
+          );
+        }
+        
+        if (user != null) {
+          await _saveUserData(user);
         }
         
         // Mark as logged in
@@ -112,19 +129,46 @@ class AuthService {
         
         return {
           'success': true,
-          'user': data['user'] != null ? User.fromJson(data['user']) : null,
+          'user': user,
           'message': 'Registration successful',
         };
       }
       
+      // Handle error responses (400, 409, 422, etc.)
+      final errorData = response.data;
+      String errorMessage = 'Registration failed';
+      
+      if (errorData != null) {
+        // Try to extract the error message from backend response
+        if (errorData['error'] is String && errorData['error'].isNotEmpty) {
+          errorMessage = errorData['error'];
+        } else if (errorData['message'] is String && errorData['message'].isNotEmpty) {
+          errorMessage = errorData['message'];
+        }
+      }
+      
       return {
         'success': false,
-        'message': 'Registration failed',
+        'message': errorMessage,
       };
     } catch (e) {
+      // Extract error message from DioException if possible
+      String errorMessage = e.toString();
+      
+      if (e is DioException && e.response?.data != null) {
+        final data = e.response!.data;
+        if (data is Map) {
+          if (data['error'] is String && data['error'].isNotEmpty) {
+            errorMessage = data['error'];
+          } else if (data['message'] is String && data['message'].isNotEmpty) {
+            errorMessage = data['message'];
+          }
+        }
+      }
+      
       return {
         'success': false,
-        'message': e.toString(),
+        'message': errorMessage,
       };
     }
   }
