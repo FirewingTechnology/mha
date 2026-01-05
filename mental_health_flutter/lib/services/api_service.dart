@@ -15,8 +15,9 @@ class ApiService {
         baseUrl: AppConfig.apiUrl,
         connectTimeout: const Duration(milliseconds: AppConfig.connectionTimeout),
         receiveTimeout: const Duration(milliseconds: AppConfig.receiveTimeout),
+        // Don't hardcode Content-Type header - let Dio set it based on request type
+        // FormData requests need multipart/form-data, not application/json
         headers: {
-          'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
       ),

@@ -1,6 +1,6 @@
 class AppConfig {
-  // Backend API URL - Local Development
-  static const String baseUrl = 'http://localhost:8000';
+  // Backend API URL - Production
+  static const String baseUrl = 'https://mental-health-backend-5mt2.onrender.com';
   static const String apiUrl = '$baseUrl/api';
   static const String socketUrl = baseUrl;
   
@@ -13,10 +13,10 @@ class AppConfig {
   static const String googleOAuthId = '882883097683-ohbds3no8ln9qtqvn2j003l9p14q4698.apps.googleusercontent.com';
   
   // API Endpoints
-  static const String loginEndpoint = '/auth/login';
-  static const String registerEndpoint = '/auth/register';
-  static const String googleAuthEndpoint = '/auth/google';
-  static const String refreshTokenEndpoint = '/auth/refresh-token';
+  static const String loginEndpoint = '/login';
+  static const String registerEndpoint = '/register';
+  static const String googleAuthEndpoint = '/google';
+  static const String refreshTokenEndpoint = '/refresh-token';
   
   // User Endpoints
   static const String getUserEndpoint = '/user/profile';

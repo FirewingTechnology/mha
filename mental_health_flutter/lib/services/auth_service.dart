@@ -1,5 +1,6 @@
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dio/dio.dart';
 import 'dart:convert';
 import '../config/app_config.dart';
 import '../models/user_model.dart';
@@ -9,7 +10,6 @@ class AuthService {
   final ApiService _apiService = ApiService();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    clientId: AppConfig.googleOAuthId,
   );
   
   // Login with email and password
@@ -70,15 +70,25 @@ class AuthService {
     String? phoneNumber,
   }) async {
     try {
+      // Parse first and last name from fullName
+      final names = fullName.split(' ');
+      final firstName = names.isNotEmpty ? names.first : '';
+      final lastName = names.length > 1 ? names.sublist(1).join(' ') : '';
+      
+      // Use FormData for form-encoded request (backend expects Form data)
+      final formData = FormData.fromMap({
+        'firstName': firstName,
+        'lastName': lastName,
+        'email': email,
+        'password': password,
+        'role': role,
+        'username': email, // Use email as username
+        if (phoneNumber != null) 'phoneNumber': phoneNumber,
+      });
+      
       final response = await _apiService.post(
         AppConfig.registerEndpoint,
-        data: {
-          'email': email,
-          'password': password,
-          'full_name': fullName,
-          'role': role,
-          if (phoneNumber != null) 'phone_number': phoneNumber,
-        },
+        data: formData,
       );
       
       if (response.statusCode == 200 || response.statusCode == 201) {

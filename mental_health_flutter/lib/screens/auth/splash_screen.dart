@@ -18,15 +18,24 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkAuth();
+    // Defer auth check to after first frame to avoid setState during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAuth();
+    });
   }
 
   Future<void> _checkAuth() async {
+    if (!mounted) return;
+    
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.init();
 
+    if (!mounted) return;
+    
     // Wait for 2 seconds minimum for splash screen
     await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
 
     if (!mounted) return;
 
