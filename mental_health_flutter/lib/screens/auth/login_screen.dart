@@ -46,6 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final success = await authProvider.login(
       _usernameController.text.trim(),
       _passwordController.text,
+      _selectedRole,
     );
 
     setState(() => _isLoading = false);

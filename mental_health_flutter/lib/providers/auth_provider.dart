@@ -35,13 +35,13 @@ class AuthProvider with ChangeNotifier {
   }
   
   // Login
-  Future<bool> login(String email, String password) async {
+  Future<bool> login(String username, String password, String role) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     
     try {
-      final result = await _authService.login(email, password);
+      final result = await _authService.login(username, password, role);
       
       if (result['success']) {
         _currentUser = result['user'];

@@ -16,7 +16,7 @@ class DoctorCard extends StatelessWidget {
   
   // Compatibility constructor for legacy usage
   DoctorCard.legacy({
-    super.key,
+    Key? key,
     required String name,
     String? profileImage,
     required String specialization,
@@ -26,6 +26,7 @@ class DoctorCard extends StatelessWidget {
     VoidCallback? onTap,
     VoidCallback? onBookTap,
   }) : this(
+    key: key,
     doctor: Doctor(
       userId: '',
       user: User(

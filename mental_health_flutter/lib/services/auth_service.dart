@@ -12,31 +12,47 @@ class AuthService {
     scopes: ['email', 'profile'],
   );
   
-  // Login with email and password
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  // Login with username, password and role
+  Future<Map<String, dynamic>> login(String username, String password, String role) async {
     try {
+      print('📤 Sending login request with: username=$username, role=$role');
       final response = await _apiService.post(
         AppConfig.loginEndpoint,
         data: {
-          'email': email,
+          'username': username,
           'password': password,
+          'role': role.toLowerCase(),
         },
       );
+      
+      print('✅ Login response status: ${response.statusCode}');
+      print('✅ Login response: ${response.data}');
       
       if (response.statusCode == 200) {
         final data = response.data;
         
+        // Extract token data from response
+        final tokenData = data['data'] ?? data;
+        
         // Store tokens
-        if (data['access_token'] != null) {
-          await _apiService.setAccessToken(data['access_token']);
+        if (tokenData['accessToken'] != null) {
+          await _apiService.setAccessToken(tokenData['accessToken']);
         }
-        if (data['refresh_token'] != null) {
-          await _apiService.setRefreshToken(data['refresh_token']);
+        if (tokenData['refreshToken'] != null) {
+          await _apiService.setRefreshToken(tokenData['refreshToken']);
         }
         
-        // Store user data
-        if (data['user'] != null) {
-          await _saveUserData(User.fromJson(data['user']));
+        // Create user object from login response
+        User? user;
+        if (tokenData['userId'] != null) {
+          user = User(
+            id: tokenData['userId'],
+            email: username,
+            fullName: username,
+            role: role,
+            phoneNumber: null,
+          );
+          await _saveUserData(user);
         }
         
         // Mark as logged in
@@ -44,7 +60,7 @@ class AuthService {
         
         return {
           'success': true,
-          'user': data['user'] != null ? User.fromJson(data['user']) : null,
+          'user': user,
           'message': 'Login successful',
         };
       }
@@ -53,7 +69,34 @@ class AuthService {
         'success': false,
         'message': 'Login failed',
       };
+    } on DioException catch (e) {
+      print('❌ Login DioException: ${e.toString()}');
+      print('❌ Error response status: ${e.response?.statusCode}');
+      print('❌ Error response data: ${e.response?.data}');
+      
+      // Extract error message from response
+      String errorMessage = 'Login failed';
+      if (e.response?.data != null) {
+        final errorData = e.response!.data;
+        if (errorData is Map<String, dynamic>) {
+          if (errorData['message'] != null) {
+            errorMessage = errorData['message'];
+          } else if (errorData['error'] != null) {
+            errorMessage = errorData['error'];
+          }
+          // Log detailed error info
+          if (errorData['errors'] != null) {
+            print('❌ Validation errors: ${errorData['errors']}');
+          }
+        }
+      }
+      
+      return {
+        'success': false,
+        'message': errorMessage,
+      };
     } catch (e) {
+      print('❌ Unexpected login error: $e');
       return {
         'success': false,
         'message': e.toString(),
