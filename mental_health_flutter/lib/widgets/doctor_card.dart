@@ -3,13 +3,13 @@ import '../config/theme_config.dart';
 import '../models/user_model.dart';
 
 class DoctorCard extends StatelessWidget {
-  final Doctor doctor;
+  final dynamic professional; // Can be Doctor or Psychiatrist
   final VoidCallback? onTap;
   final VoidCallback? onBookTap;
 
   const DoctorCard({
     super.key,
-    required this.doctor,
+    required this.professional,
     this.onTap,
     this.onBookTap,
   });
@@ -27,7 +27,7 @@ class DoctorCard extends StatelessWidget {
     VoidCallback? onBookTap,
   }) : this(
     key: key,
-    doctor: Doctor(
+    professional: Doctor(
       userId: '',
       user: User(
         email: '',
@@ -44,15 +44,93 @@ class DoctorCard extends StatelessWidget {
     onBookTap: onBookTap,
   );
 
+  // Helper methods to extract common properties
+  String _getName() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.user?.fullName ?? 'Dr. Unknown';
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.user?.fullName ?? 'Dr. Unknown';
+    }
+    return 'Professional';
+  }
+
+  String? _getProfileImage() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.profileImage ?? psych.user?.profilePicture;
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.user?.profilePicture;
+    }
+    return null;
+  }
+
+  String _getSpecialization() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.specialization ?? 'Psychiatrist';
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.specialization ?? 'Doctor';
+    }
+    return 'Medical Professional';
+  }
+
+  double _getRating() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.rating ?? 0.0;
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.rating ?? 0.0;
+    }
+    return 0.0;
+  }
+
+  int _getReviews() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.reviewCount ?? 0;
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.totalReviews ?? 0;
+    }
+    return 0;
+  }
+
+  double _getFee() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.consultationFee ?? 500.0;
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.consultationFee ?? 500.0;
+    }
+    return 500.0;
+  }
+
+  int _getExperience() {
+    if (professional is Psychiatrist) {
+      final psych = professional as Psychiatrist;
+      return psych.experience ?? 0;
+    } else if (professional is Doctor) {
+      final doc = professional as Doctor;
+      return doc.experience ?? 0;
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final docName = doctor.user?.fullName ?? 'Dr. Unknown';
-    final profileImage = doctor.user?.profilePicture;
-    final specialization = doctor.specialization ?? 'General Practice';
-    final rating = doctor.rating ?? 0.0;
-    final reviews = doctor.totalReviews ?? 0;
-    final fee = doctor.consultationFee ?? 0.0;
-    final experience = doctor.yearsOfExperience ?? 0;
+    final docName = _getName();
+    final profileImage = _getProfileImage();
+    final specialization = _getSpecialization();
+    final rating = _getRating();
+    final reviews = _getReviews();
+    final fee = _getFee();
+    final experience = _getExperience();
     
     return GestureDetector(
       onTap: onTap,

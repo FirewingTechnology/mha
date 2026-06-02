@@ -228,7 +228,7 @@ class _CounselorsScreenState extends State<CounselorsScreen> {
                       rating: counselor.rating,
                       totalReviews: counselor.totalReviews,
                     );
-                    return DoctorCard(doctor: fakeDoctor);
+                    return DoctorCard(professional: fakeDoctor);
                   },
                 ),
               

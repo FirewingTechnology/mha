@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
-import '../patient/patient_dashboard.dart';
-import '../doctor/doctor_dashboard.dart';
-import '../counselor/counselor_dashboard.dart';
-import 'login_screen.dart';
+import '../../widgets/app_logo.dart';
+import '../patient/patient_shell.dart';
+import '../provider/provider_shell.dart';
+import 'portal_selection_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -37,25 +37,26 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    if (!mounted) return;
-
     if (authProvider.isLoggedIn && authProvider.currentUser != null) {
       final role = authProvider.currentUser!.role;
       
       // Navigate to appropriate dashboard based on role
       Widget dashboard;
-      switch (role) {
+      switch (role.toLowerCase()) {
         case 'patient':
-          dashboard = const PatientDashboard();
+        case 'user':
+          dashboard = const PatientShell();
           break;
+        case 'psychiatrist':
         case 'doctor':
-          dashboard = const DoctorDashboard();
-          break;
         case 'counselor':
-          dashboard = const CounselorDashboard();
+        case 'mentor':
+        case 'business_coach':
+        case 'buddy':
+          dashboard = ProviderShell(role: role.toLowerCase());
           break;
         default:
-          dashboard = const LoginScreen();
+          dashboard = const PortalSelectionScreen();
       }
       
       Navigator.of(context).pushReplacement(
@@ -63,7 +64,7 @@ class _SplashScreenState extends State<SplashScreen> {
       );
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        MaterialPageRoute(builder: (context) => const PortalSelectionScreen()),
       );
     }
   }
@@ -71,58 +72,69 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ThemeConfig.primaryColor,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Logo from assets
-            ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              ThemeConfig.primaryColor,
+              ThemeConfig.primaryColor.withValues(alpha: 0.9),
+              ThemeConfig.primaryColor.withValues(alpha: 0.8),
+            ],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // App Logo
+              SizedBox(
+                width: 160,
+                height: 160,
+                child: Image.asset(
+                  'assets/images/Inouraa_logo_black.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.favorite,
+                      size: 120,
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: const Icon(
-                      Icons.psychology,
-                      size: 80,
-                      color: ThemeConfig.primaryColor,
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Mental Health App',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 48),
+              // Tagline
+              Text(
+                'Mental Health Care Platform',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withValues(alpha: 0.8),
+                  letterSpacing: 0.3,
+                ),
+              ),
+              const SizedBox(height: 48),
+              // Loading indicator
+              CircularProgressIndicator(
                 color: Colors.white,
+                strokeWidth: 2.5,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Colors.white.withValues(alpha: 0.9),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Your wellness journey starts here',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.white70,
+              const SizedBox(height: 24),
+              Text(
+                'Loading...',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withValues(alpha: 0.8),
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-            const SizedBox(height: 48),
-            const CircularProgressIndicator(
-              color: Colors.white,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

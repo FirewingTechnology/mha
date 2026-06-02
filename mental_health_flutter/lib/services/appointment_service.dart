@@ -1,6 +1,7 @@
 import '../config/app_config.dart';
 import '../models/appointment_model.dart';
 import '../models/user_model.dart';
+import '../models/professional_model.dart';
 import '../utils/logger.dart';
 import 'api_service.dart';
 
@@ -33,8 +34,9 @@ class AppointmentService {
       );
       
       if (response.statusCode == 200) {
+        // Backend returns {success, count, completed, pending, cancelled, rescheduled, data: [...]}
         final List<dynamic> data = response.data is Map 
-            ? response.data['appointments'] ?? response.data['data'] ?? []
+            ? response.data['data'] ?? []
             : response.data;
         return data.map((json) => Appointment.fromJson(json)).toList();
       }
@@ -42,7 +44,7 @@ class AppointmentService {
       return [];
     } catch (e) {
       Logger.error('Error getting appointments', 'AppointmentService', e);
-      rethrow;
+      return []; // Return empty list instead of rethrowing
     }
   }
   
@@ -171,6 +173,27 @@ class AppointmentService {
       rethrow;
     }
   }
+
+  // Get psychiatrist availability (same as doctor availability)
+  Future<List<DoctorAvailability>> getPsychiatristAvailability(String psychiatristId) async {
+    try {
+      final response = await _apiService.get(
+        '${AppConfig.getDoctorAvailabilityEndpoint}/$psychiatristId',
+      );
+      
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data is Map 
+            ? response.data['availability'] ?? response.data['data'] ?? []
+            : response.data;
+        return data.map((json) => DoctorAvailability.fromJson(json)).toList();
+      }
+      
+      return [];
+    } catch (e) {
+      Logger.error('Error getting psychiatrist availability', 'AppointmentService', e);
+      rethrow;
+    }
+  }
   
   // Get counselor availability
   Future<List<CounselorAvailability>> getCounselorAvailability(String counselorId) async {
@@ -234,6 +257,35 @@ class AppointmentService {
       rethrow;
     }
   }
+
+  // Get psychiatrists (mirrors getDoctors but uses psychiatrist_collection)
+  Future<List<Psychiatrist>> getPsychiatrists({String? departmentId, String? specialization}) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'role': 'psychiatrist',
+      };
+      
+      if (specialization != null) queryParams['specialization'] = specialization;
+      
+      // Use legacy endpoint for now (backend uses /doctors)
+      final response = await _apiService.get(
+        AppConfig.getLegacyDoctorsEndpoint,
+        queryParameters: queryParams,
+      );
+      
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data is Map 
+            ? response.data['doctors'] ?? response.data['psychiatrists'] ?? response.data['data'] ?? []
+            : response.data;
+        return data.map((json) => Psychiatrist.fromJson(json)).toList();
+      }
+      
+      return [];
+    } catch (e) {
+      Logger.error('Error getting psychiatrists', 'AppointmentService', e);
+      rethrow;
+    }
+  }
   
   // Get doctors with advanced filters (search, pagination, etc.)
   Future<Map<String, dynamic>> getDoctorsWithFilters(Map<String, dynamic> params) async {
@@ -265,6 +317,44 @@ class AppointmentService {
       return {'doctors': [], 'totalPages': 1, 'total': 0};
     } catch (e) {
       Logger.error('Error getting doctors with filters', 'AppointmentService', e);
+      rethrow;
+    }
+  }
+
+  // Get psychiatrists with advanced filters (search, pagination, etc.)
+  Future<Map<String, dynamic>> getPsychiatristsWithFilters(Map<String, dynamic> params) async {
+    try {
+      final queryParams = <String, dynamic>{...params};
+      
+      // Use legacy endpoint for now (backend uses /doctors)
+      final response = await _apiService.get(
+        AppConfig.getLegacyDoctorsEndpoint,
+        queryParameters: queryParams,
+      );
+      
+      if (response.statusCode == 200) {
+        final responseData = response.data is Map ? response.data : {'data': response.data};
+        
+        // Parse psychiatrists list
+        final List<dynamic> psychiatristsList = responseData['psychiatrists'] ?? 
+                                          responseData['doctors'] ?? 
+                                          responseData['data'] ?? [];
+        final psychiatrists = psychiatristsList.map((json) => Psychiatrist.fromJson(json)).toList();
+        
+        // Parse pagination info
+        final int totalPages = responseData['totalPages'] ?? 
+                               ((responseData['total'] ?? 0) / (params['limit'] ?? 9)).ceil();
+        
+        return {
+          'psychiatrists': psychiatrists,
+          'totalPages': totalPages,
+          'total': responseData['total'] ?? psychiatrists.length,
+        };
+      }
+      
+      return {'psychiatrists': [], 'totalPages': 1, 'total': 0};
+    } catch (e) {
+      Logger.error('Error getting psychiatrists with filters', 'AppointmentService', e);
       rethrow;
     }
   }
@@ -345,6 +435,124 @@ class AppointmentService {
     } catch (e) {
       Logger.error('Error getting departments', 'AppointmentService', e);
       rethrow;
+    }
+  }
+
+  // ====== NEW: Get All Professionals by Role ======
+  
+  /// Get all professionals (psychiatrists, mentors, business coaches, buddies)
+  Future<Map<String, dynamic>> getAllProfessionals({
+    String? role,
+    String? status,
+    String? problemType,
+    int skip = 0,
+    int limit = 10,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'skip': skip,
+        'limit': limit,
+      };
+      
+      if (role != null) queryParams['role'] = role;
+      if (status != null) queryParams['status'] = status;
+      if (problemType != null) queryParams['problem_type'] = problemType;
+      
+      final response = await _apiService.get(
+        '/api/professionals/all',
+        queryParameters: queryParams,
+      );
+      
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      
+      return {'success': false, 'data': []};
+    } catch (e) {
+      Logger.error('Error getting all professionals', 'AppointmentService', e);
+      return {'success': false, 'data': []};
+    }
+  }
+
+  /// Get professionals by status (online, offline, emergency)
+  Future<Map<String, dynamic>> getProfessionalsByStatus(
+    String status, {
+    String? role,
+    int skip = 0,
+    int limit = 10,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'skip': skip,
+        'limit': limit,
+      };
+      
+      if (role != null) queryParams['role'] = role;
+      
+      final response = await _apiService.get(
+        '/api/professionals/by-status/$status',
+        queryParameters: queryParams,
+      );
+      
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      
+      return {'success': false, 'data': []};
+    } catch (e) {
+      Logger.error('Error getting professionals by status', 'AppointmentService', e);
+      return {'success': false, 'data': []};
+    }
+  }
+
+  /// Get professionals by problem type
+  Future<Map<String, dynamic>> getProfessionalsByProblem(
+    String problemType, {
+    String? role,
+    String? status,
+    int skip = 0,
+    int limit = 10,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'skip': skip,
+        'limit': limit,
+      };
+      
+      if (role != null) queryParams['role'] = role;
+      if (status != null) queryParams['status'] = status;
+      
+      final response = await _apiService.get(
+        '/api/professionals/by-problem/$problemType',
+        queryParameters: queryParams,
+      );
+      
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      
+      return {'success': false, 'data': []};
+    } catch (e) {
+      Logger.error('Error getting professionals by problem', 'AppointmentService', e);
+      return {'success': false, 'data': []};
+    }
+  }
+
+  /// Get professional statistics
+  Future<Map<String, dynamic>> getProfessionalsStats() async {
+    try {
+      final response = await _apiService.get(
+        '/api/professionals/stats/summary',
+      );
+      
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      
+      return {'success': false, 'stats': {}};
+    } catch (e) {
+      Logger.error('Error getting professionals stats', 'AppointmentService', e);
+      return {'success': false, 'stats': {}};
     }
   }
 }

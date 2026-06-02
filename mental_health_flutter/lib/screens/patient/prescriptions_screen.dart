@@ -1,214 +1,487 @@
 import 'package:flutter/material.dart';
-import '../../config/theme_config.dart';
-import '../../widgets/custom_card.dart';
+import 'package:mental_health_flutter/models/models.dart';
+import 'package:mental_health_flutter/services/prescription_service.dart';
+import 'package:logger/logger.dart';
+import 'package:intl/intl.dart';
 
 class PrescriptionsScreen extends StatefulWidget {
-  const PrescriptionsScreen({super.key});
+  const PrescriptionsScreen({Key? key}) : super(key: key);
 
   @override
   State<PrescriptionsScreen> createState() => _PrescriptionsScreenState();
 }
 
-class _PrescriptionsScreenState extends State<PrescriptionsScreen> {
-  final List<Prescription> prescriptions = [
-    Prescription(
-      id: 'RX001',
-      date: DateTime.now().subtract(const Duration(days: 30)),
-      doctorName: 'Dr. Smith',
-      medications: ['Sertraline 50mg', 'Melatonin 3mg'],
-      notes: 'For anxiety and sleep issues. Follow up in 2 weeks.',
-      status: 'Active',
-    ),
-    Prescription(
-      id: 'RX002',
-      date: DateTime.now().subtract(const Duration(days: 10)),
-      doctorName: 'Dr. Johnson',
-      medications: ['Vitamin B12 1000mcg', 'Iron supplement'],
-      notes: 'For deficiency. Take with food.',
-      status: 'Active',
-    ),
-    Prescription(
-      id: 'RX003',
-      date: DateTime.now().subtract(const Duration(days: 60)),
-      doctorName: 'Dr. Williams',
-      medications: ['Ibuprofen 400mg'],
-      notes: 'For pain management as needed.',
-      status: 'Completed',
-    ),
-  ];
+class _PrescriptionsScreenState extends State<PrescriptionsScreen>
+    with SingleTickerProviderStateMixin {
+  final PrescriptionService _prescriptionService = PrescriptionService();
+  final Logger _logger = Logger();
+
+  late TabController _tabController;
+  List<Prescription> allPrescriptions = [];
+  List<Prescription> activePrescriptions = [];
+  List<Prescription> expiredPrescriptions = [];
+  bool isLoading = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _loadPrescriptions();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPrescriptions() async {
+    try {
+      setState(() => isLoading = true);
+
+      // Load active prescriptions
+      final active = await _prescriptionService.getActivePrescriptions();
+
+      // Load all prescriptions to get expired ones
+      final all = await _prescriptionService.getPrescriptions();
+
+      setState(() {
+        allPrescriptions = all;
+        activePrescriptions = active;
+        expiredPrescriptions = all
+            .where((p) =>
+                p.expiryDate != null &&
+                p.expiryDate!.isBefore(DateTime.now()))
+            .toList();
+        isLoading = false;
+      });
+    } catch (e) {
+      _logger.e('Error loading prescriptions: $e');
+      setState(() {
+        errorMessage = 'Failed to load prescriptions: $e';
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _downloadPrescriptionPDF(String prescriptionId) async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Downloading PDF...')),
+      );
+
+      final pdfBytes =
+          await _prescriptionService.downloadPrescriptionPDF(prescriptionId);
+
+      if (pdfBytes != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('PDF downloaded successfully')),
+          );
+        }
+      }
+    } catch (e) {
+      _logger.e('Error downloading PDF: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to download PDF: $e')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Prescriptions'),
-        backgroundColor: ThemeConfig.primaryColor,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'My Prescriptions',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+        elevation: 0,
+        backgroundColor: Colors.white,
+        title: Text(
+          'My Prescriptions',
+          style: TextStyle(
+            color: Colors.black87,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: false,
+        iconTheme: IconThemeData(color: Colors.black87),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.blue,
+          unselectedLabelColor: Colors.grey,
+          indicatorColor: Colors.blue,
+          tabs: [
+            Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline, size: 20),
+                  SizedBox(width: 8),
+                  Text('Active'),
+                  SizedBox(width: 8),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${activePrescriptions.length}',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            ...prescriptions.map((rx) => _buildPrescriptionCard(rx)),
+            Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.history, size: 20),
+                  SizedBox(width: 8),
+                  Text('Expired'),
+                  SizedBox(width: 8),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.orange,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${expiredPrescriptions.length}',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPrescriptionCard(Prescription rx) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Prescription #${rx.id}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: rx.status == 'Active'
-                        ? ThemeConfig.successColor
-                        : Colors.grey,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    rx.status,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Dr. ${rx.doctorName.split(' ').last}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey,
-                  ),
-                ),
-                Text(
-                  '${rx.date.day}/${rx.date.month}/${rx.date.year}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(),
-            const SizedBox(height: 12),
-            const Text(
-              'Medications',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...rx.medications
-                .map((med) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle,
-                              size: 16, color: ThemeConfig.successColor),
-                          const SizedBox(width: 8),
-                          Text(
-                            med,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ],
+      body: isLoading
+          ? Center(child: CircularProgressIndicator())
+          : errorMessage != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Colors.red,
                       ),
-                    ))
-                .toList(),
-            const SizedBox(height: 12),
-            const Text(
-              'Notes',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 8),
+                      SizedBox(height: 16),
+                      Text(
+                        errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.red),
+                      ),
+                      SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadPrescriptions,
+                        child: Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : TabBarView(
+                  controller: _tabController,
+                  children: [
+                    // Active Prescriptions Tab
+                    activePrescriptions.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.assignment_outlined,
+                                  size: 48,
+                                  color: Colors.grey,
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No active prescriptions',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: _loadPrescriptions,
+                            child: ListView.builder(
+                              padding: EdgeInsets.all(12),
+                              itemCount: activePrescriptions.length,
+                              itemBuilder: (_, index) =>
+                                  _buildPrescriptionCard(
+                                activePrescriptions[index],
+                                isActive: true,
+                              ),
+                            ),
+                          ),
+                    // Expired Prescriptions Tab
+                    expiredPrescriptions.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.history,
+                                  size: 48,
+                                  color: Colors.grey,
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No expired prescriptions',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: _loadPrescriptions,
+                            child: ListView.builder(
+                              padding: EdgeInsets.all(12),
+                              itemCount: expiredPrescriptions.length,
+                              itemBuilder: (_, index) =>
+                                  _buildPrescriptionCard(
+                                expiredPrescriptions[index],
+                                isActive: false,
+                              ),
+                            ),
+                          ),
+                  ],
+                ),
+    );
+  }
+
+  Widget _buildPrescriptionCard(Prescription prescription,
+      {required bool isActive}) {
+    final dateFormat = DateFormat('MMM d, yyyy');
+    final issuedDate = prescription.issuedDate != null
+        ? dateFormat.format(prescription.issuedDate!)
+        : 'N/A';
+    final expiryDate = prescription.expiryDate != null
+        ? dateFormat.format(prescription.expiryDate!)
+        : 'N/A';
+
+    return Card(
+      margin: EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ExpansionTile(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              rx.notes,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.grey,
-                height: 1.5,
+              'Prescription #${prescription.id.substring(0, 8)}',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 4),
             Row(
               children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.download),
-                    label: const Text('Download'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ThemeConfig.infoColor,
-                    ),
+                Icon(
+                  isActive ? Icons.check_circle : Icons.cancel,
+                  size: 14,
+                  color: isActive ? Colors.green : Colors.orange,
+                ),
+                SizedBox(width: 4),
+                Text(
+                  isActive ? 'Active' : 'Expired',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isActive ? Colors.green : Colors.orange,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share'),
-                  ),
+                SizedBox(width: 12),
+                Text(
+                  'Issued: $issuedDate',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
             ),
           ],
         ),
+        children: [
+          Divider(height: 1),
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Doctor Info
+                if (prescription.doctorName != null)
+                  _buildInfoRow(
+                    'Doctor',
+                    prescription.doctorName!,
+                    Icons.person,
+                  ),
+                SizedBox(height: 12),
+                // Dates
+                _buildInfoRow(
+                  'Issued Date',
+                  issuedDate,
+                  Icons.calendar_today,
+                ),
+                SizedBox(height: 12),
+                _buildInfoRow(
+                  'Expiry Date',
+                  expiryDate,
+                  Icons.event_busy,
+                ),
+                SizedBox(height: 12),
+                // Duration
+                if (prescription.duration != null)
+                  _buildInfoRow(
+                    'Duration',
+                    prescription.duration!,
+                    Icons.schedule,
+                  ),
+                SizedBox(height: 16),
+                // Medicines
+                Text(
+                  'Medicines',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 8),
+                if (prescription.medicines != null &&
+                    prescription.medicines!.isNotEmpty)
+                  Column(
+                    children: prescription.medicines!.map((med) {
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.medication,
+                              size: 16,
+                              color: Colors.blue,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    med.name,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  if (med.dosage != null)
+                                    Text(
+                                      med.dosage!,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  )
+                else
+                  Text(
+                    'No medicines listed',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                if (prescription.notes != null && prescription.notes!.isNotEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 16),
+                      Text(
+                        'Notes',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        prescription.notes!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ],
+                  ),
+                SizedBox(height: 16),
+                // Action Buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () =>
+                          _downloadPrescriptionPDF(prescription.id),
+                      icon: Icon(Icons.download),
+                      label: Text('Download PDF'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        // TODO: Share prescription
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Share feature coming soon')),
+                        );
+                      },
+                      icon: Icon(Icons.share),
+                      label: Text('Share'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
-}
 
-class Prescription {
-  final String id;
-  final DateTime date;
-  final String doctorName;
-  final List<String> medications;
-  final String notes;
-  final String status;
+  Widget _buildInfoRow(String label, String value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: Colors.grey[600]),
+        SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+              ),
+            ),
+            SizedBox(height: 2),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
 
-  Prescription({
-    required this.id,
-    required this.date,
-    required this.doctorName,
-    required this.medications,
-    required this.notes,
-    required this.status,
-  });
-}

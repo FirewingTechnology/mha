@@ -239,6 +239,9 @@ class Doctor {
       if (department != null) 'department': department!.toJson(),
     };
   }
+
+  // Getter for compatibility with other code that expects 'experience'
+  int? get experience => yearsOfExperience;
 }
 
 class Counselor {
@@ -358,3 +361,90 @@ class Department {
     };
   }
 }
+
+class Psychiatrist {
+  final String? id;
+  final String userId;
+  final String? licenseNumber;
+  final String? specialization;
+  final int? experience;
+  final String? qualifications;
+  final String? bio;
+  final double? consultationFee;
+  final double? rating;
+  final int? reviewCount;
+  final bool? availability;
+  final String? profileImage;
+  final List<String>? problemTypes;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  
+  // Additional data
+  User? user;
+
+  Psychiatrist({
+    this.id,
+    required this.userId,
+    this.licenseNumber,
+    this.specialization,
+    this.experience,
+    this.qualifications,
+    this.bio,
+    this.consultationFee,
+    this.rating,
+    this.reviewCount,
+    this.availability,
+    this.profileImage,
+    this.problemTypes,
+    this.createdAt,
+    this.updatedAt,
+    this.user,
+  });
+
+  factory Psychiatrist.fromJson(Map<String, dynamic> json) {
+    return Psychiatrist(
+      id: json['id']?.toString() ?? json['_id']?.toString(),
+      userId: json['user_id']?.toString() ?? json['userId']?.toString() ?? '',
+      licenseNumber: json['license_number'] ?? json['licenseNumber'] ?? json['licenseNumber'],
+      specialization: json['specialization'] ?? '',
+      experience: json['experience_years'] ?? json['experienceYears'] ?? json['experience'] ?? 0,
+      qualifications: json['qualifications'] ?? '',
+      bio: json['shortBio'] ?? json['bio'],
+      consultationFee: (json['consultation_fee'] ?? json['consultationFee'])?.toDouble() ?? 500.0,
+      rating: (json['rating'])?.toDouble() ?? 0.0,
+      reviewCount: json['review_count'] ?? json['reviewCount'] ?? 0,
+      availability: (json['availability'] == 'available' || json['availability'] == 'online') ? true : false,
+      profileImage: json['profile_image'] ?? json['profileImage'] ?? json['profilePhoto'],
+      problemTypes: json['problemTypes'] != null 
+          ? List<String>.from(json['problemTypes'])
+          : (json['problem_types'] != null ? List<String>.from(json['problem_types']) : null),
+      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at']) : 
+                 json['createdAt'] != null ? DateTime.tryParse(json['createdAt']) : null,
+      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at']) : 
+                 json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt']) : null,
+      user: json['user'] != null && json['user'] is Map<String, dynamic> ? User.fromJson(json['user']) : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'user_id': userId,
+      if (licenseNumber != null) 'license_number': licenseNumber,
+      if (specialization != null) 'specialization': specialization,
+      if (experience != null) 'experience': experience,
+      if (qualifications != null) 'qualifications': qualifications,
+      if (bio != null) 'bio': bio,
+      if (consultationFee != null) 'consultation_fee': consultationFee,
+      if (rating != null) 'rating': rating,
+      if (reviewCount != null) 'review_count': reviewCount,
+      if (availability != null) 'availability': availability,
+      if (profileImage != null) 'profile_image': profileImage,
+      if (problemTypes != null) 'problemTypes': problemTypes,
+      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+      if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+      if (user != null) 'user': user!.toJson(),
+    };
+  }
+}
+

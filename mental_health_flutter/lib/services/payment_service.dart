@@ -144,16 +144,26 @@ class PaymentService {
   // Get wallet balance
   Future<Wallet?> getWallet() async {
     try {
-      final response = await _apiService.get(AppConfig.getWalletEndpoint);
+      // The backend requires user_id as query parameter
+      final response = await _apiService.get(
+        AppConfig.getWalletEndpoint,
+        queryParameters: {},
+      );
       
       if (response.statusCode == 200) {
-        return Wallet.fromJson(response.data);
+        // Backend returns {userId, balance}
+        final data = response.data;
+        final wallet = Wallet(
+          userId: data['userId'] ?? '',
+          balance: (data['balance'] ?? 0.0).toDouble(),
+        );
+        return wallet;
       }
       
       return null;
     } catch (e) {
       Logger.error('Error getting wallet', 'PaymentService', e);
-      rethrow;
+      return null; // Return null instead of rethrowing to handle 404
     }
   }
   
@@ -168,7 +178,7 @@ class PaymentService {
       return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
       Logger.error('Error adding money to wallet', 'PaymentService', e);
-      rethrow;
+      return false; // Return false instead of rethrowing
     }
   }
   
@@ -183,7 +193,7 @@ class PaymentService {
       return response.statusCode == 200;
     } catch (e) {
       Logger.error('Error withdrawing money from wallet', 'PaymentService', e);
-      rethrow;
+      return false; // Return false instead of rethrowing
     }
   }
   

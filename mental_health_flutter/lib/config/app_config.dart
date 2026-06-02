@@ -1,6 +1,8 @@
 class AppConfig {
-  // Backend API URL - Production
-  static const String baseUrl = 'https://mental-health-backend-5mt2.onrender.com';
+  // Backend API URL - Using actual backend server IP
+  // Backend is running on: http://72.62.194.27:8000/
+  // API endpoints are at: http://72.62.194.27:8000/api
+  static const String baseUrl = 'https://mha-backend-0iix.onrender.com';
   static const String apiUrl = '$baseUrl/api';
   static const String socketUrl = baseUrl;
   
@@ -22,10 +24,16 @@ class AppConfig {
   static const String getUserEndpoint = '/user/profile';
   static const String updateUserEndpoint = '/user/update';
   
-  // Doctor Endpoints
-  static const String getDoctorsEndpoint = '/doctors';
-  static const String getDoctorByIdEndpoint = '/doctors';
-  static const String updateDoctorEndpoint = '/doctors/update';
+  // Psychiatrist Endpoints (renamed from Doctor endpoints)
+  static const String getPsychiatristsEndpoint = '/psychiatrists';
+  static const String getPsychiatristByIdEndpoint = '/psychiatrists';
+  static const String updatePsychiatristEndpoint = '/psychiatrists/update';
+  
+  // Legacy: For backward compatibility with existing backend
+  static const String getLegacyDoctorsEndpoint = '/doctors';
+  static const String getDoctorsEndpoint = '/doctors'; // Kept for compatibility
+  static const String getLegacyDoctorByIdEndpoint = '/doctors';
+  static const String updateLegacyDoctorEndpoint = '/doctors/update';
   
   // Counselor Endpoints
   static const String getCounselorsEndpoint = '/counselors';
@@ -38,10 +46,10 @@ class AppConfig {
   static const String updatePatientEndpoint = '/patients/update';
   
   // Appointment Endpoints
-  static const String getAppointmentsEndpoint = '/appointments';
-  static const String createAppointmentEndpoint = '/appointments/create';
-  static const String updateAppointmentEndpoint = '/appointments/update';
-  static const String cancelAppointmentEndpoint = '/appointments/cancel';
+  static const String getAppointmentsEndpoint = '/listappointments';
+  static const String createAppointmentEndpoint = '/appointments';
+  static const String updateAppointmentEndpoint = '/appointments';
+  static const String cancelAppointmentEndpoint = '/appointments';
   
   // Chat Endpoints
   static const String getChatRoomsEndpoint = '/chat/rooms';
@@ -59,8 +67,8 @@ class AppConfig {
   static const String getPaymentHistoryEndpoint = '/payment/history';
   
   // Wallet Endpoints
-  static const String getWalletEndpoint = '/wallet';
-  static const String addMoneyEndpoint = '/wallet/add';
+  static const String getWalletEndpoint = '/wallet/balance';
+  static const String addMoneyEndpoint = '/wallet/recharge_wallet';
   static const String withdrawMoneyEndpoint = '/wallet/withdraw';
   
   // Prescription Endpoints

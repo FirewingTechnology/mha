@@ -2,15 +2,34 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import '../config/app_config.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
 
 class AuthService {
   final ApiService _apiService = ApiService();
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email', 'profile'],
-  );
+  late GoogleSignIn _googleSignIn;
+  
+  AuthService() {
+    // Initialize GoogleSignIn with platform-specific configuration
+    // For web, clientId should be set via meta tag in HTML
+    // For mobile, it will use the OAuth configuration
+    try {
+      _googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+        clientId: Platform.isAndroid 
+            ? 'your-android-client-id.apps.googleusercontent.com'
+            : Platform.isIOS
+                ? 'your-ios-client-id.apps.googleusercontent.com'
+                : null, // Web uses meta tag
+      );
+    } catch (e) {
+      print('⚠️ GoogleSignIn initialization error: $e');
+      // Create with minimal config
+      _googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+    }
+  }
   
   // Login with username, password and role
   Future<Map<String, dynamic>> login(String username, String password, String role) async {
@@ -218,7 +237,17 @@ class AuthService {
   Future<Map<String, dynamic>> signInWithGoogle() async {
     try {
       // Trigger Google Sign In
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      GoogleSignInAccount? googleUser;
+      try {
+        googleUser = await _googleSignIn.signIn();
+      } catch (e) {
+        print('⚠️ GoogleSignIn error: $e');
+        // For web without proper configuration, show error message
+        return {
+          'success': false,
+          'message': 'Google Sign-In not configured. Please log in with credentials.',
+        };
+      }
       
       if (googleUser == null) {
         return {

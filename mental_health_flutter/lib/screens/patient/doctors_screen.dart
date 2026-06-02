@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
-import '../../models/doctor_model.dart';
+import '../../models/user_model.dart';
 import '../../services/appointment_service.dart';
 import '../../widgets/doctor_card.dart';
 
-class DoctorsScreen extends StatefulWidget {
-  const DoctorsScreen({super.key});
+class PsychiatristsScreen extends StatefulWidget {
+  const PsychiatristsScreen({super.key});
 
   @override
-  State<DoctorsScreen> createState() => _DoctorsScreenState();
+  State<PsychiatristsScreen> createState() => _PsychiatristsScreenState();
 }
 
-class _DoctorsScreenState extends State<DoctorsScreen> {
+class _PsychiatristsScreenState extends State<PsychiatristsScreen> {
   late AppointmentService _appointmentService;
   
   // Data
-  List<Doctor> _doctors = [];
+  List<dynamic> _psychiatrists = [];
   List<String> _specializations = [];
   
   // Loading & Pagination
@@ -34,7 +34,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
     super.initState();
     _appointmentService = AppointmentService();
     _loadSpecializations();
-    _loadDoctors();
+    _loadPsychiatrists();
   }
   
   @override
@@ -46,8 +46,8 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
   Future<void> _loadSpecializations() async {
     try {
       // This would typically come from backend
-      // For now, we'll extract from loaded doctors
-      _specializations = ['All', 'General Practice', 'Cardiologist', 'Psychiatrist', 'Therapist', 'Psychologist'];
+      // For now, we'll extract from loaded psychiatrists
+      _specializations = ['All', 'Psychiatrist', 'Clinical Psychologist', 'Therapist', 'Mental Health Counselor', 'Psychopharmacologist'];
       setState(() {});
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,7 +56,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
     }
   }
   
-  Future<void> _loadDoctors() async {
+  Future<void> _loadPsychiatrists() async {
     if (_isLoading) return;
     
     setState(() => _isLoading = true);
@@ -82,11 +82,11 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
         params['experienceYears'] = _minExperience;
       }
       
-      final response = await _appointmentService.getDoctorsWithFilters(params);
+      final response = await _appointmentService.getPsychiatristsWithFilters(params);
       
       if (mounted) {
         setState(() {
-          _doctors = response['doctors'] ?? [];
+          _psychiatrists = response['psychiatrists'] ?? [];
           _totalPages = response['totalPages'] ?? 1;
           _isLoading = false;
         });
@@ -95,7 +95,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading doctors: $e')),
+          SnackBar(content: Text('Error loading psychiatrists: $e')),
         );
       }
     }
@@ -103,27 +103,27 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
   
   void _onSearchChanged(String value) {
     _currentPage = 1;
-    _loadDoctors();
+    _loadPsychiatrists();
   }
   
   void _onSpecializationChanged(String? value) {
     if (value != null) {
       setState(() => _selectedSpecialization = value);
       _currentPage = 1;
-      _loadDoctors();
+      _loadPsychiatrists();
     }
   }
   
   void _onExperienceChanged(int value) {
     setState(() => _minExperience = value);
     _currentPage = 1;
-    _loadDoctors();
+    _loadPsychiatrists();
   }
   
   void _goToPage(int page) {
     if (page >= 1 && page <= _totalPages) {
       setState(() => _currentPage = page);
-      _loadDoctors();
+      _loadPsychiatrists();
     }
   }
 
@@ -131,7 +131,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Doctors'),
+        title: const Text('Psychiatrists'),
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: ThemeConfig.textPrimary,
@@ -147,7 +147,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                 controller: _searchController,
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
-                  hintText: 'Search doctors by name...',
+                  hintText: 'Search psychiatrists by name...',
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -217,7 +217,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     child: CircularProgressIndicator(),
                   ),
                 )
-              else if (_doctors.isEmpty)
+              else if (_psychiatrists.isEmpty)
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32.0),
@@ -230,7 +230,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No doctors found',
+                          'No psychiatrists found',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 8),
@@ -255,14 +255,14 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     crossAxisSpacing: 16,
                     mainAxisSpacing: 16,
                   ),
-                  itemCount: _doctors.length,
+                  itemCount: _psychiatrists.length,
                   itemBuilder: (context, index) {
-                    final doctor = _doctors[index];
-                    return DoctorCard(doctor: doctor);
+                    final professional = _psychiatrists[index];
+                    return DoctorCard(professional: professional);
                   },
                 ),
               
-              if (_doctors.isNotEmpty) ...[
+              if (_psychiatrists.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 // Pagination
                 _buildPaginationControl(),
@@ -370,8 +370,9 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
     }
     
     // Show pages around current
-    for (int i = (_currentPage - 1).clamp(1, _totalPages);
-         i <= (_currentPage + 1).clamp(1, _totalPages);
+    final maxPages = (_totalPages < 1) ? 1 : _totalPages;
+    for (int i = (_currentPage - 1).clamp(1, maxPages);
+         i <= (_currentPage + 1).clamp(1, maxPages);
          i++) {
       pageButtons.add(
         Padding(

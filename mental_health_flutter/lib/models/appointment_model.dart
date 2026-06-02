@@ -46,15 +46,37 @@ class Appointment {
   });
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
+    // Parse the date field from backend - it could be date, scheduled_at, or scheduledAt
+    DateTime scheduledAt;
+    try {
+      if (json['date'] != null) {
+        if (json['date'] is String) {
+          scheduledAt = DateTime.parse(json['date']);
+        } else if (json['date'] is DateTime) {
+          scheduledAt = json['date'];
+        } else {
+          scheduledAt = DateTime.now();
+        }
+      } else if (json['scheduled_at'] != null) {
+        scheduledAt = DateTime.parse(json['scheduled_at']);
+      } else if (json['scheduledAt'] != null) {
+        scheduledAt = DateTime.parse(json['scheduledAt']);
+      } else {
+        scheduledAt = DateTime.now();
+      }
+    } catch (e) {
+      scheduledAt = DateTime.now();
+    }
+
     return Appointment(
-      id: json['id']?.toString(),
+      id: json['_id']?.toString() ?? json['id']?.toString(),
       patientId: json['patient_id']?.toString() ?? json['patientId']?.toString() ?? '',
       doctorId: json['doctor_id']?.toString() ?? json['doctorId']?.toString(),
       counselorId: json['counselor_id']?.toString() ?? json['counselorId']?.toString(),
-      scheduledAt: DateTime.parse(json['scheduled_at'] ?? json['scheduledAt']),
+      scheduledAt: scheduledAt,
       duration: json['duration'] ?? 30,
-      status: json['status'] ?? 'scheduled',
-      reason: json['reason'],
+      status: (json['status'] ?? 'scheduled').toString().toLowerCase(),
+      reason: json['reason'] ?? json['reasonForVisit'],
       notes: json['notes'],
       prescription: json['prescription'],
       fee: json['fee']?.toDouble(),

@@ -122,6 +122,15 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/img/
+    - assets/img/auth/
+    - assets/img/Admin/
+    - assets/img/councelor/
+    - assets/img/counselor/
+    - assets/img/doctor/
+    - assets/img/Header/
+    - assets/img/Sidebar/
+    - assets/img/User/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

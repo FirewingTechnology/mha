@@ -12,9 +12,12 @@ import '../../widgets/doctor_card.dart';
 import '../../services/appointment_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/chat_service.dart';
+import '../../services/enhanced_chat_service.dart';
 import '../../models/appointment_model.dart';
 import '../../models/user_model.dart';
 import '../../models/chat_model.dart';
+import '../chat/enhanced_chat_detail_screen.dart';
+import '../chat/chat_requests_screen.dart';
 
 class PatientDashboard extends StatefulWidget {
   const PatientDashboard({super.key});
@@ -31,6 +34,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
   bool _isLoadingAppointments = true;
   bool _isLoadingDoctors = true;
   bool _isLoadingChats = true;
+  int _pendingChatRequests = 0;
   
   List<Appointment> _appointments = [];
   List<Doctor> _doctors = [];
@@ -39,6 +43,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
   final AppointmentService _appointmentService = AppointmentService();
   final PaymentService _paymentService = PaymentService();
   final ChatService _chatService = ChatService();
+  late EnhancedChatService _enhancedChatService;
 
   final List<String> _tabs = [
     'Dashboard',
@@ -51,7 +56,24 @@ class _PatientDashboardState extends State<PatientDashboard> {
   @override
   void initState() {
     super.initState();
+    _initializeChat();
     _loadData();
+  }
+  
+  void _initializeChat() {
+    final authProvider = context.read<AuthProvider>();
+    _enhancedChatService = EnhancedChatService(
+      userId: authProvider.user?.id ?? '',
+      userName: authProvider.user?.name ?? '',
+      userToken: authProvider.token ?? '',
+    );
+    
+    // Listen for chat requests
+    _enhancedChatService.onChatRequest((request) {
+      if (mounted) {
+        setState(() => _pendingChatRequests++);
+      }
+    });
   }
   
   Future<void> _loadData() async {
@@ -128,38 +150,141 @@ class _PatientDashboardState extends State<PatientDashboard> {
   }
 
   @override
+  void dispose() {
+    _enhancedChatService.disconnect();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
 
-    return Scaffold(
-      drawer: AppSidebar(
-        items: _buildSidebarItems(),
-        onClose: () => setState(() => _isDrawerOpen = false),
+    return WillPopScope(
+      onWillPop: () async => false,
+      child: Scaffold(
+        drawer: AppSidebar(
+          items: _buildSidebarItems(),
+          onClose: () => setState(() => _isDrawerOpen = false),
+        ),
+        appBar: AppHeader(
+          title: 'Home',
+          walletBalance: _walletBalance,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.white),
+              tooltip: 'Logout',
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Logout'),
+                    content: const Text('Are you sure you want to logout?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          authProvider.logout();
+                          Navigator.of(context).pushReplacementNamed('/login');
+                        },
+                        child: const Text('Logout', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            PopupMenuButton(
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  child: const Text('Settings'),
+                  onTap: () {
+                    // Navigate to settings
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+        body: _buildTabContent(),
+        bottomNavigationBar: _buildBottomNavigation(),
       ),
-      appBar: AppHeader(
-        title: _tabs[_selectedTab],
-        walletBalance: _walletBalance,
-        actions: [
-          PopupMenuButton(
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                child: const Text('Settings'),
-                onTap: () {
-                  // Navigate to settings
-                },
-              ),
-              PopupMenuItem(
-                child: const Text('Logout'),
-                onTap: () {
-                  authProvider.logout();
-                  Navigator.of(context).pushReplacementNamed('/login');
-                },
-              ),
-            ],
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
-      body: _buildTabContent(),
+      child: BottomNavigationBar(
+        currentIndex: _selectedTab > 4 ? 0 : _selectedTab,
+        onTap: (index) => setState(() => _selectedTab = index),
+        backgroundColor: Colors.white,
+        selectedItemColor: ThemeConfig.primaryColor,
+        unselectedItemColor: Colors.grey,
+        type: BottomNavigationBarType.fixed,
+        items: [
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Doctors',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_today),
+            label: 'Appointments',
+          ),
+          BottomNavigationBarItem(
+            icon: _pendingChatRequests > 0
+                ? Stack(
+                    children: [
+                      const Icon(Icons.chat),
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 16,
+                            minHeight: 16,
+                          ),
+                          child: Text(
+                            _pendingChatRequests.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : const Icon(Icons.chat),
+            label: 'Chat',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.account_circle),
+            label: 'Profile',
+          ),
+        ],
+      ),
     );
   }
 
@@ -410,6 +535,85 @@ class _PatientDashboardState extends State<PatientDashboard> {
   }
 
   Widget _buildChatsTab() {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Container(
+            color: Colors.grey[100],
+            child: TabBar(
+              tabs: [
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.chat_bubble),
+                      const SizedBox(width: 8),
+                      const Text('Messages'),
+                      if (_chatRooms.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: ThemeConfig.primaryColor,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _chatRooms.length.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.mail),
+                      const SizedBox(width: 8),
+                      const Text('Requests'),
+                      if (_pendingChatRequests > 0)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _pendingChatRequests.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _buildChatMessagesList(),
+                ChatRequestsScreen(chatService: _enhancedChatService),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChatMessagesList() {
     if (_isLoadingChats) {
       return const Center(child: CircularProgressIndicator());
     }

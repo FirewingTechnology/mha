@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../services/api_service.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService = AuthService();
+  final ApiService _apiService = ApiService();
   
   User? _currentUser;
   bool _isLoggedIn = false;
@@ -11,10 +13,18 @@ class AuthProvider with ChangeNotifier {
   String? _errorMessage;
   
   User? get currentUser => _currentUser;
+  User? get user => _currentUser;
   bool get isLoggedIn => _isLoggedIn;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get userRole => _currentUser?.role;
+  
+  // Get access token
+  Future<String?> getToken() async {
+    return await _apiService.getAccessToken();
+  }
+  
+  String? get token => _currentUser?.id; // Fallback, should use getToken() for actual token
   
   // Initialize auth state
   Future<void> init() async {
