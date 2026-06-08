@@ -29,6 +29,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
   // Step 2 controllers / values
   String? _selectedGender;
   DateTime? _dateOfBirth;
+  final _dobCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
 
   // Form keys
@@ -44,6 +45,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
+    _dobCtrl.dispose();
     _cityCtrl.dispose();
     super.dispose();
   }
@@ -73,7 +75,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
       fullName: _fullNameCtrl.text.trim(),
-      role: 'patient',
+      role: 'user',
       phoneNumber: _phoneCtrl.text.trim().isNotEmpty
           ? _phoneCtrl.text.trim()
           : null,
@@ -343,12 +345,11 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
             onTap: _pickDateOfBirth,
             child: AbsorbPointer(
               child: TextFormField(
+                controller: _dobCtrl,
                 decoration: InputDecoration(
                   labelText: 'Date of Birth',
                   prefixIcon: const Icon(Icons.cake_outlined, size: 20),
-                  hintText: _dateOfBirth == null
-                      ? 'Select date'
-                      : '${_dateOfBirth!.day}/${_dateOfBirth!.month}/${_dateOfBirth!.year}',
+                  hintText: 'Select date',
                 ),
               ),
             ),
@@ -408,7 +409,12 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _dateOfBirth = picked);
+    if (picked != null) {
+      setState(() {
+        _dateOfBirth = picked;
+        _dobCtrl.text = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+      });
+    }
   }
 
   Widget _buildSignInLink() {
