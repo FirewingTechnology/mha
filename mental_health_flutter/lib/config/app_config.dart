@@ -2,7 +2,7 @@ class AppConfig {
   // Backend API URL - Using actual backend server IP
   // Backend is running on: http://72.62.194.27:8000/
   // API endpoints are at: http://72.62.194.27:8000/api
-  static const String baseUrl = 'https://mha-backend-0iix.onrender.com';
+  static const String baseUrl = 'https://mental-health-backend-5mt2.onrender.com';
   static const String apiUrl = '$baseUrl/api';
   static const String socketUrl = baseUrl;
   
