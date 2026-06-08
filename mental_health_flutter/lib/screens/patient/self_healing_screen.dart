@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/custom_card.dart';
 
 class SelfHealingScreen extends StatefulWidget {
   const SelfHealingScreen({super.key});
@@ -437,7 +436,7 @@ class ActivitiesTab extends StatelessWidget {
                 height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ThemeConfig.secondaryColor.withOpacity(0.2),
+                  color: ThemeConfig.secondaryColor.withValues(alpha: 0.2),
                 ),
                 child: Icon(
                   activity.icon,

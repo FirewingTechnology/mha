@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
-import '../../models/user_model.dart';
 import '../../services/call_service.dart';
-import 'package:logger/logger.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String recipientId;
@@ -25,7 +22,6 @@ class VideoCallScreen extends StatefulWidget {
 
 class _VideoCallScreenState extends State<VideoCallScreen> {
   final CallService _callService = CallService();
-  final Logger _logger = Logger();
 
   bool _isMicEnabled = true;
   bool _isCameraEnabled = true;
@@ -68,7 +64,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      _logger.e('Error initiating call: $e');
+      debugPrint('Error initiating call: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Call error: $e')),
@@ -89,7 +85,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      _logger.e('Error ending call: $e');
+      debugPrint('Error ending call: $e');
     }
   }
 
@@ -119,7 +115,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                   else
                     CircleAvatar(
                       radius: 60,
-                      backgroundColor: ThemeConfig.primary.withOpacity(0.3),
+                      backgroundColor: ThemeConfig.primaryColor.withValues(alpha: 0.3),
                       child: Icon(Icons.person, size: 60, color: Colors.white),
                     ),
                   SizedBox(height: 20),
@@ -211,7 +207,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                       decoration: BoxDecoration(
                         color: _isMicEnabled
                             ? Colors.grey[600]
-                            : Colors.red.withOpacity(0.7),
+                            : Colors.red.withValues(alpha: 0.7),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -233,7 +229,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                       decoration: BoxDecoration(
                         color: _isCameraEnabled
                             ? Colors.grey[600]
-                            : Colors.red.withOpacity(0.7),
+                            : Colors.red.withValues(alpha: 0.7),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -255,13 +251,13 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                       decoration: BoxDecoration(
                         color: _isSpeakerEnabled
                             ? Colors.grey[600]
-                            : Colors.red.withOpacity(0.7),
+                            : Colors.red.withValues(alpha: 0.7),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         _isSpeakerEnabled
                             ? Icons.speaker_phone
-                            : Icons.speaker_off,
+                            : Icons.volume_off,
                         color: Colors.white,
                         size: 28,
                       ),

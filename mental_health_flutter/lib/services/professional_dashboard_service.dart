@@ -1,15 +1,17 @@
 // lib/services/professional_dashboard_service.dart
 /// Service for professional dashboard features
 /// Handles all professional portal functionality while hiding salary/commission info
+library;
 
-import 'package:mental_health_app/models/user_model.dart';
-import 'package:mental_health_app/config/professional_roles_config.dart';
-import 'package:mental_health_app/config/app_config.dart';
+
+import '../config/professional_roles_config.dart';
+import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class ProfessionalDashboardService {
-  static const String baseUrl = AppConfig.baseUrl;
+  static final String baseUrl = AppConfig.baseUrl;
 
   /// Get professional dashboard data (without salary/commission info)
   static Future<Map<String, dynamic>> getDashboardData(String professionalId) async {
@@ -28,7 +30,7 @@ class ProfessionalDashboardService {
       }
       return {};
     } catch (e) {
-      print('Error fetching dashboard: $e');
+      debugPrint('Error fetching dashboard: $e');
       return {};
     }
   }
@@ -47,7 +49,7 @@ class ProfessionalDashboardService {
       }
       return 0.0;
     } catch (e) {
-      print('Error fetching wallet: $e');
+      debugPrint('Error fetching wallet: $e');
       return 0.0;
     }
   }
@@ -65,7 +67,7 @@ class ProfessionalDashboardService {
       }
       return [];
     } catch (e) {
-      print('Error fetching appointments: $e');
+      debugPrint('Error fetching appointments: $e');
       return [];
     }
   }
@@ -82,7 +84,7 @@ class ProfessionalDashboardService {
       }
       return {'rating': 0.0, 'reviews': [], 'totalReviews': 0};
     } catch (e) {
-      print('Error fetching reviews: $e');
+      debugPrint('Error fetching reviews: $e');
       return {};
     }
   }
@@ -108,7 +110,7 @@ class ProfessionalDashboardService {
       }
       return [];
     } catch (e) {
-      print('Error fetching prescriptions: $e');
+      debugPrint('Error fetching prescriptions: $e');
       return [];
     }
   }
@@ -126,7 +128,7 @@ class ProfessionalDashboardService {
       }
       return [];
     } catch (e) {
-      print('Error fetching sessions: $e');
+      debugPrint('Error fetching sessions: $e');
       return [];
     }
   }
@@ -142,7 +144,7 @@ class ProfessionalDashboardService {
 
       return response.statusCode == 200;
     } catch (e) {
-      print('Error updating availability: $e');
+      debugPrint('Error updating availability: $e');
       return false;
     }
   }
@@ -165,7 +167,7 @@ class ProfessionalDashboardService {
       // Return default rates if not found
       return _getDefaultRates(role);
     } catch (e) {
-      print('Error fetching rates: $e');
+      debugPrint('Error fetching rates: $e');
       return _getDefaultRates(role);
     }
   }

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/app_logo.dart';
 import '../patient/patient_shell.dart';
 import '../provider/provider_shell.dart';
-import 'portal_selection_screen.dart';
+import '../admin/admin_shell.dart';
+import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,7 +18,6 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Defer auth check to after first frame to avoid setState during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAuth();
     });
@@ -26,46 +25,46 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _checkAuth() async {
     if (!mounted) return;
-    
+
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.init();
 
     if (!mounted) return;
-    
-    // Wait for 2 seconds minimum for splash screen
+
+    // Minimum 2 second splash
     await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;
 
     if (authProvider.isLoggedIn && authProvider.currentUser != null) {
-      final role = authProvider.currentUser!.role;
-      
-      // Navigate to appropriate dashboard based on role
-      Widget dashboard;
-      switch (role.toLowerCase()) {
-        case 'patient':
-        case 'user':
-          dashboard = const PatientShell();
-          break;
-        case 'psychiatrist':
-        case 'doctor':
-        case 'counselor':
-        case 'mentor':
-        case 'business_coach':
-        case 'buddy':
-          dashboard = ProviderShell(role: role.toLowerCase());
-          break;
-        default:
-          dashboard = const PortalSelectionScreen();
-      }
-      
+      final role = authProvider.currentUser!.role.toLowerCase();
+      Widget destination = _resolveDestination(role);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => dashboard),
+        MaterialPageRoute(builder: (_) => destination),
       );
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const PortalSelectionScreen()),
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
       );
+    }
+  }
+
+  Widget _resolveDestination(String role) {
+    switch (role) {
+      case 'patient':
+      case 'user':
+        return const PatientShell();
+      case 'psychiatrist':
+      case 'counselor':
+      case 'mentor':
+      case 'business_coach':
+      case 'buddy':
+        return ProviderShell(role: role);
+      case 'admin':
+        return const AdminShell();
+      default:
+        // Unknown role — send to welcome
+        return const WelcomeScreen();
     }
   }
 
@@ -80,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen> {
             colors: [
               ThemeConfig.primaryColor,
               ThemeConfig.primaryColor.withValues(alpha: 0.9),
-              ThemeConfig.primaryColor.withValues(alpha: 0.8),
+              ThemeConfig.primaryDark,
             ],
           ),
         ),
@@ -88,49 +87,36 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // App Logo
               SizedBox(
-                width: 160,
-                height: 160,
+                width: 140,
+                height: 140,
                 child: Image.asset(
                   'assets/images/Inouraa_logo_black.png',
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(
-                      Icons.favorite,
-                      size: 120,
-                      color: Colors.white,
-                    );
-                  },
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.favorite_rounded,
+                    size: 100,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-              const SizedBox(height: 48),
-              // Tagline
+              const SizedBox(height: 40),
               Text(
-                'Mental Health Care Platform',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white.withValues(alpha: 0.8),
-                  letterSpacing: 0.3,
-                ),
-              ),
-              const SizedBox(height: 48),
-              // Loading indicator
-              CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Colors.white.withValues(alpha: 0.9),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Loading...',
+                'Feel Better. Connect. Heal.',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white.withValues(alpha: 0.8),
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.85),
+                  letterSpacing: 0.4,
+                ),
+              ),
+              const SizedBox(height: 48),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  strokeWidth: 2.5,
                 ),
               ),
             ],

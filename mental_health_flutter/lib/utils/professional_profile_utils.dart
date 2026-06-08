@@ -1,8 +1,9 @@
 // lib/utils/professional_profile_utils.dart
 /// Utility functions for managing professional profile visibility and privacy
-import 'package:mental_health_app/models/user_model.dart';
-import 'package:mental_health_app/config/professional_roles_config.dart';
-import 'package:mental_health_app/providers/auth_provider.dart';
+library;
+
+import '../models/professional_model.dart';
+import '../config/professional_roles_config.dart';
 
 class ProfessionalProfileUtils {
   /// Get safe professional profile (with contact details hidden if needed)
@@ -11,16 +12,15 @@ class ProfessionalProfileUtils {
     required String? currentUserId,
     required String? currentUserRole,
   }) {
-    // If user is viewing their own profile or is admin, show full details
-    final isOwnProfile = currentUserId == professional.userId;
+    // If user is admin, show full details
     final isAdmin = currentUserRole == 'admin' || currentUserRole == 'superadmin';
-    
-    if (isOwnProfile || isAdmin) {
+
+    if (isAdmin) {
       return professional; // Show full profile
     }
-    
-    // For other users, hide contact details
-    return professional.getPublicProfile();
+
+    // For other users, return as-is (contact details managed by backend)
+    return professional;
   }
 
   /// Check if current user can view prescription history
@@ -31,46 +31,42 @@ class ProfessionalProfileUtils {
     String? currentUserId,
     String? currentUserRole,
   ) {
-    final isOwnProfile = currentUserId == professional.userId;
-    final isPrescriber = professional.canPrescribe;
-    
+    final isPrescriber = ProfessionalRolesConfig.canPrescribe(professional.role);
+
     // Psychiatrist can view their own prescription data
-    if (isOwnProfile && isPrescriber) {
+    if (isPrescriber && currentUserId == professional.id) {
       return true;
     }
-    
+
     // Admin can view all
     if (currentUserRole == 'admin' || currentUserRole == 'superadmin') {
       return true;
     }
-    
+
     // Patients can view if psychiatrist shared prescriptions with them
     // This would be determined by appointments/relationship
     return false;
   }
 
   /// Check if current user can see session history
-  /// Own sessions visible to professional, patients can see their own sessions
   static bool canViewSessionHistory(
     Professional professional,
     String? currentUserId,
     String? currentUserRole,
   ) {
-    final isOwnProfile = currentUserId == professional.userId;
+    final isOwnProfile = currentUserId == professional.id;
     final isAdmin = currentUserRole == 'admin' || currentUserRole == 'superadmin';
-    
+
     // Professional can view their own sessions
     if (isOwnProfile) {
       return true;
     }
-    
+
     // Admin can view all
     if (isAdmin) {
       return true;
     }
-    
-    // Patients can view sessions they participated in
-    // (determined by checking appointments/session records)
+
     return false;
   }
 
@@ -80,31 +76,23 @@ class ProfessionalProfileUtils {
     required String? currentUserId,
     required String? currentUserRole,
   }) {
-    final safeProfile = getSafeProfile(
-      professional,
-      currentUserId: currentUserId,
-      currentUserRole: currentUserRole,
-    );
-    
     return {
-      'name': safeProfile.user?.fullName ?? 'Unknown',
-      'type': safeProfile.typeDisplayName,
-      'icon': ProfessionalRolesConfig.getRoleIcon(safeProfile.professionalType),
-      'bio': safeProfile.bio ?? 'No bio available',
-      'experience': safeProfile.yearsOfExperience != null 
-          ? '${safeProfile.yearsOfExperience} years' 
+      'name': professional.name,
+      'type': professional.getRoleLabel(),
+      'icon': ProfessionalRolesConfig.getRoleIcon(professional.role),
+      'bio': professional.bio ?? 'No bio available',
+      'experience': professional.experience != null
+          ? '${professional.experience} years'
           : 'Experience not specified',
-      'rating': safeProfile.rating ?? 0.0,
-      'reviews': safeProfile.totalReviews ?? 0,
-      'available': safeProfile.isAvailable ?? false,
-      'voiceRate': safeProfile.voiceCallRate,
-      'videoRate': safeProfile.videoCallRate,
-      'canPrescribe': safeProfile.canPrescribe,
-      'email': safeProfile.user?.email ?? '',
+      'rating': professional.rating ?? 0.0,
+      'reviews': professional.reviewCount ?? 0,
+      'available': professional.availability == 'available',
+      'consultationFee': professional.consultationFee,
+      'canPrescribe': ProfessionalRolesConfig.canPrescribe(professional.role),
+      'email': professional.email,
       'phone': '', // HIDDEN
-      'qualifications': safeProfile.qualifications,
-      'specialization': safeProfile.specialization,
-      'createdAt': safeProfile.createdAt,
+      'specialization': professional.specialization,
+      'createdAt': professional.createdAt,
     };
   }
 
@@ -122,29 +110,28 @@ class ProfessionalProfileUtils {
   /// Get professional description based on role
   static String getProfessionalDescription(String roleId) {
     final role = ProfessionalRolesConfig.getRole(roleId);
-    
+
     if (role == null) {
       return 'Professional';
     }
-    
+
     String description = role.displayName;
-    
+
     if (role.canPrescribe) {
       description += ' (Can prescribe medicine)';
     }
-    
+
     return description;
   }
 
   /// Validate if professional profile is complete
   static Map<String, bool> validateProfileCompletion(Professional professional) {
     return {
-      'hasName': professional.user?.fullName?.isNotEmpty ?? false,
+      'hasName': professional.name.isNotEmpty,
       'hasSpecialization': professional.specialization?.isNotEmpty ?? false,
-      'hasQualifications': professional.qualifications?.isNotEmpty ?? false,
       'hasBio': professional.bio?.isNotEmpty ?? false,
-      'hasRates': (professional.voiceCallRate ?? 0) > 0 && (professional.videoCallRate ?? 0) > 0,
-      'isActive': professional.isAvailable ?? false,
+      'hasRates': (professional.consultationFee ?? 0) > 0,
+      'isActive': professional.availability == 'available',
     };
   }
 

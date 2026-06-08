@@ -29,7 +29,7 @@ class PrimaryButton extends StatefulWidget {
 }
 
 class _PrimaryButtonState extends State<PrimaryButton> {
-  bool _isPressed = false;
+  final bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {

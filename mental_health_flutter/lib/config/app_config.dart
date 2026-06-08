@@ -62,9 +62,9 @@ class AppConfig {
   static const String getCallHistoryEndpoint = '/call/history';
   
   // Payment Endpoints
-  static const String createPaymentEndpoint = '/payment/create';
-  static const String verifyPaymentEndpoint = '/payment/verify';
-  static const String getPaymentHistoryEndpoint = '/payment/history';
+  static const String createPaymentEndpoint = '/payments/create-order';
+  static const String verifyPaymentEndpoint = '/payments/verify-callback';
+  static const String getPaymentHistoryEndpoint = '/payments/';
   
   // Wallet Endpoints
   static const String getWalletEndpoint = '/wallet/balance';

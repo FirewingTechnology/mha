@@ -1,7 +1,7 @@
 import '../config/app_config.dart';
 import '../models/appointment_model.dart';
 import '../models/user_model.dart';
-import '../models/professional_model.dart';
+
 import '../utils/logger.dart';
 import 'api_service.dart';
 

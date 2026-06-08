@@ -25,7 +25,7 @@ class _CounselorsScreenState extends State<CounselorsScreen> {
   final int _itemsPerPage = 9;
   
   // Filters
-  TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   String _selectedSpecialization = 'All';
   
   @override

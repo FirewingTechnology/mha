@@ -181,9 +181,11 @@ class WalletTransaction {
 
 class Review {
   final String? id;
-  final String patientId;
+  final String? patientId;
+  final String? patientName;
   final String? doctorId;
   final String? counselorId;
+  final String? psychiatristId;
   final String? appointmentId;
   final int rating; // 1-5
   final String? comment;
@@ -197,9 +199,11 @@ class Review {
 
   Review({
     this.id,
-    required this.patientId,
+    this.patientId,
+    this.patientName,
     this.doctorId,
     this.counselorId,
+    this.psychiatristId,
     this.appointmentId,
     required this.rating,
     this.comment,
@@ -213,9 +217,11 @@ class Review {
   factory Review.fromJson(Map<String, dynamic> json) {
     return Review(
       id: json['id']?.toString(),
-      patientId: json['patient_id']?.toString() ?? json['patientId']?.toString() ?? '',
+      patientId: json['patient_id']?.toString() ?? json['patientId']?.toString(),
+      patientName: json['patientName'] ?? json['patient_name'],
       doctorId: json['doctor_id']?.toString() ?? json['doctorId']?.toString(),
       counselorId: json['counselor_id']?.toString() ?? json['counselorId']?.toString(),
+      psychiatristId: json['psychiatrist_id']?.toString() ?? json['psychiatristId']?.toString(),
       appointmentId: json['appointment_id']?.toString() ?? json['appointmentId']?.toString(),
       rating: json['rating'] ?? 5,
       comment: json['comment'],
@@ -232,9 +238,11 @@ class Review {
   Map<String, dynamic> toJson() {
     return {
       if (id != null) 'id': id,
-      'patient_id': patientId,
+      if (patientId != null) 'patient_id': patientId,
+      if (patientName != null) 'patient_name': patientName,
       if (doctorId != null) 'doctor_id': doctorId,
       if (counselorId != null) 'counselor_id': counselorId,
+      if (psychiatristId != null) 'psychiatrist_id': psychiatristId,
       if (appointmentId != null) 'appointment_id': appointmentId,
       'rating': rating,
       if (comment != null) 'comment': comment,

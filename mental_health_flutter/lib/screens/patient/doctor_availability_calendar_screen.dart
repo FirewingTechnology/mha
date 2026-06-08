@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../services/appointment_service.dart';
-import 'package:logger/logger.dart';
-
+import '../../models/appointment_model.dart';
 class DoctorAvailabilityCalendarScreen extends StatefulWidget {
   final String doctorId;
   final String doctorName;
@@ -22,11 +21,10 @@ class DoctorAvailabilityCalendarScreen extends StatefulWidget {
 class _DoctorAvailabilityCalendarScreenState
     extends State<DoctorAvailabilityCalendarScreen> {
   final AppointmentService _appointmentService = AppointmentService();
-  final Logger _logger = Logger();
 
   DateTime _currentMonth = DateTime.now();
   late DateTime _selectedDate;
-  List<Map<String, dynamic>> _availability = [];
+  List<DoctorAvailability> _availability = [];
   bool _isLoading = true;
   Map<DateTime, List<String>> _slotsMap = {};
 
@@ -46,17 +44,29 @@ class _DoctorAvailabilityCalendarScreenState
 
       // Parse availability into slots map
       Map<DateTime, List<String>> slotsMap = {};
+      
+      final dayMap = {
+        'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4,
+        'friday': 5, 'saturday': 6, 'sunday': 7
+      };
+      
       for (var slot in availability) {
-        DateTime date = DateTime.parse(slot['date'] ?? DateTime.now().toString());
-        String timeSlot = slot['time_slot'] ?? '';
-        bool isAvailable = slot['is_available'] ?? false;
-
-        if (isAvailable) {
-          DateTime key = DateTime(date.year, date.month, date.day);
-          if (!slotsMap.containsKey(key)) {
-            slotsMap[key] = [];
+        if (!slot.isAvailable) continue;
+        
+        int? weekday = dayMap[slot.dayOfWeek.toLowerCase()];
+        if (weekday == null) continue;
+        
+        DateTime now = DateTime.now();
+        for (int i = 0; i < 60; i++) {
+          DateTime date = now.add(Duration(days: i));
+          if (date.weekday == weekday) {
+            DateTime key = DateTime(date.year, date.month, date.day);
+            slotsMap.putIfAbsent(key, () => []);
+            String timeSlot = '${slot.startTime} - ${slot.endTime}';
+            if (!slotsMap[key]!.contains(timeSlot)) {
+              slotsMap[key]!.add(timeSlot);
+            }
           }
-          slotsMap[key]!.add(timeSlot);
         }
       }
 
@@ -66,7 +76,7 @@ class _DoctorAvailabilityCalendarScreenState
         _isLoading = false;
       });
     } catch (e) {
-      _logger.e('Error loading availability: $e');
+      debugPrint('Error loading availability: $e');
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -177,21 +187,20 @@ class _DoctorAvailabilityCalendarScreenState
                   SizedBox(height: 24),
 
                   // Selected Date Time Slots
-                  if (_selectedDate != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Available Slots',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Available Slots',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
-                        SizedBox(height: 12),
-                        _buildTimeSlots(),
-                      ],
-                    ),
+                      ),
+                      SizedBox(height: 12),
+                      _buildTimeSlots(),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -246,8 +255,7 @@ class _DoctorAvailabilityCalendarScreenState
 
             final dayIndex = index - startOffset;
             final date = days[dayIndex];
-            final isSelected = _selectedDate != null &&
-                date.year == _selectedDate.year &&
+            final isSelected = date.year == _selectedDate.year &&
                 date.month == _selectedDate.month &&
                 date.day == _selectedDate.day;
             final hasAvailability = _hasAvailability(date);
@@ -260,16 +268,16 @@ class _DoctorAvailabilityCalendarScreenState
               child: Container(
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? ThemeConfig.primary
+                      ? ThemeConfig.primaryColor
                       : hasAvailability
-                          ? ThemeConfig.primary.withOpacity(0.1)
+                          ? ThemeConfig.primaryColor.withValues(alpha: 0.1)
                           : Colors.grey[100],
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isSelected
-                        ? ThemeConfig.primary
+                        ? ThemeConfig.primaryColor
                         : hasAvailability
-                            ? ThemeConfig.primary
+                            ? ThemeConfig.primaryColor
                             : Colors.transparent,
                     width: 2,
                   ),
@@ -295,7 +303,7 @@ class _DoctorAvailabilityCalendarScreenState
                           width: 4,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: isSelected ? Colors.white : ThemeConfig.primary,
+                            color: isSelected ? Colors.white : ThemeConfig.primaryColor,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -320,7 +328,7 @@ class _DoctorAvailabilityCalendarScreenState
           Container(
             padding: EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.1),
+              color: Colors.orange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.orange, width: 1),
             ),
@@ -363,18 +371,18 @@ class _DoctorAvailabilityCalendarScreenState
         Container(
           padding: EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: ThemeConfig.primary.withOpacity(0.1),
+            color: ThemeConfig.primaryColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              Icon(Icons.calendar_today, size: 16, color: ThemeConfig.primary),
+              Icon(Icons.calendar_today, size: 16, color: ThemeConfig.primaryColor),
               SizedBox(width: 8),
               Text(
                 dateStr,
                 style: TextStyle(
                   fontWeight: FontWeight.w500,
-                  color: ThemeConfig.primary,
+                  color: ThemeConfig.primaryColor,
                 ),
               ),
             ],
@@ -401,20 +409,20 @@ class _DoctorAvailabilityCalendarScreenState
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(color: ThemeConfig.primary, width: 2),
+                  border: Border.all(color: ThemeConfig.primaryColor, width: 2),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.schedule, size: 16, color: ThemeConfig.primary),
+                      Icon(Icons.schedule, size: 16, color: ThemeConfig.primaryColor),
                       SizedBox(height: 4),
                       Text(
                         slot,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: ThemeConfig.primary,
+                          color: ThemeConfig.primaryColor,
                         ),
                       ),
                     ],
@@ -435,7 +443,7 @@ class _DoctorAvailabilityCalendarScreenState
           icon: Icon(Icons.info),
           label: Text('${slots.length} slots available'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: ThemeConfig.primary,
+            backgroundColor: ThemeConfig.primaryColor,
             minimumSize: Size(double.infinity, 48),
           ),
         ),

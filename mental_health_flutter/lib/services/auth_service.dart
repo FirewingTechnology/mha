@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
@@ -25,7 +26,7 @@ class AuthService {
                 : null, // Web uses meta tag
       );
     } catch (e) {
-      print('⚠️ GoogleSignIn initialization error: $e');
+      debugPrint('⚠️ GoogleSignIn initialization error: $e');
       // Create with minimal config
       _googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
     }
@@ -34,7 +35,7 @@ class AuthService {
   // Login with username, password and role
   Future<Map<String, dynamic>> login(String username, String password, String role) async {
     try {
-      print('📤 Sending login request with: username=$username, role=$role');
+      debugPrint('📤 Sending login request with: username=$username, role=$role');
       final response = await _apiService.post(
         AppConfig.loginEndpoint,
         data: {
@@ -44,8 +45,8 @@ class AuthService {
         },
       );
       
-      print('✅ Login response status: ${response.statusCode}');
-      print('✅ Login response: ${response.data}');
+      debugPrint('✅ Login response status: ${response.statusCode}');
+      debugPrint('✅ Login response: ${response.data}');
       
       if (response.statusCode == 200) {
         final data = response.data;
@@ -89,9 +90,9 @@ class AuthService {
         'message': 'Login failed',
       };
     } on DioException catch (e) {
-      print('❌ Login DioException: ${e.toString()}');
-      print('❌ Error response status: ${e.response?.statusCode}');
-      print('❌ Error response data: ${e.response?.data}');
+      debugPrint('❌ Login DioException: ${e.toString()}');
+      debugPrint('❌ Error response status: ${e.response?.statusCode}');
+      debugPrint('❌ Error response data: ${e.response?.data}');
       
       // Extract error message from response
       String errorMessage = 'Login failed';
@@ -105,7 +106,7 @@ class AuthService {
           }
           // Log detailed error info
           if (errorData['errors'] != null) {
-            print('❌ Validation errors: ${errorData['errors']}');
+            debugPrint('❌ Validation errors: ${errorData['errors']}');
           }
         }
       }
@@ -115,7 +116,7 @@ class AuthService {
         'message': errorMessage,
       };
     } catch (e) {
-      print('❌ Unexpected login error: $e');
+      debugPrint('❌ Unexpected login error: $e');
       return {
         'success': false,
         'message': e.toString(),
@@ -241,7 +242,7 @@ class AuthService {
       try {
         googleUser = await _googleSignIn.signIn();
       } catch (e) {
-        print('⚠️ GoogleSignIn error: $e');
+        debugPrint('⚠️ GoogleSignIn error: $e');
         // For web without proper configuration, show error message
         return {
           'success': false,

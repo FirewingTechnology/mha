@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:mental_health_flutter/models/models.dart';
-import 'package:mental_health_flutter/services/services.dart';
-import 'package:logger/logger.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+
+import '../../models/user_model.dart';
+import '../../models/appointment_model.dart';
+import '../../models/payment_model.dart';
+import '../../services/appointment_service.dart';
 import 'package:intl/intl.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   final Doctor doctor;
-  const DoctorProfileScreen({Key? key, required this.doctor}) : super(key: key);
+  const DoctorProfileScreen({super.key, required this.doctor});
 
   @override
   State<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
@@ -14,7 +18,6 @@ class DoctorProfileScreen extends StatefulWidget {
 
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   final AppointmentService _appointmentService = AppointmentService();
-  final Logger _logger = Logger();
 
   List<Review> reviews = [];
   bool isLoadingReviews = true;
@@ -62,7 +65,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         isLoadingReviews = false;
       });
     } catch (e) {
-      _logger.e('Error loading reviews: $e');
+      debugPrint('Error loading reviews: $e');
       setState(() => isLoadingReviews = false);
     }
   }
@@ -78,18 +81,19 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     try {
       setState(() => isBooking = true);
 
-      final appointment = Appointment(
-        id: '',
-        patientId: '',
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final currentUserId = authProvider.currentUser?.id ?? '';
+
+      if (currentUserId.isEmpty) {
+        throw Exception('User not logged in');
+      }
+
+      await _appointmentService.createAppointment(
+        patientId: currentUserId,
         doctorId: widget.doctor.id,
         scheduledAt: selectedDate,
-        type: 'video_call',
-        status: 'scheduled',
-        notes: '',
+        reason: 'Consultation',
       );
-
-      // TODO: Implement booking endpoint
-      await _appointmentService.createAppointment(appointment);
 
       if (mounted) {
         Navigator.pop(context);
@@ -101,7 +105,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         );
       }
     } catch (e) {
-      _logger.e('Error booking appointment: $e');
+      debugPrint('Error booking appointment: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -465,7 +469,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.blue.withOpacity(0.1),
+        color: Colors.blue.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

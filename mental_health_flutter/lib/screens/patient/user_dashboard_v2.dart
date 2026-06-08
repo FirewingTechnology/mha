@@ -3,10 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../auth/login_screen.dart';
 import '../patient/progress_chart_screen.dart';
 import '../patient/assessments_screen.dart';
-import '../patient/psychiatrists_screen.dart';
 import '../patient/wellness_tracking_screen.dart';
 import '../patient/chat_with_psychiatrist_screen.dart';
 import '../patient/appointments_screen.dart';
+import '../patient/find_professional_screen.dart';
 
 // ─── Dummy Data Models ───────────────────────────────────────────────────────
 
@@ -137,7 +137,7 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
                 const SizedBox(height: 16),
                 _buildQuickActions(),
                 const SizedBox(height: 20),
-                _buildSectionHeader('Find Your Helper', onSeeAll: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PsychiatristsScreen()))),
+                _buildSectionHeader('Find Your Helper', onSeeAll: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FindProfessionalScreen()))),
                 _buildHelperTabs(),
                 _buildHelperCards(),
                 const SizedBox(height: 20),
@@ -359,7 +359,7 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
     final screens = [
       () => const ProgressChartScreen(),
       () => const AssessmentsScreen(),
-      () => const PsychiatristsScreen(),
+      () => const FindProfessionalScreen(),
       () => const WellnessTrackingScreen(),
     ];
 
@@ -555,7 +555,7 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PsychiatristsScreen())),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FindProfessionalScreen())),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: h.avatarColor,
                   padding: const EdgeInsets.symmetric(vertical: 7),
@@ -797,7 +797,7 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
                       style: GoogleFonts.inter(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.85), height: 1.5)),
                   const SizedBox(height: 12),
                   ElevatedButton(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PsychiatristsScreen())),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FindProfessionalScreen())),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),

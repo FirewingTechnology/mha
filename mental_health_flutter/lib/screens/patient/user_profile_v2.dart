@@ -369,7 +369,7 @@ class _UserProfileV2StateState extends State<UserProfileV2> {
         Switch(
           value: value,
           onChanged: onChanged,
-          activeColor: ThemeConfig.primaryColor,
+          activeThumbColor: ThemeConfig.primaryColor,
         ),
       ],
     );

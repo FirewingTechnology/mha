@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../patient/psychiatrists_screen.dart';
+import '../patient/find_professional_screen.dart';
 
 class _DSession {
   final String id, helperName, role, date, time, type, status;
@@ -100,7 +100,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: _primary,
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PsychiatristsScreen())),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FindProfessionalScreen())),
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text('Book New', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white)),
       ),

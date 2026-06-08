@@ -71,7 +71,7 @@ class _UserSidebarState extends State<UserSidebar> {
     ),
     NavigationItem(
       label: 'Daily Activity Report',
-      icon: Icons.activity_tracker_rounded,
+      icon: Icons.bar_chart_rounded,
       color: const Color(0xFFB8A9C9),
       route: const UserDashboardV2(),
     ),
@@ -182,7 +182,7 @@ class _UserSidebarState extends State<UserSidebar> {
                           .entries
                           .map((entry) =>
                               _buildMenuItem(entry.key, entry.value))
-                          .toList(),
+                          ,
                       const SizedBox(height: 24),
                       _buildSectionHeader('Analysis'),
                       const SizedBox(height: 12),
@@ -193,7 +193,7 @@ class _UserSidebarState extends State<UserSidebar> {
                               _buildMenuItem(
                                   userMenuItems.length + entry.key,
                                   entry.value))
-                          .toList(),
+                          ,
                       const SizedBox(height: 24),
                       _buildSectionHeader('Tracking'),
                       const SizedBox(height: 12),
@@ -206,7 +206,7 @@ class _UserSidebarState extends State<UserSidebar> {
                                       analysisMenuItems.length +
                                       entry.key,
                                   entry.value))
-                          .toList(),
+                          ,
                       const SizedBox(height: 24),
                       _buildSectionHeader('Other'),
                       const SizedBox(height: 12),
@@ -220,7 +220,7 @@ class _UserSidebarState extends State<UserSidebar> {
                                       trackingMenuItems.length +
                                       entry.key,
                                   entry.value))
-                          .toList(),
+                          ,
                     ],
                   ),
                 ),
@@ -411,7 +411,7 @@ class _DoctorSidebarState extends State<DoctorSidebar> {
                           .entries
                           .map((entry) =>
                               _buildMenuItem(entry.key, entry.value))
-                          .toList(),
+                          ,
                     ],
                   ),
                 ),

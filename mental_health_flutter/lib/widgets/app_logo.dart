@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../config/theme_config.dart';
+
 
 class AppLogo extends StatelessWidget {
   final double size;

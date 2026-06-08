@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/theme_config.dart';
-import '../../config/naming_config.dart';
 import '../../services/chat_service.dart';
 import '../../models/chat_model.dart';
 import '../../providers/auth_provider.dart';

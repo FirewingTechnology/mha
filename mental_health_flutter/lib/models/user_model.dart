@@ -177,6 +177,11 @@ class Doctor {
   User? user;
   Department? department;
 
+  String get name => user?.fullName ?? 'Unknown';
+  String? get profileImage => user?.profilePicture;
+  int get reviewCount => totalReviews ?? 0;
+  String get availability => (isAvailable ?? false) ? 'available' : 'offline';
+
   Doctor({
     this.id,
     required this.userId,
@@ -381,6 +386,8 @@ class Psychiatrist {
   
   // Additional data
   User? user;
+
+  String get name => user?.fullName ?? 'Unknown';
 
   Psychiatrist({
     this.id,

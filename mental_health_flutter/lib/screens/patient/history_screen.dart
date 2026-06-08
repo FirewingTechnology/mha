@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/custom_card.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -93,7 +92,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               height: 50,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _getHistoryColor(item.type).withOpacity(0.2),
+                color: _getHistoryColor(item.type).withValues(alpha: 0.2),
               ),
               child: Icon(
                 _getHistoryIcon(item.type),

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:mental_health_flutter/models/models.dart';
-import 'package:mental_health_flutter/services/department_service.dart';
-import 'package:mental_health_flutter/screens/patient/doctor_search_screen.dart';
-import 'package:logger/logger.dart';
+import '../../services/department_service.dart';
+import 'find_professional_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
-  const CategoriesScreen({Key? key}) : super(key: key);
+  const CategoriesScreen({super.key});
 
   @override
   State<CategoriesScreen> createState() => _CategoriesScreenState();
@@ -13,7 +11,6 @@ class CategoriesScreen extends StatefulWidget {
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
   final DepartmentService _departmentService = DepartmentService();
-  final Logger _logger = Logger();
 
   List<Department> departments = [];
   List<Department> filteredDepartments = [];
@@ -37,7 +34,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         isLoading = false;
       });
     } catch (e) {
-      _logger.e('Error loading departments: $e');
+      debugPrint('Error loading departments: $e');
       setState(() {
         errorMessage = 'Failed to load categories: $e';
         isLoading = false;
@@ -63,17 +60,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Future<void> _selectCategory(Department department) async {
     try {
-      // Navigate to doctor search with department filter
+      // Navigate to find professional with department filter
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => DoctorSearchScreen(
-            department: department,
+          builder: (_) => FindProfessionalScreen(
+            initialCategory: department.name,
           ),
         ),
       );
     } catch (e) {
-      _logger.e('Error navigating: $e');
+      debugPrint('Error navigating: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e')),
@@ -198,14 +195,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.blue.withOpacity(0.8),
+              Colors.blue.withValues(alpha: 0.8),
               Colors.blue[600]!,
             ],
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.blue.withOpacity(0.3),
+              color: Colors.blue.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: Offset(0, 4),
             ),
@@ -219,7 +216,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.3),
+                color: Colors.white.withValues(alpha: 0.3),
                 shape: BoxShape.circle,
               ),
               child: Center(
@@ -248,7 +245,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(

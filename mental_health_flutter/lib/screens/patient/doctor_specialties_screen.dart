@@ -183,7 +183,7 @@ class _DoctorSpecialtiesScreenState extends State<DoctorSpecialtiesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${specialties[_selectedSpecialty].name}',
+                      specialties[_selectedSpecialty].name,
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
-import 'package:socket_io_client/socket_io_client.dart' as IO;
-import '../models/user_model.dart';
+import 'package:flutter/foundation.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class ChatRequest {
   final String id;
@@ -98,7 +98,7 @@ class ChatMessage {
 }
 
 class EnhancedChatService {
-  late IO.Socket socket;
+  late io.Socket socket;
   final String baseUrl;
   final String token;
   final String userId;
@@ -119,7 +119,7 @@ class EnhancedChatService {
   /// Initialize socket connection
   Future<void> connect() async {
     try {
-      socket = IO.io(baseUrl, <String, dynamic>{
+      socket = io.io(baseUrl, <String, dynamic>{
         'auth': {
           'token': token,
         },
@@ -132,13 +132,13 @@ class EnhancedChatService {
 
       socket.on('connect', (_) {
         _isConnected = true;
-        print('Socket connected');
+        debugPrint('Socket connected');
         _notifyStatusListeners('connected');
       });
 
       socket.on('disconnect', (_) {
         _isConnected = false;
-        print('Socket disconnected');
+        debugPrint('Socket disconnected');
         _notifyStatusListeners('disconnected');
       });
 
@@ -147,7 +147,7 @@ class EnhancedChatService {
           final message = ChatMessage.fromJson(data as Map<String, dynamic>);
           _notifyMessageListeners(message);
         } catch (e) {
-          print('Error parsing message: $e');
+          debugPrint('Error parsing message: $e');
         }
       });
 
@@ -156,7 +156,7 @@ class EnhancedChatService {
           final request = ChatRequest.fromJson(data as Map<String, dynamic>);
           _notifyRequestListeners(request);
         } catch (e) {
-          print('Error parsing chat request: $e');
+          debugPrint('Error parsing chat request: $e');
         }
       });
 
@@ -165,17 +165,17 @@ class EnhancedChatService {
           final request = ChatRequest.fromJson(data as Map<String, dynamic>);
           _notifyRequestListeners(request);
         } catch (e) {
-          print('Error parsing request acceptance: $e');
+          debugPrint('Error parsing request acceptance: $e');
         }
       });
 
       socket.on('user_status', (data) {
-        print('User status update: $data');
+        debugPrint('User status update: $data');
       });
 
       await Future.delayed(const Duration(seconds: 1));
     } catch (e) {
-      print('Socket connection error: $e');
+      debugPrint('Socket connection error: $e');
       rethrow;
     }
   }
@@ -190,7 +190,7 @@ class EnhancedChatService {
         'sender_name': userId, // Get actual name from auth provider
       });
     } catch (e) {
-      print('Error sending chat request: $e');
+      debugPrint('Error sending chat request: $e');
       rethrow;
     }
   }
@@ -204,7 +204,7 @@ class EnhancedChatService {
         'receiver_id': userId,
       });
     } catch (e) {
-      print('Error accepting chat request: $e');
+      debugPrint('Error accepting chat request: $e');
       rethrow;
     }
   }
@@ -218,7 +218,7 @@ class EnhancedChatService {
         'receiver_id': userId,
       });
     } catch (e) {
-      print('Error rejecting chat request: $e');
+      debugPrint('Error rejecting chat request: $e');
       rethrow;
     }
   }
@@ -232,7 +232,7 @@ class EnhancedChatService {
         'content': content,
       });
     } catch (e) {
-      print('Error sending message: $e');
+      debugPrint('Error sending message: $e');
       rethrow;
     }
   }
@@ -245,7 +245,7 @@ class EnhancedChatService {
         'user_id': userId,
       });
     } catch (e) {
-      print('Error joining room: $e');
+      debugPrint('Error joining room: $e');
       rethrow;
     }
   }
@@ -258,7 +258,7 @@ class EnhancedChatService {
         'user_id': userId,
       });
     } catch (e) {
-      print('Error marking message as read: $e');
+      debugPrint('Error marking message as read: $e');
       rethrow;
     }
   }

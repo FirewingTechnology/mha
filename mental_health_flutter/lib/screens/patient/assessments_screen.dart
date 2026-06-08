@@ -559,7 +559,7 @@ class _AssessmentsScreenState extends State<AssessmentsScreen>
 
 class _QuizScreen extends StatefulWidget {
   final _Assessment assessment;
-  const _QuizScreen({super.key, required this.assessment});
+  const _QuizScreen({required this.assessment});
   @override
   State<_QuizScreen> createState() => _QuizScreenState();
 }
@@ -754,7 +754,7 @@ class _QuizScreenState extends State<_QuizScreen> with SingleTickerProviderState
 class _ResultScreen extends StatelessWidget {
   final _Assessment assessment;
   final int score;
-  const _ResultScreen({super.key, required this.assessment, required this.score});
+  const _ResultScreen({required this.assessment, required this.score});
 
   String _severity() {
     final bounds = assessment.severityBounds;
@@ -921,7 +921,7 @@ class _ResultScreen extends StatelessWidget {
 
 class _ReportSheet extends StatelessWidget {
   final _CompletedRecord record;
-  const _ReportSheet({super.key, required this.record});
+  const _ReportSheet({required this.record});
 
   @override
   Widget build(BuildContext context) {

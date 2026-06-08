@@ -11,7 +11,7 @@ const _textDark = Color(0xFF1A2340);
 const _textMid = Color(0xFF5A6B7A);
 const _purple = Color(0xFF9B59B6);
 const _blue = Color(0xFF2980B9);
-const _teal = Color(0xFF1ABC9C);
+
 
 class _Connection {
   final String name, latestMessage, time, initials, status;

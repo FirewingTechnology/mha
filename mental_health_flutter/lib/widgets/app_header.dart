@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/theme_config.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+
 import 'app_logo.dart';
 import '../screens/patient/wallet_screen_v2.dart';
 
@@ -90,7 +89,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: const Icon(

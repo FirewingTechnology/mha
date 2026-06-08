@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
-import '../../models/user_model.dart';
 import '../../services/appointment_service.dart';
 import '../../widgets/doctor_card.dart';
 
@@ -25,7 +24,7 @@ class _PsychiatristsScreenState extends State<PsychiatristsScreen> {
   final int _itemsPerPage = 9;
   
   // Filters
-  TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   String _selectedSpecialization = 'All';
   int _minExperience = 0;
   
@@ -192,7 +191,7 @@ class _PsychiatristsScreenState extends State<PsychiatristsScreen> {
                           items: [0, 5, 10, 15, 20].map((exp) {
                             return DropdownMenuItem(
                               value: exp,
-                              child: Text('${exp}+ years'),
+                              child: Text('$exp+ years'),
                             );
                           }).toList(),
                           onChanged: (value) {

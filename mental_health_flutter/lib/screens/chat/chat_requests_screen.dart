@@ -189,7 +189,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: ThemeConfig.primaryColor.withOpacity(0.2),
+                  backgroundColor: ThemeConfig.primaryColor.withValues(alpha: 0.2),
                   child: Icon(
                     request.senderRole.toLowerCase() == 'psychiatrist'
                         ? Icons.medical_services

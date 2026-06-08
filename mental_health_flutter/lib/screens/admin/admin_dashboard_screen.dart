@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/custom_card.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -123,7 +122,7 @@ class AdminOverviewTab extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
               ),
               child: Icon(Icons.trending_up, color: color),
             ),
@@ -219,7 +218,7 @@ class AdminUsersTab extends StatelessWidget {
           const SizedBox(height: 16),
           ...users
               .map((user) => _buildUserCard(user))
-              .toList(),
+              ,
         ],
       ),
     );
@@ -265,8 +264,8 @@ class AdminUsersTab extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: user.status == 'Active'
-                    ? Colors.green.withOpacity(0.1)
-                    : Colors.red.withOpacity(0.1),
+                    ? Colors.green.withValues(alpha: 0.1)
+                    : Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -322,7 +321,7 @@ class AdminDoctorsTab extends StatelessWidget {
           const SizedBox(height: 16),
           ...doctors
               .map((doctor) => _buildDoctorCard(doctor))
-              .toList(),
+              ,
         ],
       ),
     );
@@ -356,8 +355,8 @@ class AdminDoctorsTab extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: doctor.status == 'Verified'
-                        ? Colors.green.withOpacity(0.1)
-                        : Colors.orange.withOpacity(0.1),
+                        ? Colors.green.withValues(alpha: 0.1)
+                        : Colors.orange.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -477,7 +476,7 @@ class AdminCounselorsTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -530,7 +529,7 @@ class AdminDepartmentsTab extends StatelessWidget {
           const SizedBox(height: 16),
           ...departments
               .map((dept) => _buildDepartmentCard(dept))
-              .toList(),
+              ,
         ],
       ),
     );

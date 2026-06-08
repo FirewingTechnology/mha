@@ -1,5 +1,6 @@
 /// Configuration for terminology used throughout the app
 /// This file maintains consistent naming conventions as per requirements
+library;
 
 class NamingConfig {
   // Role Names

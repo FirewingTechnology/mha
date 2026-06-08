@@ -18,6 +18,9 @@ class Appointment {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   
+  final String? type;
+  final String? doctorName;
+
   // Additional data
   Patient? patient;
   Doctor? doctor;
@@ -40,6 +43,8 @@ class Appointment {
     this.meetingLink,
     this.createdAt,
     this.updatedAt,
+    this.type,
+    this.doctorName,
     this.patient,
     this.doctor,
     this.counselor,
@@ -87,6 +92,8 @@ class Appointment {
                  json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
       updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : 
                  json['updatedAt'] != null ? DateTime.parse(json['updatedAt']) : null,
+      type: json['type'] ?? json['appointment_type'],
+      doctorName: json['doctorName'] ?? json['doctor_name'],
       patient: json['patient'] != null ? Patient.fromJson(json['patient']) : null,
       doctor: json['doctor'] != null ? Doctor.fromJson(json['doctor']) : null,
       counselor: json['counselor'] != null ? Counselor.fromJson(json['counselor']) : null,
@@ -111,6 +118,8 @@ class Appointment {
       if (meetingLink != null) 'meeting_link': meetingLink,
       if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+      if (type != null) 'type': type,
+      if (doctorName != null) 'doctorName': doctorName,
       if (patient != null) 'patient': patient!.toJson(),
       if (doctor != null) 'doctor': doctor!.toJson(),
       if (counselor != null) 'counselor': counselor!.toJson(),

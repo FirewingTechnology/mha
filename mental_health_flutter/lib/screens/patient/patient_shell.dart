@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'user_dashboard_v2.dart';
-import 'chat_list_screen.dart';
+import 'find_professional_screen.dart';
 import 'appointments_screen.dart';
-import 'progress_chart_screen.dart';
-import 'wallet_screen_v2.dart';
+import 'chat_list_screen.dart';
+import 'profile_edit_screen.dart';
 
 class PatientShell extends StatefulWidget {
   final int initialIndex;
@@ -42,25 +42,25 @@ class _PatientShellState extends State<PatientShell>
       activeIcon: Icons.home_rounded,
     ),
     _NavItem(
+      label: 'Discover',
+      icon: Icons.explore_outlined,
+      activeIcon: Icons.explore_rounded,
+    ),
+    _NavItem(
+      label: 'Appointments',
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_today_rounded,
+    ),
+    _NavItem(
       label: 'Chat',
       icon: Icons.chat_bubble_outline_rounded,
       activeIcon: Icons.chat_bubble_rounded,
       badge: _chatUnread,
     ),
     _NavItem(
-      label: 'Sessions',
-      icon: Icons.calendar_today_outlined,
-      activeIcon: Icons.calendar_today_rounded,
-    ),
-    _NavItem(
-      label: 'Progress',
-      icon: Icons.bar_chart_outlined,
-      activeIcon: Icons.bar_chart_rounded,
-    ),
-    _NavItem(
-      label: 'Wallet',
-      icon: Icons.account_balance_wallet_outlined,
-      activeIcon: Icons.account_balance_wallet_rounded,
+      label: 'Profile',
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
     ),
   ];
 
@@ -71,10 +71,10 @@ class _PatientShellState extends State<PatientShell>
         index: _index,
         children: const [
           UserDashboardV2(),
-          ChatListScreen(),
+          FindProfessionalScreen(),
           AppointmentsScreen(),
-          ProgressChartScreen(),
-          WalletScreenV2(),
+          ChatListScreen(),
+          ProfileEditScreen(),
         ],
       ),
       bottomNavigationBar: _buildBottomNav(),

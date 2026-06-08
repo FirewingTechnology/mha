@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/theme_config.dart';
 import '../../services/appointment_service.dart';
-import '../../widgets/doctor_card.dart';
-import 'psychiatrists_screen.dart';
-import 'counselors_screen.dart';
 
 class ProblemTypeFilterScreen extends StatefulWidget {
   final String callType; // 'audio' or 'video'
@@ -235,7 +232,7 @@ class _ProblemTypeFilterScreenState extends State<ProblemTypeFilterScreen> {
             CircleAvatar(
               radius: 40,
               backgroundImage: image != null ? NetworkImage(image) : null,
-              backgroundColor: Colors.blue.withOpacity(0.2),
+              backgroundColor: Colors.blue.withValues(alpha: 0.2),
               child: image == null ? Icon(Icons.person, size: 40) : null,
             ),
             SizedBox(width: 12),
@@ -383,7 +380,7 @@ class _ProblemTypeFilterScreenState extends State<ProblemTypeFilterScreen> {
                       duration: Duration(milliseconds: 300),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? problemType['color'].withOpacity(0.2)
+                            ? problemType['color'].withValues(alpha: 0.2)
                             : Colors.white,
                         border: Border.all(
                           color: isSelected
@@ -395,7 +392,7 @@ class _ProblemTypeFilterScreenState extends State<ProblemTypeFilterScreen> {
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: problemType['color'].withOpacity(0.2),
+                                  color: problemType['color'].withValues(alpha: 0.2),
                                   blurRadius: 8,
                                   offset: Offset(0, 4),
                                 )
@@ -408,7 +405,7 @@ class _ProblemTypeFilterScreenState extends State<ProblemTypeFilterScreen> {
                           Container(
                             padding: EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: problemType['color'].withOpacity(0.1),
+                              color: problemType['color'].withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(

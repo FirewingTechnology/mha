@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../services/call_service.dart';
-import 'package:logger/logger.dart';
 
 class AudioCallScreen extends StatefulWidget {
   final String recipientId;
@@ -24,7 +22,6 @@ class AudioCallScreen extends StatefulWidget {
 
 class _AudioCallScreenState extends State<AudioCallScreen> {
   final CallService _callService = CallService();
-  final Logger _logger = Logger();
 
   bool _isMicEnabled = true;
   bool _isSpeakerEnabled = true;
@@ -73,7 +70,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      _logger.e('Error initiating call: $e');
+      debugPrint('Error initiating call: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Call error: $e')),
@@ -93,7 +90,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      _logger.e('Error ending call: $e');
+      debugPrint('Error ending call: $e');
     }
   }
 
@@ -111,7 +108,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [ThemeConfig.primary, ThemeConfig.secondary],
+            colors: [ThemeConfig.primaryColor, ThemeConfig.secondaryColor],
           ),
         ),
         child: SafeArea(
@@ -208,7 +205,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                             decoration: BoxDecoration(
                               color: _isMicEnabled
                                   ? Colors.white24
-                                  : Colors.red.withOpacity(0.7),
+                                  : Colors.red.withValues(alpha: 0.7),
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: Colors.white30,
@@ -236,7 +233,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                             decoration: BoxDecoration(
                               color: _isSpeakerEnabled
                                   ? Colors.white24
-                                  : Colors.red.withOpacity(0.7),
+                                  : Colors.red.withValues(alpha: 0.7),
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: Colors.white30,
@@ -246,7 +243,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                             child: Icon(
                               _isSpeakerEnabled
                                   ? Icons.speaker_phone
-                                  : Icons.speaker_off,
+                                  : Icons.volume_off,
                               color: Colors.white,
                               size: 32,
                             ),
@@ -267,7 +264,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.red.withOpacity(0.4),
+                              color: Colors.red.withValues(alpha: 0.4),
                               blurRadius: 20,
                               spreadRadius: 5,
                             ),

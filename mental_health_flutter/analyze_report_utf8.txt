@@ -1,0 +1,272 @@
+﻿Analyzing mental_health_flutter...                              
+
+   info - Dangling library doc comment - lib\config\naming_config.dart:1:1 - dangling_library_doc_comments
+   info - Dangling library doc comment - lib\config\professional_roles_config.dart:2:1 - dangling_library_doc_comments
+   info - Parameters ''id', 'name', 'email', 'profileImage', 'specialization', 'experience', 'rating', 'reviewCount', 'availability', 'problemTypes', 'bio', 'createdAt', and 'updatedAt'' could be super parameters - lib\models\professional_model.dart:109:3 - use_super_parameters
+   info - Parameters ''id', 'name', 'email', 'profileImage', 'specialization', 'experience', 'rating', 'reviewCount', 'availability', 'problemTypes', 'bio', 'createdAt', and 'updatedAt'' could be super parameters - lib\models\professional_model.dart:161:3 - use_super_parameters
+   info - Parameters ''id', 'name', 'email', 'profileImage', 'specialization', 'experience', 'rating', 'reviewCount', 'availability', 'problemTypes', 'bio', 'createdAt', and 'updatedAt'' could be super parameters - lib\models\professional_model.dart:213:3 - use_super_parameters
+warning - Unused import: '../../widgets/custom_card.dart' - lib\screens\admin\admin_dashboard_screen.dart:3:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:126:30 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\screens\admin\admin_dashboard_screen.dart:222:16 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:268:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:269:34 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\screens\admin\admin_dashboard_screen.dart:325:16 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:359:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:360:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin\admin_dashboard_screen.dart:480:26 - deprecated_member_use
+   info - Unnecessary use of 'toList' in a spread - lib\screens\admin\admin_dashboard_screen.dart:533:16 - unnecessary_to_list_in_spreads
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\auth\patient_register_screen.dart:330:13 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\chat\chat_requests_screen.dart:192:61 - deprecated_member_use
+warning - Unused import: '../../models/user_model.dart' - lib\screens\chat\enhanced_chat_detail_screen.dart:4:8 - unused_import
+warning - The value of the field '_isRequestSent' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:35:8 - unused_field
+warning - The value of the field '_roomId' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:38:11 - unused_field
+warning - The declaration '_acceptRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:99:16 - unused_element
+warning - The declaration '_rejectRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:112:16 - unused_element
+   info - Don't use 'BuildContext's across async gaps - lib\screens\chat\enhanced_chat_detail_screen.dart:118:21 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\chat\enhanced_chat_detail_screen.dart:170:61 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\chat\enhanced_chat_detail_screen.dart:275:41 - deprecated_member_use
+warning - The value of the field '_reason' isn't used - lib\screens\patient\appointment_booking_screen.dart:23:11 - unused_field
+warning - The value of the field '_textDark' isn't used - lib\screens\patient\appointments_screen.dart:31:16 - unused_field
+warning - The value of the local variable 'sessions' isn't used - lib\screens\patient\appointments_screen.dart:63:11 - unused_local_variable
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/models/models.dart' - lib\screens\patient\assessment_screen.dart:2:8 - uri_does_not_exist
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\assessment_screen.dart:4:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\assessment_screen.dart:4:8 - uri_does_not_exist
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\assessment_screen.dart:5:8 - depend_on_referenced_packages
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\assessment_screen.dart:9:9 - use_super_parameters
+  error - Undefined class 'Logger' - lib\screens\patient\assessment_screen.dart:18:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_AssessmentScreenState' - lib\screens\patient\assessment_screen.dart:18:26 - undefined_method
+   info - 'WillPopScope' is deprecated and shouldn't be used. Use PopScope instead. The Android predictive back feature will not work with WillPopScope. This feature was deprecated after v3.12.0-1.0.pre - lib\screens\patient\assessment_screen.dart:131:12 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\screens\patient\assessment_screen.dart:146:33 - use_build_context_synchronously
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\assessment_screen.dart:228:69 - unnecessary_null_comparison
+  error - The named parameter 'backgroundColor' isn't defined - lib\screens\patient\assessment_screen.dart:337:21 - undefined_named_parameter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\assessment_screen.dart:338:50 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:343:21 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:344:21 - deprecated_member_use
+  error - The named parameter 'backgroundColor' isn't defined - lib\screens\patient\assessment_screen.dart:368:21 - undefined_named_parameter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\assessment_screen.dart:369:49 - deprecated_member_use
+warning - A value for optional parameter 'key' isn't ever given - lib\screens\patient\assessments_screen.dart:562:28 - unused_element_parameter
+warning - A value for optional parameter 'key' isn't ever given - lib\screens\patient\assessments_screen.dart:757:30 - unused_element_parameter
+warning - A value for optional parameter 'key' isn't ever given - lib\screens\patient\assessments_screen.dart:924:29 - unused_element_parameter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\audio_call_screen.dart:208:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\audio_call_screen.dart:236:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\audio_call_screen.dart:267:49 - deprecated_member_use
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/models/models.dart' - lib\screens\patient\categories_screen.dart:2:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/screens/patient/doctor_search_screen.dart' - lib\screens\patient\categories_screen.dart:4:8 - uri_does_not_exist
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\categories_screen.dart:5:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\categories_screen.dart:5:8 - uri_does_not_exist
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\categories_screen.dart:8:9 - use_super_parameters
+  error - Undefined class 'Logger' - lib\screens\patient\categories_screen.dart:16:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_CategoriesScreenState' - lib\screens\patient\categories_screen.dart:16:26 - undefined_method
+  error - The method 'DoctorSearchScreen' isn't defined for the type '_CategoriesScreenState' - lib\screens\patient\categories_screen.dart:70:27 - undefined_method
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\categories_screen.dart:201:27 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\categories_screen.dart:208:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\categories_screen.dart:222:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\categories_screen.dart:251:37 - deprecated_member_use
+warning - The declaration '_purple' isn't referenced - lib\screens\patient\chat_list_screen.dart:33:7 - unused_element
+warning - Unused import: '../../config/naming_config.dart' - lib\screens\patient\chat_with_doctor_screen.dart:4:8 - unused_import
+warning - The declaration '_formatTime' isn't referenced - lib\screens\patient\chat_with_psychiatrist_screen.dart:224:10 - unused_element
+   info - The private field _searchController could be 'final' - lib\screens\patient\counselors_screen.dart:28:25 - prefer_final_fields
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\doctor_availability_calendar_screen.dart:2:8 - depend_on_referenced_packages
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\doctor_availability_calendar_screen.dart:5:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\doctor_availability_calendar_screen.dart:5:8 - uri_does_not_exist
+  error - Undefined class 'Logger' - lib\screens\patient\doctor_availability_calendar_screen.dart:25:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_DoctorAvailabilityCalendarScreenState' - lib\screens\patient\doctor_availability_calendar_screen.dart:25:26 - undefined_method
+warning - The value of the field '_availability' isn't used - lib\screens\patient\doctor_availability_calendar_screen.dart:29:30 - unused_field
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\doctor_availability_calendar_screen.dart:50:44 - undefined_operator
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\doctor_availability_calendar_screen.dart:51:31 - undefined_operator
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\doctor_availability_calendar_screen.dart:52:32 - undefined_operator
+  error - A value of type 'List<DoctorAvailability>' can't be assigned to a variable of type 'List<Map<String, dynamic>>' - lib\screens\patient\doctor_availability_calendar_screen.dart:64:25 - invalid_assignment
+warning - The value of the local variable 'firstDay' isn't used - lib\screens\patient\doctor_availability_calendar_screen.dart:90:11 - unused_local_variable
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\doctor_availability_calendar_screen.dart:180:37 - unnecessary_null_comparison
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\doctor_availability_calendar_screen.dart:249:46 - unnecessary_null_comparison
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:263:37 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:265:41 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:270:39 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:272:43 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:298:76 - undefined_getter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\doctor_availability_calendar_screen.dart:323:36 - deprecated_member_use
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:366:32 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:371:71 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:377:38 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:404:57 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:411:73 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:417:46 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\doctor_availability_calendar_screen.dart:438:42 - undefined_getter
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/models/models.dart' - lib\screens\patient\doctor_profile_screen.dart:2:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/services/services.dart' - lib\screens\patient\doctor_profile_screen.dart:3:8 - uri_does_not_exist
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\doctor_profile_screen.dart:4:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\doctor_profile_screen.dart:4:8 - uri_does_not_exist
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\doctor_profile_screen.dart:5:8 - depend_on_referenced_packages
+  error - Undefined class 'Doctor' - lib\screens\patient\doctor_profile_screen.dart:8:9 - undefined_class
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\doctor_profile_screen.dart:9:9 - use_super_parameters
+  error - Undefined class 'AppointmentService' - lib\screens\patient\doctor_profile_screen.dart:16:9 - undefined_class
+  error - The method 'AppointmentService' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:16:50 - undefined_method
+  error - Undefined class 'Logger' - lib\screens\patient\doctor_profile_screen.dart:17:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:17:26 - undefined_method
+  error - The name 'Review' isn't a type, so it can't be used as a type argument - lib\screens\patient\doctor_profile_screen.dart:19:8 - non_type_as_type_argument
+  error - The method 'Review' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:37:11 - undefined_method
+  error - The method 'Review' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:45:11 - undefined_method
+  error - The method 'Review' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:53:11 - undefined_method
+  error - The method 'Appointment' isn't defined for the type '_DoctorProfileScreenState' - lib\screens\patient\doctor_profile_screen.dart:81:27 - undefined_method
+  error - The property 'patientName' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\doctor_profile_screen.dart:402:44 - unchecked_use_of_nullable_value
+  error - The property 'rating' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\doctor_profile_screen.dart:413:63 - unchecked_use_of_nullable_value
+  error - The property 'comment' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\doctor_profile_screen.dart:423:40 - unchecked_use_of_nullable_value
+  error - The property 'createdAt' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\doctor_profile_screen.dart:433:52 - unchecked_use_of_nullable_value
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\doctor_profile_screen.dart:468:28 - deprecated_member_use
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\doctor_rating_screen.dart:2:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\doctor_rating_screen.dart:2:8 - uri_does_not_exist
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\doctor_rating_screen.dart:5:9 - use_super_parameters
+  error - Undefined class 'Logger' - lib\screens\patient\doctor_rating_screen.dart:12:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_DoctorRatingScreenState' - lib\screens\patient\doctor_rating_screen.dart:12:26 - undefined_method
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\doctor_rating_screen.dart:286:32 - deprecated_member_use
+   info - Unnecessary use of string interpolation - lib\screens\patient\doctor_specialties_screen.dart:186:23 - unnecessary_string_interpolations
+warning - Unused import: '../../models/user_model.dart' - lib\screens\patient\doctors_screen.dart:3:8 - unused_import
+   info - The private field _searchController could be 'final' - lib\screens\patient\doctors_screen.dart:28:25 - prefer_final_fields
+   info - Unnecessary braces in a string interpolation - lib\screens\patient\doctors_screen.dart:195:44 - unnecessary_brace_in_string_interps
+warning - A value for optional parameter 'profileImage' isn't ever given - lib\screens\patient\find_professional_screen.dart:29:10 - unused_element_parameter
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\screens\patient\find_professional_screen.dart:498:21 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\games_screen.dart:105:53 - deprecated_member_use
+warning - Unused import: '../../widgets/custom_card.dart' - lib\screens\patient\history_screen.dart:3:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\history_screen.dart:96:52 - deprecated_member_use
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\medical_records_screen.dart:3:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/models/models.dart' - lib\screens\patient\prescriptions_screen.dart:2:8 - uri_does_not_exist
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\prescriptions_screen.dart:4:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\prescriptions_screen.dart:4:8 - uri_does_not_exist
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\prescriptions_screen.dart:5:8 - depend_on_referenced_packages
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\prescriptions_screen.dart:8:9 - use_super_parameters
+  error - Undefined class 'Logger' - lib\screens\patient\prescriptions_screen.dart:17:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_PrescriptionsScreenState' - lib\screens\patient\prescriptions_screen.dart:17:26 - undefined_method
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\prescriptions_screen.dart:268:48 - unnecessary_null_comparison
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:269:52 - unnecessary_non_null_assertion
+  error - The getter 'doctorName' isn't defined for the type 'Prescription' - lib\screens\patient\prescriptions_screen.dart:322:34 - undefined_getter
+  error - The getter 'doctorName' isn't defined for the type 'Prescription' - lib\screens\patient\prescriptions_screen.dart:325:34 - undefined_getter
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\prescriptions_screen.dart:359:44 - unnecessary_null_comparison
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:360:43 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:362:53 - unnecessary_non_null_assertion
+  error - Expected to find '}' - lib\screens\patient\prescriptions_screen.dart:488:1 - expected_token
+warning - Unused import: '../../widgets/doctor_card.dart' - lib\screens\patient\problem_type_filter_screen.dart:5:8 - unused_import
+  error - Target of URI doesn't exist: 'psychiatrists_screen.dart' - lib\screens\patient\problem_type_filter_screen.dart:6:8 - uri_does_not_exist
+warning - Unused import: 'counselors_screen.dart' - lib\screens\patient\problem_type_filter_screen.dart:7:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\problem_type_filter_screen.dart:238:44 - deprecated_member_use
+warning - Unused import: '../../widgets/custom_card.dart' - lib\screens\patient\profile_edit_screen.dart:5:8 - unused_import
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\patient\profile_edit_screen.dart:149:15 - deprecated_member_use
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:2:8 - depend_on_referenced_packages
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:5:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:5:8 - uri_does_not_exist
+  error - Undefined class 'Logger' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:25:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_PsychiatristAvailabilityCalendarScreenState' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:25:26 - undefined_method
+warning - The value of the field '_availability' isn't used - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:29:30 - unused_field
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:50:44 - undefined_operator
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:51:31 - undefined_operator
+  error - The operator '[]' isn't defined for the type 'DoctorAvailability' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:52:32 - undefined_operator
+  error - A value of type 'List<DoctorAvailability>' can't be assigned to a variable of type 'List<Map<String, dynamic>>' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:64:25 - invalid_assignment
+warning - The value of the local variable 'firstDay' isn't used - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:90:11 - unused_local_variable
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:180:37 - unnecessary_null_comparison
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:249:46 - unnecessary_null_comparison
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:263:37 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:265:41 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:270:39 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:272:43 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:298:76 - undefined_getter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:323:36 - deprecated_member_use
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:366:32 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:371:71 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:377:38 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:404:57 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:411:73 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:417:46 - undefined_getter
+  error - The getter 'primary' isn't defined for the type 'ThemeConfig' - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:438:42 - undefined_getter
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/models/models.dart' - lib\screens\patient\psychiatrist_profile_screen.dart:2:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'package:mental_health_flutter/services/services.dart' - lib\screens\patient\psychiatrist_profile_screen.dart:3:8 - uri_does_not_exist
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\psychiatrist_profile_screen.dart:4:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\psychiatrist_profile_screen.dart:4:8 - uri_does_not_exist
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\psychiatrist_profile_screen.dart:5:8 - depend_on_referenced_packages
+  error - Undefined class 'Psychiatrist' - lib\screens\patient\psychiatrist_profile_screen.dart:8:9 - undefined_class
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\psychiatrist_profile_screen.dart:9:9 - use_super_parameters
+  error - Undefined class 'AppointmentService' - lib\screens\patient\psychiatrist_profile_screen.dart:16:9 - undefined_class
+  error - The method 'AppointmentService' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:16:50 - undefined_method
+  error - Undefined class 'Logger' - lib\screens\patient\psychiatrist_profile_screen.dart:17:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:17:26 - undefined_method
+  error - The name 'Review' isn't a type, so it can't be used as a type argument - lib\screens\patient\psychiatrist_profile_screen.dart:19:8 - non_type_as_type_argument
+  error - The method 'Review' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:37:11 - undefined_method
+  error - The method 'Review' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:45:11 - undefined_method
+  error - The method 'Review' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:53:11 - undefined_method
+  error - The method 'Appointment' isn't defined for the type '_PsychiatristProfileScreenState' - lib\screens\patient\psychiatrist_profile_screen.dart:81:27 - undefined_method
+  error - The property 'patientName' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\psychiatrist_profile_screen.dart:402:44 - unchecked_use_of_nullable_value
+  error - The property 'rating' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\psychiatrist_profile_screen.dart:413:63 - unchecked_use_of_nullable_value
+  error - The property 'comment' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\psychiatrist_profile_screen.dart:423:40 - unchecked_use_of_nullable_value
+  error - The property 'createdAt' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\patient\psychiatrist_profile_screen.dart:433:52 - unchecked_use_of_nullable_value
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\psychiatrist_profile_screen.dart:468:28 - deprecated_member_use
+   info - The imported package 'logger' isn't a dependency of the importing package - lib\screens\patient\psychiatrist_rating_screen.dart:2:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:logger/logger.dart' - lib\screens\patient\psychiatrist_rating_screen.dart:2:8 - uri_does_not_exist
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\psychiatrist_rating_screen.dart:5:9 - use_super_parameters
+  error - Undefined class 'Logger' - lib\screens\patient\psychiatrist_rating_screen.dart:12:9 - undefined_class
+  error - The method 'Logger' isn't defined for the type '_PsychiatristRatingScreenState' - lib\screens\patient\psychiatrist_rating_screen.dart:12:26 - undefined_method
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\psychiatrist_rating_screen.dart:286:32 - deprecated_member_use
+warning - Unused import: '../../widgets/custom_card.dart' - lib\screens\patient\self_healing_screen.dart:3:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\self_healing_screen.dart:440:53 - deprecated_member_use
+   info - The imported package 'intl' isn't a dependency of the importing package - lib\screens\patient\status_management_screen.dart:4:8 - depend_on_referenced_packages
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\status_management_screen.dart:7:9 - use_super_parameters
+warning - The value of the local variable 'updatedAppointment' isn't used - lib\screens\patient\status_management_screen.dart:84:15 - unused_local_variable
+  error - The named parameter 'type' isn't defined - lib\screens\patient\status_management_screen.dart:89:11 - undefined_named_parameter
+  error - The getter 'type' isn't defined for the type 'Appointment' - lib\screens\patient\status_management_screen.dart:89:29 - undefined_getter
+  error - The getter 'doctorName' isn't defined for the type 'Appointment' - lib\screens\patient\status_management_screen.dart:396:38 - undefined_getter
+  error - The getter 'type' isn't defined for the type 'Appointment' - lib\screens\patient\status_management_screen.dart:442:46 - undefined_getter
+  error - The getter 'type' isn't defined for the type 'Appointment' - lib\screens\patient\status_management_screen.dart:448:47 - undefined_getter
+warning - Duplicate import - lib\screens\patient\user_dashboard_v2.dart:10:8 - duplicate_import
+warning - Duplicate import - lib\screens\patient\user_dashboard_v2.dart:11:8 - duplicate_import
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\screens\patient\user_profile_v2.dart:372:11 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\video_call_screen.dart:210:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\video_call_screen.dart:232:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\video_call_screen.dart:254:42 - deprecated_member_use
+warning - The declaration '_teal' isn't referenced - lib\screens\provider\buddy_home.dart:14:7 - unused_element
+warning - Unused import: '../models/professional_model.dart' - lib\services\appointment_service.dart:4:8 - unused_import
+warning - Unused import: '../config/app_config.dart' - lib\services\assessment_service.dart:1:8 - unused_import
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:28:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:37:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:47:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:48:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:92:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:93:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:94:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:108:13 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:118:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\auth_service.dart:244:9 - avoid_print
+   info - The prefix 'IO' isn't a lower_case_with_underscores identifier - lib\services\enhanced_chat_service.dart:1:60 - library_prefixes
+warning - Unused import: '../models/user_model.dart' - lib\services\enhanced_chat_service.dart:2:8 - unused_import
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:135:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:141:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:150:11 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:159:11 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:168:11 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:173:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:178:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:193:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:207:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:221:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:235:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:248:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\enhanced_chat_service.dart:261:7 - avoid_print
+   info - Dangling library doc comment - lib\services\professional_dashboard_service.dart:2:1 - dangling_library_doc_comments
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:30:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:49:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:67:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:84:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:110:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:128:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:144:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:167:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:191:7 - avoid_print
+   info - Dangling library doc comment - lib\utils\professional_profile_utils.dart:2:1 - dangling_library_doc_comments
+warning - Unused import: 'package:provider/provider.dart' - lib\widgets\app_header.dart:3:8 - unused_import
+warning - Unused import: '../providers/auth_provider.dart' - lib\widgets\app_header.dart:4:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\app_header.dart:93:37 - deprecated_member_use
+warning - Unused import: '../config/theme_config.dart' - lib\widgets\app_logo.dart:2:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\custom_card.dart:43:39 - deprecated_member_use
+   info - The private field _isPressed could be 'final' - lib\widgets\figma_buttons.dart:32:8 - prefer_final_fields
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\sidebar_navigation.dart:185:28 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\sidebar_navigation.dart:196:28 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\sidebar_navigation.dart:209:28 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\sidebar_navigation.dart:223:28 - unnecessary_to_list_in_spreads
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\sidebar_navigation.dart:414:28 - unnecessary_to_list_in_spreads
+

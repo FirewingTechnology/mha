@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 
 class PsychiatristRatingScreen extends StatefulWidget {
-  const PsychiatristRatingScreen({Key? key}) : super(key: key);
+  const PsychiatristRatingScreen({super.key});
 
   @override
   State<PsychiatristRatingScreen> createState() => _PsychiatristRatingScreenState();
@@ -283,7 +283,7 @@ class _PsychiatristRatingScreenState extends State<PsychiatristRatingScreen> {
         Container(
           padding: EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.blue.withOpacity(0.05),
+            color: Colors.blue.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(

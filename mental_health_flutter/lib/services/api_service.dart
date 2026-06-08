@@ -9,6 +9,10 @@ class ApiService {
   late Dio _dio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   
+  // ✅ SECURITY FIX: Mutex to prevent concurrent token refresh requests
+  bool _isRefreshingToken = false;
+  late Future<bool> _tokenRefreshFuture;
+  
   ApiService._internal() {
     _dio = Dio(
       BaseOptions(
@@ -37,7 +41,7 @@ class ApiService {
         onError: (error, handler) async {
           // Handle token expiration
           if (error.response?.statusCode == 401) {
-            // Try to refresh token
+            // Try to refresh token (with race condition prevention)
             final refreshed = await _refreshToken();
             if (refreshed) {
               // Retry the request
@@ -91,6 +95,30 @@ class ApiService {
   }
   
   Future<bool> _refreshToken() async {
+    // ✅ SECURITY FIX: Prevent concurrent token refresh requests (race condition fix)
+    // If a refresh is already in progress, wait for its result instead of starting a new one
+    if (_isRefreshingToken) {
+      try {
+        return await _tokenRefreshFuture;
+      } catch (e) {
+        return false;
+      }
+    }
+    
+    // Mark that we're now refreshing
+    _isRefreshingToken = true;
+    
+    try {
+      _tokenRefreshFuture = _performTokenRefresh();
+      final result = await _tokenRefreshFuture;
+      return result;
+    } finally {
+      // Always reset the flag when done
+      _isRefreshingToken = false;
+    }
+  }
+  
+  Future<bool> _performTokenRefresh() async {
     try {
       final refreshToken = await getRefreshToken();
       if (refreshToken == null) return false;

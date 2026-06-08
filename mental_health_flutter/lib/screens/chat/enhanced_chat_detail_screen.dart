@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/enhanced_chat_service.dart';
-import '../../models/user_model.dart';
 
 class EnhancedChatDetailScreen extends StatefulWidget {
   final String userId;
@@ -167,7 +166,7 @@ class _EnhancedChatDetailScreenState extends State<EnhancedChatDetailScreen> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: ThemeConfig.primaryColor.withOpacity(0.2),
+                  backgroundColor: ThemeConfig.primaryColor.withValues(alpha: 0.2),
                   backgroundImage: widget.userAvatar != null
                       ? NetworkImage(widget.userAvatar!)
                       : null,
@@ -272,7 +271,7 @@ class _EnhancedChatDetailScreenState extends State<EnhancedChatDetailScreen> {
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 4,
                   ),
                 ],

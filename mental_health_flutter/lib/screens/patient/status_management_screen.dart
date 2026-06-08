@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:mental_health_flutter/models/models.dart';
-import 'package:mental_health_flutter/services/appointment_service.dart';
-import 'package:logger/logger.dart';
+import '../../models/appointment_model.dart';
+import '../../services/appointment_service.dart';
 import 'package:intl/intl.dart';
 
 class StatusManagementScreen extends StatefulWidget {
-  const StatusManagementScreen({Key? key}) : super(key: key);
+  const StatusManagementScreen({super.key});
 
   @override
   State<StatusManagementScreen> createState() => _StatusManagementScreenState();
@@ -14,7 +13,6 @@ class StatusManagementScreen extends StatefulWidget {
 class _StatusManagementScreenState extends State<StatusManagementScreen>
     with SingleTickerProviderStateMixin {
   final AppointmentService _appointmentService = AppointmentService();
-  final Logger _logger = Logger();
 
   late TabController _tabController;
   List<Appointment> upcomingAppointments = [];
@@ -64,7 +62,7 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
         isLoading = false;
       });
     } catch (e) {
-      _logger.e('Error loading appointments: $e');
+      debugPrint('Error loading appointments: $e');
       setState(() {
         errorMessage = 'Failed to load appointments: $e';
         isLoading = false;
@@ -83,7 +81,7 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
     if (newDate != null) {
       try {
         // TODO: Call API to reschedule
-        final updatedAppointment = Appointment(
+        Appointment(
           id: appointment.id,
           patientId: appointment.patientId,
           doctorId: appointment.doctorId,
@@ -93,21 +91,25 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
           notes: appointment.notes,
         );
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Appointment rescheduled to ${DateFormat('MMM d, yyyy').format(newDate)}'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Appointment rescheduled to ${DateFormat('MMM d, yyyy').format(newDate)}'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
         _loadAppointments();
       } catch (e) {
-        _logger.e('Error rescheduling: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        debugPrint('Error rescheduling: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     }
   }
@@ -136,15 +138,17 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
     if (confirm == true) {
       try {
         // TODO: Call API to cancel appointment
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Appointment cancelled'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Appointment cancelled'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
         _loadAppointments();
       } catch (e) {
-        _logger.e('Error cancelling: $e');
+        debugPrint('Error cancelling: $e');
       }
     }
   }
@@ -399,7 +403,7 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     color: _getStatusColor(appointment.status)
-                        .withOpacity(0.2),
+                        .withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -435,13 +439,13 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
               child: Row(
                 children: [
                   Icon(
-                    _getTypeIcon(appointment.type),
+                    _getTypeIcon(appointment.type ?? ''),
                     size: 16,
                     color: Colors.grey[600],
                   ),
                   SizedBox(width: 8),
                   Text(
-                    _getTypeLabel(appointment.type),
+                    _getTypeLabel(appointment.type ?? ''),
                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                   ),
                 ],

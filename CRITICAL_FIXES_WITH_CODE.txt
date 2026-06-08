@@ -1,0 +1,815 @@
+================================================================================
+CRITICAL FIXES - CODE EXAMPLES & SOLUTIONS
+================================================================================
+
+================================================================================
+FIX #1: HARDCODED SECRET KEY - CRITICAL SECURITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/utils/jwt_tokens.py:62
+─────────────────────────────────────────────────────────────────────────
+SECRET_KEY = os.getenv("SECRET_KEY", "supersecret")
+ALGORITHM = "HS256"
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- If SECRET_KEY environment variable not set, defaults to "supersecret"
+- Anyone who knows this code can forge JWT tokens
+- CRITICAL SECURITY HOLE
+
+IMPACT:
+- Attacker can impersonate any user
+- Complete authentication bypass
+- All data exposed
+
+FIXED CODE:
+─────────────────────────────────────────────────────────────────────────
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise ValueError(
+        "CRITICAL: SECRET_KEY environment variable must be set. "
+        "Never use default secrets in production!"
+    )
+ALGORITHM = "HS256"
+─────────────────────────────────────────────────────────────────────────
+
+ALSO FIX:
+File: app/main.py:74
+─────────────────────────────────────────────────────────────────────────
+# BEFORE (WRONG):
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET", "fallback-secret")
+)
+
+# AFTER (CORRECT):
+session_secret = os.getenv("SESSION_SECRET")
+if not session_secret:
+    raise ValueError("SESSION_SECRET must be set")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=session_secret
+)
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 15 minutes
+IMPACT: Eliminates authentication bypass
+
+================================================================================
+FIX #2: CORS ALLOWS ALL ORIGINS - HIGH SECURITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/main.py:88
+─────────────────────────────────────────────────────────────────────────
+allowed_origins = [
+    "*",  # Allow all origins (for development/testing)
+]
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- "*" allows requests from ANY domain
+- Enables CSRF attacks from attacker's website
+- Should be production domains only
+
+IMPACT:
+- Cross-site request forgery (CSRF) attacks
+- Users tricked into making requests from attacker's site
+- Financial fraud possible
+
+FIXED CODE:
+─────────────────────────────────────────────────────────────────────────
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "").split(",")
+if not ALLOWED_ORIGINS or ALLOWED_ORIGINS == ['']:
+    ALLOWED_ORIGINS = ["https://your-frontend-domain.com"]
+    if os.getenv("ENV") == "development":
+        ALLOWED_ORIGINS.extend(["http://localhost:3000", "http://localhost:5173"])
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+    expose_headers=["Content-Type"],
+    max_age=3600,
+)
+─────────────────────────────────────────────────────────────────────────
+
+ENVIRONMENT VARIABLES:
+─────────────────────────────────────────────────────────────────────────
+# .env (development)
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+
+# .env (production)
+ALLOWED_ORIGINS=https://app.mentalhealth.com,https://www.mentalhealth.com
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 30 minutes
+IMPACT: Prevents CSRF attacks
+
+================================================================================
+FIX #3: N+1 QUERY PROBLEM - CRITICAL PERFORMANCE
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/services/appointment_routes.py
+─────────────────────────────────────────────────────────────────────────
+@router.get("/listappointments")
+async def list_appointments(skip: int = 0, limit: int = 50):
+    try:
+        # Get appointments
+        appointments = await db.appointments.find().skip(skip).limit(limit).to_list(None)
+        
+        # N+1 PROBLEM: Loop fetches doctor and patient for EACH appointment
+        result = []
+        for apt in appointments:
+            doctor = await db.doctors.find_one({"doctorId": apt["doctorId"]})  # +1 query
+            patient = await db.patients.find_one({"patientId": apt["patientId"]})  # +1 query
+            
+            result.append({
+                "appointment": apt,
+                "doctor": doctor,
+                "patient": patient
+            })
+        
+        return result
+        
+    except Exception as e:
+        return {"error": str(e)}
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- 50 appointments = 1 query + 50 doctor queries + 50 patient queries = 101 queries!
+- Each query adds ~10ms = 1 second just for database
+- Response time: 5-10 seconds for simple list
+
+IMPACT:
+- Extremely slow API
+- Database overwhelmed
+- Users frustrated, app feels broken
+
+FIXED CODE (Using MongoDB Aggregation):
+─────────────────────────────────────────────────────────────────────────
+@router.get("/listappointments")
+async def list_appointments(skip: int = 0, limit: int = 50):
+    try:
+        # Single query using aggregation pipeline
+        appointments = await db.appointments.aggregate([
+            # Join with doctors collection
+            {
+                "$lookup": {
+                    "from": "doctors",
+                    "localField": "doctorId",
+                    "foreignField": "doctorId",
+                    "as": "doctor"
+                }
+            },
+            # Join with patients collection
+            {
+                "$lookup": {
+                    "from": "patients",
+                    "localField": "patientId",
+                    "foreignField": "patientId",
+                    "as": "patient"
+                }
+            },
+            # Unwind to get single object instead of array
+            {"$unwind": {"path": "$doctor", "preserveNullAndEmptyArrays": True}},
+            {"$unwind": {"path": "$patient", "preserveNullAndEmptyArrays": True}},
+            # Pagination
+            {"$skip": skip},
+            {"$limit": limit},
+            # Project only needed fields
+            {
+                "$project": {
+                    "_id": 1,
+                    "appointmentId": 1,
+                    "date": 1,
+                    "status": 1,
+                    "doctor.firstName": 1,
+                    "doctor.lastName": 1,
+                    "doctor.specialization": 1,
+                    "patient.firstName": 1,
+                    "patient.lastName": 1,
+                }
+            }
+        ]).to_list(None)
+        
+        return {"data": appointments, "count": len(appointments)}
+        
+    except Exception as e:
+        logger.error(f"Error listing appointments: {e}")
+        return {"error": "Failed to list appointments"}
+─────────────────────────────────────────────────────────────────────────
+
+PERFORMANCE IMPROVEMENT:
+- Before: 101 queries, 1-10 seconds
+- After: 1 query, 50-100ms
+- Improvement: 100x faster!
+
+EFFORT: 3-4 hours
+IMPACT: Massive performance improvement
+
+================================================================================
+FIX #4: TOKEN REFRESH RACE CONDITION - HIGH RELIABILITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: lib/services/api_service.dart:35-48
+─────────────────────────────────────────────────────────────────────────
+onError: (error, handler) async {
+  // Handle token expiration
+  if (error.response?.statusCode == 401) {
+    // TRY TO REFRESH TOKEN - RACE CONDITION HERE!
+    final refreshed = await _refreshToken();
+    if (refreshed) {
+      // Retry the request
+      final token = await getAccessToken();
+      error.requestOptions.headers['Authorization'] = 'Bearer $token';
+      return handler.resolve(await _dio.fetch(error.requestOptions));
+    }
+  }
+  return handler.next(error);
+},
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+Scenario:
+  1. Request A gets 401, starts token refresh
+  2. Request B gets 401 before A finishes, also starts refresh
+  3. Request C gets 401 before A finishes, also starts refresh
+  4. Now 3 different refresh tokens generated
+  5. Inconsistent state, some requests fail, session corrupted
+
+IMPACT:
+- Session inconsistency
+- Random failures during token expiration
+- Users randomly logged out
+
+FIXED CODE (Using Mutex):
+─────────────────────────────────────────────────────────────────────────
+import 'dart:async';
+
+class ApiService {
+  static final ApiService _instance = ApiService._internal();
+  factory ApiService() => _instance;
+  
+  // ADD: Mutex to prevent concurrent refresh
+  final _refreshTokenMutex = Mutex();
+  bool _isRefreshing = false;
+  
+  late Dio _dio;
+  
+  // ... rest of code ...
+  
+  // FIXED: Use mutex to prevent concurrent refreshes
+  @override
+  void onError(DioException error, ErrorInterceptorHandler handler) async {
+    if (error.response?.statusCode == 401) {
+      // Only ONE thread can refresh at a time
+      await _refreshTokenMutex.lock();
+      try {
+        // Check again after acquiring lock (double-check pattern)
+        if (!_isRefreshing) {
+          _isRefreshing = true;
+          try {
+            final refreshed = await _refreshToken();
+            _isRefreshing = false;
+            
+            if (refreshed) {
+              // Retry with new token
+              final token = await getAccessToken();
+              error.requestOptions.headers['Authorization'] = 'Bearer $token';
+              return handler.resolve(await _dio.fetch(error.requestOptions));
+            }
+          } catch (e) {
+            _isRefreshing = false;
+            // Clear tokens and redirect to login
+            await clearTokens();
+            // Redirect to login screen
+            return handler.reject(error);
+          }
+        }
+      } finally {
+        _refreshTokenMutex.unlock();
+      }
+    }
+    return handler.next(error);
+  }
+}
+
+// Helper class for mutex
+class Mutex {
+  Completer<void>? _completer;
+  
+  Future<void> lock() async {
+    while (_completer != null) {
+      await _completer!.future;
+    }
+    _completer = Completer<void>();
+  }
+  
+  void unlock() {
+    _completer?.complete();
+    _completer = null;
+  }
+}
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 2-3 hours
+IMPACT: Eliminates token refresh race condition
+
+================================================================================
+FIX #5: MISSING DATABASE INDEXES - HIGH PERFORMANCE
+================================================================================
+
+CURRENT STATE (NO INDEXES):
+─────────────────────────────────────────────────────────────────────────
+// Database queries do full table scans
+db.appointments.find({doctor_id: "D123"})  // Scans ALL appointments!
+db.users.find({email: "user@example.com"})  // Scans ALL users!
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- Every query is O(n) - scans entire collection
+- 1M appointments collection = 1M document scans per query
+- Database CPU at 100%, response time > 1 second
+
+SOLUTION - Add Indexes:
+─────────────────────────────────────────────────────────────────────────
+// Run in MongoDB shell or migration script
+
+// 1. User authentication - CRITICAL
+db.users.createIndex({"email": 1}, {unique: true})
+db.users.createIndex({"username": 1}, {unique: true})
+
+// 2. Appointment lookups - CRITICAL
+db.appointments.createIndex({"doctorId": 1, "date": 1})
+db.appointments.createIndex({"patientId": 1, "date": 1})
+db.appointments.createIndex({"status": 1, "date": 1})
+
+// 3. Patient/Doctor lookups
+db.patients.createIndex({"userId": 1}, {unique: true})
+db.doctors.createIndex({"userId": 1}, {unique: true})
+
+// 4. Chat lookups
+db.chats.createIndex({"senderId": 1, "receiverId": 1, "timestamp": -1})
+db.chats.createIndex({"conversationId": 1, "timestamp": -1})
+
+// 5. Payments
+db.payments.createIndex({"userId": 1, "status": 1})
+db.payments.createIndex({"createdAt": 1})
+
+// 6. Reviews
+db.reviews.createIndex({"doctorId": 1, "rating": 1})
+
+// 7. TTL indexes for temporary data
+db.otp.createIndex({"createdAt": 1}, {expireAfterSeconds: 300})
+db.reset_tokens.createIndex({"createdAt": 1}, {expireAfterSeconds: 3600})
+db.sessions.createIndex({"createdAt": 1}, {expireAfterSeconds: 86400})
+─────────────────────────────────────────────────────────────────────────
+
+PERFORMANCE IMPACT:
+- Before: 500-1000ms per query
+- After: 10-50ms per query
+- Improvement: 50x faster
+
+EFFORT: 1 hour
+IMPACT: Dramatic performance improvement
+
+================================================================================
+FIX #6: DUPLICATE APPOINTMENT BOOKING RACE CONDITION - CRITICAL
+================================================================================
+
+CURRENT CODE (VULNERABLE):
+File: app/services/appointment_routes.py
+─────────────────────────────────────────────────────────────────────────
+@router.post("/appointments")
+async def create_appointment(body: AppointmentCreate):
+    try:
+        # Check availability (racy!)
+        existing = await db.appointments.find_one({
+            "doctorId": body.doctorId,
+            "date": body.date,
+            "time": body.time
+        })
+        
+        if existing:
+            return {"error": "Slot already booked"}
+        
+        # RACE CONDITION: Between check and insert, another request could book same slot
+        await db.appointments.insert_one({
+            "doctorId": body.doctorId,
+            "date": body.date,
+            "time": body.time,
+            "patientId": body.patientId,
+            "status": "CONFIRMED"
+        })
+        
+        return {"success": True}
+    except Exception as e:
+        return {"error": str(e)}
+─────────────────────────────────────────────────────────────────────────
+
+SCENARIO (DOUBLE BOOKING):
+Time    Request A                           Request B
+────────────────────────────────────────────────────────────────
+0ms     Check slot (available)
+        
+10ms                                        Check slot (available!)
+20ms    Insert appointment (success)
+25ms                                        Insert appointment (success!)
+────────────────────────────────────────────────────────────────
+Result: Doctor has 2 appointments at same time! 😱
+
+IMPACT:
+- Double booking of doctor's time
+- Doctor has conflicting appointments
+- Patient confusion, no-shows
+
+FIXED CODE (Using Unique Compound Index + Upsert):
+─────────────────────────────────────────────────────────────────────────
+// 1. First, create unique index at database level
+db.appointments.createIndex(
+  {"doctorId": 1, "date": 1, "time": 1},
+  {unique: true}
+)
+
+// 2. Then use transactional appointment creation
+@router.post("/appointments")
+async def create_appointment(body: AppointmentCreate):
+    try:
+        # Start transaction
+        session = await db.client.start_session()
+        async with session.start_transaction():
+            # Check availability one more time
+            existing = await db.appointments.find_one(
+                {
+                    "doctorId": body.doctorId,
+                    "date": body.date,
+                    "time": body.time,
+                    "status": {"$ne": "CANCELLED"}
+                },
+                session=session
+            )
+            
+            if existing:
+                await session.abort_transaction()
+                return {
+                    "status": 409,
+                    "error": "Appointment slot already booked"
+                }
+            
+            # Insert appointment (will fail if slot already exists due to unique index)
+            try:
+                result = await db.appointments.insert_one(
+                    {
+                        "doctorId": body.doctorId,
+                        "date": body.date,
+                        "time": body.time,
+                        "patientId": body.patientId,
+                        "status": "CONFIRMED",
+                        "createdAt": datetime.now()
+                    },
+                    session=session
+                )
+                
+                await session.commit_transaction()
+                return {"success": True, "appointmentId": str(result.inserted_id)}
+                
+            except pymongo.errors.DuplicateKeyError:
+                # Another request won the race, inform user
+                await session.abort_transaction()
+                return {
+                    "status": 409,
+                    "error": "Slot was just booked by another user, please try another time"
+                }
+                
+    except Exception as e:
+        logger.error(f"Error creating appointment: {e}")
+        return {"status": 500, "error": "Failed to create appointment"}
+    finally:
+        await session.end_session()
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 3-4 hours
+IMPACT: Eliminates double-booking bug
+
+================================================================================
+FIX #7: DEBUG ENDPOINTS IN PRODUCTION - HIGH SECURITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/services/chat_routes.py:475-522
+─────────────────────────────────────────────────────────────────────────
+@sio.on("debug_user_status")
+async def debug_user_status(sid, data):
+    """Debug endpoint to check user online status and call states"""
+    user_id = data.get("user_id")
+    
+    # Attacker can call this to:
+    # - See who's online
+    # - See ongoing calls
+    # - Probe system internals
+    
+    response = {
+        "user_id": user_id,
+        "is_online": user_id in active_users,
+        "active_calls": active_calls.get(user_id, []),
+        "last_seen": user_last_seen.get(user_id)
+    }
+    await sio.emit("debug_user_status_response", response, to=sid)
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- Debug endpoints expose internal state
+- Attackers can probe system
+- Privacy violation (who's online)
+- Should be removed in production
+
+SOLUTION:
+─────────────────────────────────────────────────────────────────────────
+# Option 1: Remove completely
+# Just delete the debug endpoints
+
+# Option 2: Gate behind admin check (if needed for monitoring)
+@sio.on("debug_user_status")
+async def debug_user_status(sid, data):
+    # Check if user is admin
+    token = data.get("token")
+    user = await verify_admin_token(token)
+    
+    if not user:
+        await _emit_error(sid, "debug_user_status", "Unauthorized")
+        return
+    
+    # Log this access
+    logger.warning(f"Admin {user.email} accessed debug endpoint")
+    
+    user_id = data.get("user_id")
+    response = {
+        "user_id": user_id,
+        "is_online": user_id in active_users,
+    }
+    await sio.emit("debug_user_status_response", response, to=sid)
+
+# Option 3: Only in development
+if os.getenv("ENV") != "production":
+    @sio.on("debug_user_status")
+    async def debug_user_status(sid, data):
+        # ... debug code ...
+        pass
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 30 minutes
+IMPACT: Removes information disclosure vulnerability
+
+================================================================================
+FIX #8: PASSWORD RESET TOKEN EXPIRY - MEDIUM BUG
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/utils/jwt_tokens.py:64
+─────────────────────────────────────────────────────────────────────────
+def create_password_reset_token(email: str):
+    expire = datetime.utcnow() + timedelta(hours=0.1)  # 0.1 hours = 6 minutes!
+    payload = {"sub": email, "exp": expire}
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- 0.1 hours = 6 minutes token expiry
+- User can't complete password reset if it takes 5-6 minutes
+- Likely a typo (should be 1 hour)
+
+IMPACT:
+- Users can't reset forgotten passwords
+- Support tickets and complaints
+- Reduced app usability
+
+FIXED CODE:
+─────────────────────────────────────────────────────────────────────────
+def create_password_reset_token(email: str):
+    # Standard: 1 hour expiry for password reset links
+    expire = datetime.utcnow() + timedelta(hours=1)
+    payload = {"sub": email, "exp": expire}
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+─────────────────────────────────────────────────────────────────────────
+
+EFFORT: 5 minutes
+IMPACT: Fixes password reset functionality
+
+================================================================================
+FIX #9: ADD INPUT VALIDATION - HIGH SECURITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: app/services/appointment_routes.py
+─────────────────────────────────────────────────────────────────────────
+@router.post("/appointments")
+async def create_appointment(body: dict):  # No validation!
+    try:
+        # Body could be anything - empty, wrong types, missing fields
+        await db.appointments.insert_one(body)
+        return {"success": True}
+    except Exception as e:
+        return {"error": str(e)}
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- No validation of input data
+- Could insert garbage data
+- Invalid data types crash operations
+- Enables injection attacks
+
+IMPACT:
+- Database corrupted with garbage
+- Crash from invalid data
+- Potential security issues
+
+FIXED CODE (Using Pydantic):
+─────────────────────────────────────────────────────────────────────────
+from pydantic import BaseModel, Field, validator
+from datetime import datetime
+
+class AppointmentCreate(BaseModel):
+    """Validated appointment creation request"""
+    
+    doctor_id: str = Field(..., min_length=1, max_length=50)
+    patient_id: str = Field(..., min_length=1, max_length=50)
+    date: datetime  # Must be valid datetime
+    time: str  # HH:MM format
+    reason: str = Field(..., min_length=5, max_length=500)
+    appointment_type: str = Field(..., regex="^(consultation|follow-up|emergency)$")
+    
+    @validator('date')
+    def date_must_be_future(cls, v):
+        if v < datetime.now():
+            raise ValueError('Appointment date must be in the future')
+        return v
+    
+    @validator('time')
+    def time_format(cls, v):
+        try:
+            datetime.strptime(v, "%H:%M")
+        except ValueError:
+            raise ValueError('Time must be in HH:MM format')
+        return v
+
+@router.post("/appointments")
+async def create_appointment(body: AppointmentCreate):
+    # body is now validated!
+    try:
+        appointment_dict = body.dict()
+        await db.appointments.insert_one(appointment_dict)
+        return {"success": True}
+    except Exception as e:
+        logger.error(f"Error creating appointment: {e}")
+        return {
+            "status": 400,
+            "error": "Invalid appointment data"
+        }
+─────────────────────────────────────────────────────────────────────────
+
+BENEFITS:
+- Automatic validation
+- Type checking
+- Custom validation rules
+- Better error messages
+- Self-documenting API
+
+EFFORT: 4-5 hours (for all endpoints)
+IMPACT: Prevents invalid data and injection attacks
+
+================================================================================
+FIX #10: REMOVE SENSITIVE DATA FROM LOGS - HIGH SECURITY
+================================================================================
+
+CURRENT CODE (WRONG):
+File: lib/services/auth_service.dart:42, app/services/login_routes.py:99
+─────────────────────────────────────────────────────────────────────────
+# Python
+print(f"🔍 DEBUG: user.password = {'*' * len(user.password)}")
+print('✅ Login response: ${response.data}')  # Logs entire response with token!
+
+# Flutter
+print('✅ Login response status: ${response.statusCode}');
+print('✅ Login response: ${response.data}');  // Logs auth token!
+─────────────────────────────────────────────────────────────────────────
+
+PROBLEM:
+- Tokens logged to stdout
+- Passwords logged to stdout
+- Email addresses logged
+- Logs stored unencrypted
+- If logs accessed by attacker = full system compromise
+
+IMPACT:
+- Tokens stolen from logs
+- Attackers can impersonate users
+- GDPR violation (personal data in logs)
+- Audit failure
+
+FIXED CODE:
+─────────────────────────────────────────────────────────────────────────
+# Python - use proper logging with sanitization
+import logging
+
+logger = logging.getLogger(__name__)
+
+def sanitize_sensitive_data(data: dict) -> dict:
+    """Remove sensitive fields before logging"""
+    sanitized = data.copy()
+    for key in ['password', 'token', 'accessToken', 'refreshToken', 'secret']:
+        if key in sanitized:
+            sanitized[key] = "***REDACTED***"
+    return sanitized
+
+@router.post("/login")
+async def login(user: LoginRequest):
+    try:
+        # Log request without password
+        logger.info(f"Login attempt: username={user.username}")
+        
+        # ... authentication logic ...
+        
+        # Log response without tokens
+        response_data = {"userId": user_id, "role": role}
+        logger.info(f"Login successful: {response_data}")
+        
+        # Return sensitive data to client only
+        return {
+            "data": {
+                "userId": user_id,
+                "accessToken": access_token,
+                "refreshToken": refresh_token
+            }
+        }
+    except Exception as e:
+        logger.error(f"Login error: {e.__class__.__name__}: {str(e)}")
+        return {"error": "Invalid credentials"}
+
+# Flutter - don't use print() for sensitive data
+import 'package:logger/logger.dart';
+
+final logger = Logger();
+
+Future<void> login(String username, String password) async {
+    try {
+        logger.i('Login attempt for: $username');  // Log username, not password
+        
+        final response = await _apiService.post(
+            AppConfig.loginEndpoint,
+            data: {
+                'username': username,
+                'password': password,
+                'role': role.toLowerCase(),
+            },
+        );
+        
+        logger.d('Login response status: ${response.statusCode}');  // Log status, not data
+        
+        // Don't log the full response!
+        if (response.statusCode == 200) {
+            final tokenData = response.data['data'] ?? response.data;
+            await _apiService.setAccessToken(tokenData['accessToken']);
+            logger.i('Login successful');  // Generic success message
+        }
+    } catch (e) {
+        logger.e('Login error: ${e.runtimeType}');  // Log error type, not details
+    }
+}
+─────────────────────────────────────────────────────────────────────────
+
+ALSO REMOVE:
+- All print() calls - use proper logging instead
+- LogInterceptor(requestBody: true, responseBody: true) - only in development
+- Stack traces in error messages - hide from users
+
+EFFORT: 1-2 hours
+IMPACT: Prevents data leakage through logs
+
+================================================================================
+FIX SUMMARY TABLE
+================================================================================
+
+Fix #  Issue                    Severity  Time    Impact
+────────────────────────────────────────────────────────────────────
+1      Hardcoded secret         CRITICAL  15m    🔴 Auth bypass
+2      CORS *                   HIGH      30m    🔴 CSRF attacks
+3      N+1 queries              CRITICAL  4h     🟡 100x faster
+4      Token refresh race       HIGH      2-3h   🔴 Crashes
+5      Missing indexes          CRITICAL  1h     🟡 50x faster
+6      Double booking race      CRITICAL  3-4h   🔴 Data loss
+7      Debug endpoints          HIGH      30m    🔴 Info leak
+8      Reset token expiry       MEDIUM    5m     🟢 UX fix
+9      No input validation      HIGH      4-5h   🔴 Security
+10     Sensitive in logs        HIGH      1-2h   🔴 Data leak
+
+────────────────────────────────────────────────────────────────────
+TOTAL                                     22-24h  CRITICAL
+────────────────────────────────────────────────────────────────────
+
+================================================================================

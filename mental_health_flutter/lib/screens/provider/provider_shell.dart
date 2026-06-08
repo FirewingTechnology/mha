@@ -45,6 +45,13 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Sessions', Icons.event_outlined, Icons.event_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
         ];
+      case 'mentor':
+        return const [
+          _NavItem('Home', Icons.home_outlined, Icons.home_rounded),
+          _NavItem('Mentees', Icons.people_outline, Icons.people_rounded),
+          _NavItem('Sessions', Icons.event_outlined, Icons.event_rounded),
+          _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+        ];
       case 'business_coach':
         return const [
           _NavItem('Home', Icons.home_outlined, Icons.home_rounded),
@@ -80,6 +87,7 @@ class _ProviderShellState extends State<ProviderShell> {
     switch (widget.role) {
       case 'psychiatrist': return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));
       case 'counselor':    return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'mentor':       return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i)); // Use CounselorHome as generic professional home
       case 'business_coach': return BusinessCoachHome(onTabSwitch: (i) => setState(() => _idx = i));
       case 'buddy':        return BuddyHome(onTabSwitch: (i) => setState(() => _idx = i));
       default:             return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));

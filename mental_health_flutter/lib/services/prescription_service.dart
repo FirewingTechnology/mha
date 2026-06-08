@@ -1,6 +1,7 @@
 import '../config/app_config.dart';
 import '../utils/logger.dart';
 import 'api_service.dart';
+import 'package:dio/dio.dart';
 
 class Medicine {
   final String id;
@@ -46,6 +47,7 @@ class Prescription {
   final String id;
   final String patientId;
   final String doctorId;
+  final String? doctorName;
   final DateTime issuedDate;
   final DateTime? expiryDate;
   final List<Medicine> medicines;
@@ -58,6 +60,7 @@ class Prescription {
     required this.id,
     required this.patientId,
     required this.doctorId,
+    this.doctorName,
     required this.issuedDate,
     this.expiryDate,
     required this.medicines,
@@ -257,9 +260,7 @@ class PrescriptionService {
     try {
       final response = await _apiService.get(
         '${AppConfig.getPrescriptionsEndpoint}/$id/download',
-        options: _ApiServiceOptions(
-          responseType: ResponseType.bytes,
-        ),
+        options: Options(responseType: ResponseType.bytes),
       );
 
       if (response.statusCode == 200) {
@@ -356,16 +357,4 @@ class PrescriptionService {
   }
 }
 
-// Helper class for Response Type
-class _ApiServiceOptions {
-  final ResponseType responseType;
 
-  _ApiServiceOptions({required this.responseType});
-}
-
-enum ResponseType {
-  json,
-  bytes,
-  stream,
-  plain,
-}

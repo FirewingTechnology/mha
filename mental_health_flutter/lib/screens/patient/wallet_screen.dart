@@ -11,8 +11,8 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   double _walletBalance = 1250.50;
-  double _totalSpent = 5000.00;
-  int _totalTransactions = 12;
+  final double _totalSpent = 5000.00;
+  final int _totalTransactions = 12;
 
   final List<Transaction> _transactions = [
     Transaction(
@@ -173,7 +173,7 @@ class _WalletScreenState extends State<WalletScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -214,7 +214,7 @@ class _WalletScreenState extends State<WalletScreen> {
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _getTransactionColor(transaction.type).withOpacity(0.2),
+            color: _getTransactionColor(transaction.type).withValues(alpha: 0.2),
           ),
           child: Icon(
             _getTransactionIcon(transaction.type),

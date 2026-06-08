@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../config/app_config.dart';
 import '../models/chat_model.dart';
@@ -7,6 +8,7 @@ import 'api_service.dart';
 class ChatService {
   final ApiService _apiService = ApiService();
   io.Socket? _socket;
+  Timer? _heartbeatTimer;
   
   // Callbacks
   Function(ChatMessage)? onMessageReceived;
@@ -74,9 +76,27 @@ class ChatService {
   
   // Disconnect socket
   void disconnect() {
+    stopCallHeartbeat();
     _socket?.disconnect();
     _socket?.dispose();
     _socket = null;
+  }
+  
+  // Start Call Heartbeat
+  void startCallHeartbeat(String callId, String userId) {
+    stopCallHeartbeat(); // Ensure no duplicate timers
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 15), (timer) {
+      _socket?.emit('call_heartbeat', {
+        'callId': callId,
+        'userId': userId,
+      });
+    });
+  }
+  
+  // Stop Call Heartbeat
+  void stopCallHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
   }
   
   // Join chat room

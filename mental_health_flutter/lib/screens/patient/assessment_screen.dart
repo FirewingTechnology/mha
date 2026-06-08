@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:mental_health_flutter/models/models.dart';
-import 'package:mental_health_flutter/services/assessment_service.dart';
-import 'package:logger/logger.dart';
-import 'package:intl/intl.dart';
+import '../../services/assessment_service.dart';
 
 class AssessmentScreen extends StatefulWidget {
   final String assessmentId;
-  const AssessmentScreen({Key? key, required this.assessmentId})
-      : super(key: key);
+  const AssessmentScreen({super.key, required this.assessmentId});
 
   @override
   State<AssessmentScreen> createState() => _AssessmentScreenState();
@@ -15,7 +11,6 @@ class AssessmentScreen extends StatefulWidget {
 
 class _AssessmentScreenState extends State<AssessmentScreen> {
   final AssessmentService _assessmentService = AssessmentService();
-  final Logger _logger = Logger();
 
   Assessment? assessment;
   Map<String, dynamic> responses = {};
@@ -39,7 +34,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
         isLoading = false;
       });
     } catch (e) {
-      _logger.e('Error loading assessment: $e');
+      debugPrint('Error loading assessment: $e');
       setState(() {
         errorMessage = 'Failed to load assessment: $e';
         isLoading = false;
@@ -73,7 +68,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
         );
       }
     } catch (e) {
-      _logger.e('Error submitting assessment: $e');
+      debugPrint('Error submitting assessment: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -110,7 +105,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
         );
       }
     } catch (e) {
-      _logger.e('Error saving draft: $e');
+      debugPrint('Error saving draft: $e');
     }
   }
 
@@ -128,9 +123,11 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        return await showDialog(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text('Save Draft?'),
@@ -150,6 +147,12 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
             ],
           ),
         );
+        
+        if (shouldPop ?? false) {
+          if (context.mounted) {
+            Navigator.pop(context, true);
+          }
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -225,7 +228,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                      if (assessment!.estimatedTime != null)
+                                      // removed unnecessary null check on estimatedTime
                                         Text(
                                           '~${assessment!.estimatedTime} mins',
                                           style: TextStyle(
@@ -334,8 +337,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                       width: isSelected ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(12),
-                    backgroundColor:
-                        isSelected ? Colors.blue.withOpacity(0.1) : null,
+                    color: isSelected ? Colors.blue.withValues(alpha: 0.1) : null,
                   ),
                   child: RadioListTile(
                     title: Text(option),
@@ -365,8 +367,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                       width: isChecked ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(12),
-                    backgroundColor:
-                        isChecked ? Colors.blue.withOpacity(0.1) : null,
+                    color: isChecked ? Colors.blue.withValues(alpha: 0.1) : null,
                   ),
                   child: CheckboxListTile(
                     title: Text(option),

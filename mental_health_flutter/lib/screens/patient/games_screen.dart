@@ -102,7 +102,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 width: double.infinity,
                 height: 60,
                 decoration: BoxDecoration(
-                  color: ThemeConfig.secondaryColor.withOpacity(0.1),
+                  color: ThemeConfig.secondaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(

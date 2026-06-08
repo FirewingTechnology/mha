@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mental_health_flutter/models/models.dart';
+
 import 'package:mental_health_flutter/services/prescription_service.dart';
 import 'package:logger/logger.dart';
 import 'package:intl/intl.dart';
@@ -484,4 +484,5 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen>
         ),
       ],
     );
-
+  }
+}
