@@ -397,7 +397,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
       context: context,
       initialDate: DateTime(1995, 1, 1),
       firstDate: DateTime(1920),
-      lastDate: DateTime.now().subtract(const Duration(days: 365 * 5)),
+      lastDate: DateTime.now().subtract(const Duration(days: 365 * 18 + 4)), // 18+ years (4 extra for leap years)
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: ColorScheme.light(
