@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../config/theme_config.dart';
 import '../../config/app_config.dart';
+import '../../services/api_service.dart';
 import 'appointment_booking_screen.dart';
 
 // Model for a professional card in the discovery view
@@ -86,12 +87,13 @@ class _FindProfessionalScreenState extends State<FindProfessionalScreen> {
     setState(() => _isLoading = true);
     try {
       List<_Professional> loadedProfessionals = [];
+      final apiService = ApiService();
 
       // Fetch Psychiatrists
       if (_selectedCategory == 'All' || _selectedCategory == 'Psychiatrist') {
-        final psychRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getPsychiatristsEndpoint}'));
+        final psychRes = await apiService.get(AppConfig.getPsychiatristsEndpoint);
         if (psychRes.statusCode == 200) {
-          final data = json.decode(psychRes.body);
+          final data = psychRes.data;
           final items = data['data'] ?? [];
           loadedProfessionals.addAll((items as List).map((json) => _Professional(
                 id: json['doctorId'] ?? json['_id'] ?? '1',
@@ -110,9 +112,9 @@ class _FindProfessionalScreenState extends State<FindProfessionalScreen> {
 
       // Fetch Counselors
       if (_selectedCategory == 'All' || _selectedCategory == 'Counselor') {
-        final counsRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getCounselorsEndpoint}'));
+        final counsRes = await apiService.get(AppConfig.getCounselorsEndpoint);
         if (counsRes.statusCode == 200) {
-          final data = json.decode(counsRes.body);
+          final data = counsRes.data;
           final items = data['data'] ?? [];
           loadedProfessionals.addAll((items as List).map((json) => _Professional(
                 id: json['counselorId'] ?? json['_id'] ?? '1',
