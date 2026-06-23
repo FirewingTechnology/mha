@@ -218,17 +218,7 @@ class _CounselorsScreenState extends State<CounselorsScreen> {
                   itemCount: _counselors.length,
                   itemBuilder: (context, index) {
                     final counselor = _counselors[index];
-                    // Convert Counselor to Doctor for display
-                    final fakeDoctor = Doctor(
-                      userId: counselor.userId,
-                      user: counselor.user,
-                      specialization: counselor.specialization,
-                      yearsOfExperience: counselor.yearsOfExperience,
-                      consultationFee: counselor.consultationFee,
-                      rating: counselor.rating,
-                      totalReviews: counselor.totalReviews,
-                    );
-                    return DoctorCard(professional: fakeDoctor);
+                    return DoctorCard(professional: counselor);
                   },
                 ),
               

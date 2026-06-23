@@ -80,15 +80,9 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
 
     if (newDate != null) {
       try {
-        // TODO: Call API to reschedule
-        Appointment(
-          id: appointment.id,
-          patientId: appointment.patientId,
-          doctorId: appointment.doctorId,
-          scheduledAt: newDate,
-          type: appointment.type,
-          status: 'rescheduled',
-          notes: appointment.notes,
+        await _appointmentService.updateAppointment(
+          appointment.id ?? '', 
+          {'scheduled_at': newDate.toIso8601String(), 'status': 'rescheduled'}
         );
 
         if (mounted) {
@@ -137,7 +131,7 @@ class _StatusManagementScreenState extends State<StatusManagementScreen>
 
     if (confirm == true) {
       try {
-        // TODO: Call API to cancel appointment
+        await _appointmentService.cancelAppointment(appointment.id ?? '');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

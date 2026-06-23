@@ -52,6 +52,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.user?.fullName ?? 'Dr. Unknown';
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.user?.fullName ?? 'Counselor Unknown';
     }
     return 'Professional';
   }
@@ -63,6 +66,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.user?.profilePicture;
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.user?.profilePicture;
     }
     return null;
   }
@@ -74,6 +80,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.specialization ?? 'Doctor';
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.specialization ?? 'Counselor';
     }
     return 'Medical Professional';
   }
@@ -85,6 +94,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.rating ?? 0.0;
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.rating ?? 0.0;
     }
     return 0.0;
   }
@@ -96,6 +108,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.totalReviews ?? 0;
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.totalReviews ?? 0;
     }
     return 0;
   }
@@ -107,6 +122,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.consultationFee ?? 500.0;
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.consultationFee ?? 500.0;
     }
     return 500.0;
   }
@@ -118,6 +136,9 @@ class DoctorCard extends StatelessWidget {
     } else if (professional is Doctor) {
       final doc = professional as Doctor;
       return doc.experience ?? 0;
+    } else if (professional is Counselor) {
+      final couns = professional as Counselor;
+      return couns.yearsOfExperience ?? 0;
     }
     return 0;
   }

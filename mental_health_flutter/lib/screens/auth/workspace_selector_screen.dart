@@ -5,6 +5,7 @@ import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../patient/patient_shell.dart';
 import '../provider/provider_shell.dart';
+import '../admin/admin_shell.dart';
 
 class WorkspaceSelectorScreen extends StatelessWidget {
   final List<String> roles;
@@ -28,7 +29,7 @@ class WorkspaceSelectorScreen extends StatelessWidget {
     if (role == 'patient' || role == 'user') {
       destination = const PatientShell();
     } else if (role == 'admin') {
-      destination = const PatientShell(); // Placeholder until AdminShell built
+      destination = const AdminShell();
     } else {
       destination = ProviderShell(role: role.toLowerCase());
     }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import '../../config/theme_config.dart';
+import '../../config/app_config.dart';
 import 'appointment_booking_screen.dart';
 
 // Model for a professional card in the discovery view
@@ -81,86 +84,73 @@ class _FindProfessionalScreenState extends State<FindProfessionalScreen> {
 
   Future<void> _loadProfessionals() async {
     setState(() => _isLoading = true);
-    // Simulated loading — in production, replace with PsychiatristService or
-    // CounselorService API call based on _selectedCategory
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-    setState(() {
-      _professionals = _sampleProfessionals();
-      _isLoading = false;
-    });
+    try {
+      List<_Professional> loadedProfessionals = [];
+
+      // Fetch Psychiatrists
+      if (_selectedCategory == 'All' || _selectedCategory == 'Psychiatrist') {
+        final psychRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getPsychiatristsEndpoint}'));
+        if (psychRes.statusCode == 200) {
+          final data = json.decode(psychRes.body);
+          final items = data['data'] ?? [];
+          loadedProfessionals.addAll((items as List).map((json) => _Professional(
+                id: json['doctorId'] ?? json['_id'] ?? '1',
+                name: 'Dr. ${json['firstName'] ?? ''} ${json['lastName'] ?? ''}'.trim(),
+                role: 'Psychiatrist',
+                specialization: _parseSpecialization(json['specialization']),
+                rating: (json['rating'] ?? 5.0).toDouble(),
+                reviewCount: json['reviewCount'] ?? 0,
+                experience: json['experienceYears'] ?? 5,
+                fee: (json['consultationFee'] ?? 1000).toDouble(),
+                isAvailable: json['isAvailable'] ?? true,
+                profileImage: json['profilePhoto'],
+              )));
+        }
+      }
+
+      // Fetch Counselors
+      if (_selectedCategory == 'All' || _selectedCategory == 'Counselor') {
+        final counsRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getCounselorsEndpoint}'));
+        if (counsRes.statusCode == 200) {
+          final data = json.decode(counsRes.body);
+          final items = data['data'] ?? [];
+          loadedProfessionals.addAll((items as List).map((json) => _Professional(
+                id: json['counselorId'] ?? json['_id'] ?? '1',
+                name: '${json['firstName'] ?? ''} ${json['lastName'] ?? ''}'.trim(),
+                role: 'Counselor',
+                specialization: _parseSpecialization(json['specialization']),
+                rating: (json['rating'] ?? 5.0).toDouble(),
+                reviewCount: json['reviewCount'] ?? 0,
+                experience: json['experienceYears'] ?? 3,
+                fee: (json['consultationFee'] ?? 800).toDouble(),
+                isAvailable: json['isAvailable'] ?? true,
+                profileImage: json['profilePhoto'],
+              )));
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _professionals = loadedProfessionals;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading professionals: $e');
+      if (mounted) {
+        setState(() {
+          _professionals = []; // Fallback to empty list
+          _isLoading = false;
+        });
+      }
+    }
   }
 
-  List<_Professional> _sampleProfessionals() {
-    return [
-      const _Professional(
-        id: '1',
-        name: 'Dr. Priya Sharma',
-        role: 'Psychiatrist',
-        specialization: 'Anxiety & Depression',
-        rating: 4.9,
-        reviewCount: 312,
-        experience: 12,
-        fee: 1500,
-        isAvailable: true,
-      ),
-      const _Professional(
-        id: '2',
-        name: 'Dr. Rajan Mehta',
-        role: 'Psychiatrist',
-        specialization: 'ADHD & Bipolar',
-        rating: 4.7,
-        reviewCount: 218,
-        experience: 9,
-        fee: 1200,
-        isAvailable: false,
-      ),
-      const _Professional(
-        id: '3',
-        name: 'Ananya Kapoor',
-        role: 'Counselor',
-        specialization: 'Relationships & Stress',
-        rating: 4.8,
-        reviewCount: 178,
-        experience: 6,
-        fee: 800,
-        isAvailable: true,
-      ),
-      const _Professional(
-        id: '4',
-        name: 'Vikram Singh',
-        role: 'Mentor',
-        specialization: 'Life Coaching & Career',
-        rating: 4.6,
-        reviewCount: 92,
-        experience: 8,
-        fee: 600,
-        isAvailable: true,
-      ),
-      const _Professional(
-        id: '5',
-        name: 'Sonia Bhatia',
-        role: 'Business Coach',
-        specialization: 'Entrepreneurship & Leadership',
-        rating: 4.7,
-        reviewCount: 134,
-        experience: 10,
-        fee: 1000,
-        isAvailable: true,
-      ),
-      const _Professional(
-        id: '6',
-        name: 'Rohan Das',
-        role: 'Buddy',
-        specialization: 'Peer Support — Anxiety',
-        rating: 4.5,
-        reviewCount: 56,
-        experience: 2,
-        fee: 200,
-        isAvailable: true,
-      ),
-    ];
+  String _parseSpecialization(dynamic spec) {
+    if (spec == null) return 'General';
+    if (spec is List) return spec.join(', ');
+    return spec.toString();
   }
+
 
   List<_Professional> get _filtered {
     var list = _professionals;

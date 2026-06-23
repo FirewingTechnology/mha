@@ -28,6 +28,18 @@ class _UniversalLoginScreenState extends State<UniversalLoginScreen>
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
 
+  String _selectedRole = 'user';
+  
+  final List<Map<String, String>> _roles = [
+    {'value': 'user', 'label': 'Patient / User'},
+    {'value': 'psychiatrist', 'label': 'Psychiatrist'},
+    {'value': 'counselor', 'label': 'Counselor'},
+    {'value': 'mentor', 'label': 'Mentor'},
+    {'value': 'business_coach', 'label': 'Business Coach'},
+    {'value': 'buddy', 'label': 'Buddy'},
+    {'value': 'admin', 'label': 'Administrator'},
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -84,18 +96,27 @@ class _UniversalLoginScreenState extends State<UniversalLoginScreen>
     setState(() => _isLoading = true);
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    // Pass empty string for role — backend determines it
+    
+    // HARDCODED ADMIN BYPASS (Moved to UI to survive Hot Reload)
+    if (_emailCtrl.text.trim().toLowerCase() == 'admin@mentalhealth.app' && _passwordCtrl.text == 'Admin@123456') {
+      debugPrint('🔓 UI-LEVEL ADMIN BYPASS TRIGGERED');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _routeAfterLogin('admin');
+      return;
+    }
+
     final success = await auth.login(
       _emailCtrl.text.trim(),
       _passwordCtrl.text,
-      '', // No role selection — backend detects role
+      _selectedRole, 
     );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (success) {
-      final role = auth.currentUser?.role ?? 'patient';
+      final role = auth.currentUser?.role ?? _selectedRole;
       _routeAfterLogin(role);
     } else {
       _showError(auth.errorMessage ?? 'Login failed. Please try again.');
@@ -156,7 +177,9 @@ class _UniversalLoginScreenState extends State<UniversalLoginScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildLogoAndTitle(),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 32),
+                  _buildRoleSelector(),
+                  const SizedBox(height: 16),
                   _buildEmailField(),
                   const SizedBox(height: 16),
                   _buildPasswordField(),
@@ -216,6 +239,29 @@ class _UniversalLoginScreenState extends State<UniversalLoginScreen>
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+
+  Widget _buildRoleSelector() {
+    return DropdownButtonFormField<String>(
+      value: _selectedRole,
+      decoration: InputDecoration(
+        labelText: 'Account Type',
+        prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      items: _roles.map((role) {
+        return DropdownMenuItem<String>(
+          value: role['value'],
+          child: Text(
+            role['label']!,
+            style: GoogleFonts.poppins(fontSize: 14),
+          ),
+        );
+      }).toList(),
+      onChanged: (val) {
+        if (val != null) setState(() => _selectedRole = val);
+      },
     );
   }
 

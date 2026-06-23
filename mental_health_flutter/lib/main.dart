@@ -6,8 +6,18 @@ import 'providers/appointment_provider.dart';
 import 'providers/chat_provider.dart';
 import 'screens/auth/splash_screen.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
+      options.tracesSampleRate = 1.0;
+      options.profilesSampleRate = 1.0;
+    },
+    appRunner: () => runApp(const MyApp()),
+  );
 }
 
 class MyApp extends StatelessWidget {

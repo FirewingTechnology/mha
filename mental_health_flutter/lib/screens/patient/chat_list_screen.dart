@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'chat_with_psychiatrist_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
+import 'package:provider/provider.dart';
+import '../../widgets/empty_state.dart';
 
 // ─── Dummy Data Models ───────────────────────────────────────────────────────
 
@@ -36,114 +42,7 @@ const _bg = Color(0xFFF7F8FC);
 const _textDark = Color(0xFF1A2340);
 const _textMid = Color(0xFF5A6B7A);
 
-final List<_ChatContact> _allContacts = [
-  // Active chats (with history)
-  _ChatContact(
-    name: 'Dr. Aryan Sharma',
-    role: 'Psychiatrist',
-    specialty: 'Anxiety & Depression',
-    avatar: 'AS',
-    lastMessage: 'Please remember to take your medication on time 💊',
-    lastTime: '10:32 AM',
-    unread: 2,
-    isOnline: true,
-    roleColor: _blue,
-  ),
-  _ChatContact(
-    name: 'Priya Mehta',
-    role: 'Counsellor',
-    specialty: 'Cognitive Behavioural Therapy',
-    avatar: 'PM',
-    lastMessage: 'Great session today! Keep up the journaling 📔',
-    lastTime: 'Yesterday',
-    unread: 0,
-    isOnline: false,
-    roleColor: _orange,
-  ),
-  _ChatContact(
-    name: 'Aisha Khan',
-    role: 'Buddy',
-    specialty: 'Peer Support',
-    avatar: 'AK',
-    lastMessage: 'You are doing amazing! Proud of you 🌟',
-    lastTime: 'Yesterday',
-    unread: 1,
-    isOnline: true,
-    roleColor: _green,
-  ),
-  _ChatContact(
-    name: 'Dr. Nisha Patel',
-    role: 'Psychiatrist',
-    specialty: 'Trauma & PTSD',
-    avatar: 'NP',
-    lastMessage: 'Your next session is on March 3rd at 11 AM.',
-    lastTime: 'Mon',
-    unread: 0,
-    isOnline: false,
-    roleColor: _blue,
-  ),
-  _ChatContact(
-    name: 'Rohan Verma',
-    role: 'Counsellor',
-    specialty: 'Stress Management',
-    avatar: 'RV',
-    lastMessage: 'Try the breathing exercise I sent before bed.',
-    lastTime: 'Mon',
-    unread: 0,
-    isOnline: true,
-    roleColor: _orange,
-  ),
-  _ChatContact(
-    name: 'Kiran Das',
-    role: 'Buddy',
-    specialty: 'Peer Support',
-    avatar: 'KD',
-    lastMessage: 'Haha yes, I felt the same way initially! 😄',
-    lastTime: 'Sun',
-    unread: 0,
-    isOnline: false,
-    roleColor: _green,
-  ),
-];
-
-// Suggested helpers (no chat history yet)
-final List<_ChatContact> _suggested = [
-  _ChatContact(
-    name: 'Dr. Sameer Joshi',
-    role: 'Psychiatrist',
-    specialty: 'Child & Adolescent',
-    avatar: 'SJ',
-    lastMessage: 'Tap to start a conversation',
-    lastTime: '',
-    unread: 0,
-    isOnline: true,
-    roleColor: _blue,
-  ),
-  _ChatContact(
-    name: 'Meena Iyer',
-    role: 'Counsellor',
-    specialty: 'Relationship Therapy',
-    avatar: 'MI',
-    lastMessage: 'Tap to start a conversation',
-    lastTime: '',
-    unread: 0,
-    isOnline: false,
-    roleColor: _orange,
-  ),
-  _ChatContact(
-    name: 'Ankit Singh',
-    role: 'Buddy',
-    specialty: 'Peer Support',
-    avatar: 'AN',
-    lastMessage: 'Tap to start a conversation',
-    lastTime: '',
-    unread: 0,
-    isOnline: true,
-    roleColor: _green,
-  ),
-];
-
-// ─── Screen ──────────────────────────────────────────────────────────────────
+// Contacts dynamically loaded in State
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -160,11 +59,69 @@ class _ChatListScreenState extends State<ChatListScreen>
   String _filter = 'All';
 
   final _filters = ['All', 'Psychiatrist', 'Counsellor', 'Buddy'];
+  
+  List<_ChatContact> _allContacts = [];
+  List<_ChatContact> _suggested = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _tab = TabController(length: 2, vsync: this);
+    _loadChats();
+  }
+
+  Future<void> _loadChats() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final headers = {'Authorization': 'Bearer ${auth.token}'};
+
+      final res = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getChatRoomsEndpoint}'), headers: headers);
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        final rooms = data['data'] ?? [];
+        
+        final loadedContacts = <_ChatContact>[];
+        for (var r in rooms) {
+          final role = r['role'] ?? 'Professional';
+          Color rColor = _blue;
+          if (role == 'Counsellor') rColor = _orange;
+          if (role == 'Buddy') rColor = _green;
+
+          loadedContacts.add(_ChatContact(
+            name: r['name'] ?? 'Unknown',
+            role: role,
+            specialty: r['specialty'] ?? 'General',
+            avatar: (r['name'] ?? 'U').substring(0, 1).toUpperCase(),
+            lastMessage: r['lastMessage'] ?? '',
+            lastTime: r['lastTime'] ?? '',
+            unread: r['unread'] ?? 0,
+            isOnline: r['isOnline'] ?? false,
+            roleColor: rColor,
+          ));
+        }
+
+        if (mounted) {
+          setState(() {
+            _allContacts = loadedContacts.where((c) => c.lastMessage.isNotEmpty).toList();
+            _suggested = loadedContacts.where((c) => c.lastMessage.isEmpty).toList();
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('Failed to load chats');
+      }
+    } catch (e) {
+      print('Error loading chats: $e');
+      if (mounted) {
+        setState(() {
+          _allContacts = [];
+          _suggested = [];
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -204,6 +161,7 @@ class _ChatListScreenState extends State<ChatListScreen>
 
     return Scaffold(
       backgroundColor: _bg,
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           _buildHeader(statusH),
@@ -211,10 +169,12 @@ class _ChatListScreenState extends State<ChatListScreen>
           _buildFilterChips(),
           _buildTabBar(),
           Expanded(
-            child: TabBarView(
-              controller: _tab,
-              children: [_buildChatsTab(), _buildSuggestedTab()],
-            ),
+            child: _isLoading 
+              ? const Center(child: CircularProgressIndicator())
+              : TabBarView(
+                  controller: _tab,
+                  children: [_buildChatsTab(), _buildSuggestedTab()],
+                ),
           ),
         ],
       ),

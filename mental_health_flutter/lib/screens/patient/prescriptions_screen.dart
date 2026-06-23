@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:mental_health_flutter/services/prescription_service.dart';
 import 'package:logger/logger.dart';
 import 'package:intl/intl.dart';
+import 'dart:io';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 class PrescriptionsScreen extends StatefulWidget {
   const PrescriptionsScreen({Key? key}) : super(key: key);
@@ -86,6 +89,40 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to download PDF: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _sharePrescription(Prescription prescription) async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Preparing to share...')),
+      );
+
+      final pdfBytes = await _prescriptionService.downloadPrescriptionPDF(prescription.id);
+
+      if (pdfBytes != null) {
+        final tempDir = await getTemporaryDirectory();
+        final file = File('${tempDir.path}/Prescription_${prescription.id.substring(0, 8)}.pdf');
+        await file.writeAsBytes(pdfBytes);
+
+        await Share.shareXFiles(
+          [XFile(file.path)],
+          text: 'Here is my prescription from Dr. ${prescription.doctorName}',
+        );
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not download PDF to share')),
+          );
+        }
+      }
+    } catch (e) {
+      _logger.e('Error sharing prescription: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to share: $e')),
         );
       }
     }
@@ -438,12 +475,7 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen>
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () {
-                        // TODO: Share prescription
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Share feature coming soon')),
-                        );
-                      },
+                      onPressed: () => _sharePrescription(prescription),
                       icon: Icon(Icons.share),
                       label: Text('Share'),
                     ),

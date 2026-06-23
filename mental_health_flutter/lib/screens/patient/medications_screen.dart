@@ -10,38 +10,7 @@ class MedicationsScreen extends StatefulWidget {
 }
 
 class _MedicationsScreenState extends State<MedicationsScreen> {
-  final List<Medication> medications = [
-    Medication(
-      name: 'Sertraline',
-      dosage: '50mg',
-      frequency: 'Morning',
-      duration: '3 months',
-      prescribedBy: 'Dr. Smith',
-      prescribedDate: DateTime.now().subtract(const Duration(days: 30)),
-      sideEffects: 'Nausea, insomnia (rare)',
-      instructions: 'Take with food. Do not skip doses.',
-    ),
-    Medication(
-      name: 'Melatonin',
-      dosage: '3mg',
-      frequency: 'Before Sleep',
-      duration: 'As needed',
-      prescribedBy: 'Dr. Smith',
-      prescribedDate: DateTime.now().subtract(const Duration(days: 20)),
-      sideEffects: 'Mild drowsiness',
-      instructions: 'Take 30 minutes before bed.',
-    ),
-    Medication(
-      name: 'Vitamin B12',
-      dosage: '1000mcg',
-      frequency: 'Once daily',
-      duration: '1 month',
-      prescribedBy: 'Dr. Johnson',
-      prescribedDate: DateTime.now().subtract(const Duration(days: 10)),
-      sideEffects: 'None reported',
-      instructions: 'Can be taken with or without food.',
-    ),
-  ];
+  final List<Medication> medications = [];
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +32,15 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ...medications.map((med) => _buildMedicationCard(med)),
+            if (medications.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No active medications.'),
+                ),
+              )
+            else
+              ...medications.map((med) => _buildMedicationCard(med)),
             const SizedBox(height: 20),
             // Important Notes
             CustomCard(

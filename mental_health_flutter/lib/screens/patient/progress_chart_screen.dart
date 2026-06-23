@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
+import 'package:provider/provider.dart';
 
 class ProgressChartScreen extends StatefulWidget {
   const ProgressChartScreen({super.key});
@@ -18,45 +23,108 @@ class _ProgressChartScreenState extends State<ProgressChartScreen>
 
   late TabController _tabController;
   int _selectedPeriod = 1; // 0=Week, 1=Month, 2=Year
+  bool _isLoading = true;
+  String _healthScore = '0';
 
-  // Dummy mood data for the bar chart (7 days)
-  final List<Map<String, dynamic>> _weeklyMoods = [
-    {'day': 'Mon', 'score': 6.5, 'mood': '😊'},
-    {'day': 'Tue', 'score': 4.0, 'mood': '😔'},
-    {'day': 'Wed', 'score': 7.0, 'mood': '😊'},
-    {'day': 'Thu', 'score': 8.0, 'mood': '😄'},
-    {'day': 'Fri', 'score': 5.5, 'mood': '😌'},
-    {'day': 'Sat', 'score': 9.0, 'mood': '😄'},
-    {'day': 'Sun', 'score': 7.5, 'mood': '😊'},
-  ];
+  // Dynamic mood data for the bar chart (7 days)
+  final List<Map<String, dynamic>> _weeklyMoods = [];
 
   final List<Map<String, dynamic>> _stats = [
-    {'label': 'Sessions Done', 'value': '12', 'icon': Icons.video_call_rounded, 'color': Color(0xFF2980B9)},
-    {'label': 'Streak', 'value': '7 days', 'icon': Icons.local_fire_department, 'color': Color(0xFFFF6B35)},
-    {'label': 'Mood Avg', 'value': '7.2/10', 'icon': Icons.favorite_rounded, 'color': Color(0xFFE91E8C)},
-    {'label': 'Assessments', 'value': '3', 'icon': Icons.assignment_rounded, 'color': Color(0xFF27AE60)},
+    {'label': 'Tasks Done', 'value': '0', 'icon': Icons.check_circle_outline_rounded, 'color': const Color(0xFF2980B9)},
+    {'label': 'Streak', 'value': '0 days', 'icon': Icons.local_fire_department, 'color': const Color(0xFFFF6B35)},
+    {'label': 'Mood Avg', 'value': 'N/A', 'icon': Icons.favorite_rounded, 'color': const Color(0xFFE91E8C)},
+    {'label': 'Assessments', 'value': '0', 'icon': Icons.assignment_rounded, 'color': const Color(0xFF27AE60)},
   ];
 
   final List<Map<String, dynamic>> _milestones = [
-    {'title': 'First Session Completed', 'date': 'Jan 10', 'done': true},
-    {'title': '7-Day Streak Achieved', 'date': 'Feb 14', 'done': true},
-    {'title': 'Anxiety Level Reduced 30%', 'date': 'Feb 20', 'done': true},
-    {'title': 'Complete 20 Sessions', 'date': 'Target: Mar 15', 'done': false},
-    {'title': 'Complete Depression Assessment', 'date': 'Target: Mar 01', 'done': false},
+    {'title': 'Complete First Wellness Check', 'date': 'Today', 'done': true},
+    {'title': '7-Day Streak Achieved', 'date': 'Upcoming', 'done': false},
+    {'title': 'Anxiety Level Reduced', 'date': 'Target: Next Month', 'done': false},
   ];
 
-  final List<Map<String, dynamic>> _activityLog = [
-    {'type': 'Session', 'detail': 'Video call with Dr. Aryan Sharma', 'date': 'Today, 3:00 PM', 'icon': Icons.videocam_rounded, 'color': Color(0xFF2980B9)},
-    {'type': 'Mood', 'detail': 'Logged mood: Happy 😊', 'date': 'Today, 9:00 AM', 'icon': Icons.favorite_rounded, 'color': Color(0xFFE91E8C)},
-    {'type': 'Assessment', 'detail': 'PHQ-9 Depression Scale — Score: 8', 'date': 'Feb 26', 'icon': Icons.assignment_rounded, 'color': _green},
-    {'type': 'Session', 'detail': 'Audio call with Ms. Ananya Singh', 'date': 'Feb 25', 'icon': Icons.call_rounded, 'color': _green},
-    {'type': 'Mood', 'detail': 'Logged mood: Anxious 😰', 'date': 'Feb 24', 'icon': Icons.favorite_rounded, 'color': Color(0xFFE91E8C)},
-  ];
+  final List<Map<String, dynamic>> _activityLog = [];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this, initialIndex: 0);
+    _loadProgressData();
+  }
+
+  Future<void> _loadProgressData() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final res = await http.get(
+        Uri.parse('${AppConfig.apiUrl}${AppConfig.getWellnessSummaryEndpoint}'),
+        headers: {'Authorization': 'Bearer ${auth.token}'},
+      );
+      if (res.statusCode == 200) {
+        final body = json.decode(res.body);
+        final data = body['data'] ?? {};
+        
+        final streak = data['streak'] ?? 0;
+        
+        // Parse weekly stats
+        final List wStats = data['weeklyStats'] ?? [];
+        _weeklyMoods.clear();
+        
+        double totalMoodScore = 0;
+        int validMoods = 0;
+        int totalDoneTasks = 0;
+
+        for (var s in wStats.reversed) {
+          final m = s['mood'];
+          double score = 5.0; // default if null
+          String emoji = '😌';
+          
+          if (m != null) {
+            score = 10.0 - (m * 2.0); // 0->10, 1->8, 2->6, 3->4, 4->2
+            switch(m) {
+              case 0: emoji = '😄'; break;
+              case 1: emoji = '😊'; break;
+              case 2: emoji = '😌'; break;
+              case 3: emoji = '😔'; break;
+              case 4: emoji = '😰'; break;
+            }
+            totalMoodScore += score;
+            validMoods++;
+          }
+          
+          totalDoneTasks += (s['done'] as int? ?? 0);
+
+          _weeklyMoods.add({
+            'day': s['day'] ?? 'Day',
+            'score': score,
+            'mood': emoji,
+          });
+        }
+        
+        final avgMood = validMoods > 0 ? (totalMoodScore / validMoods).toStringAsFixed(1) : 'N/A';
+        _healthScore = validMoods > 0 ? ((totalMoodScore / validMoods) * 10).toStringAsFixed(0) : '0';
+
+        _stats[1]['value'] = '$streak days';
+        _stats[2]['value'] = '$avgMood/10';
+        _stats[0]['value'] = '$totalDoneTasks';
+        
+        _milestones[0]['done'] = totalDoneTasks > 0 || validMoods > 0;
+        _milestones[1]['done'] = streak >= 7;
+        
+        if (data['todayLog'] != null) {
+            _activityLog.add({
+                'icon': Icons.favorite_rounded,
+                'color': const Color(0xFFE91E8C),
+                'detail': 'Wellness Check Completed',
+                'date': 'Today',
+                'type': 'Log'
+            });
+        }
+      }
+    } catch(e) {
+      print('Error loading progress data: $e');
+    } finally {
+      if(mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -80,7 +148,12 @@ class _ProgressChartScreenState extends State<ProgressChartScreen>
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
+        child: _isLoading 
+          ? const Center(child: Padding(
+              padding: EdgeInsets.all(40.0),
+              child: CircularProgressIndicator(),
+            ))
+          : Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Gradient header summary
@@ -133,7 +206,7 @@ class _ProgressChartScreenState extends State<ProgressChartScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('72%', style: GoogleFonts.inter(fontSize: 52, fontWeight: FontWeight.bold, color: Colors.white, height: 1)),
+              Text('$_healthScore%', style: GoogleFonts.inter(fontSize: 52, fontWeight: FontWeight.bold, color: Colors.white, height: 1)),
               const SizedBox(width: 12),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -163,7 +236,7 @@ class _ProgressChartScreenState extends State<ProgressChartScreen>
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: 0.72,
+              value: double.tryParse(_healthScore) != null ? double.parse(_healthScore) / 100.0 : 0.0,
               backgroundColor: Colors.white24,
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
               minHeight: 8,
@@ -383,46 +456,53 @@ class _ProgressChartScreenState extends State<ProgressChartScreen>
       children: [
         Text('Recent Activity', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: _textDark)),
         const SizedBox(height: 12),
-        Column(
-          children: _activityLog.map((a) {
-            final color = a['color'] as Color;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(a['icon'] as IconData, color: color, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        _activityLog.isEmpty
+            ? Container(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Text('No activity yet.', style: GoogleFonts.inter(color: _textMid)),
+                ),
+              )
+            : Column(
+                children: _activityLog.map((a) {
+                  final color = a['color'] as Color;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
+                    ),
+                    child: Row(
                       children: [
-                        Text(a['detail'] as String, style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textDark)),
-                        const SizedBox(height: 2),
-                        Text(a['date'] as String, style: GoogleFonts.inter(fontSize: 11, color: _textMid)),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(a['icon'] as IconData, color: color, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a['detail'] as String, style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textDark)),
+                              const SizedBox(height: 2),
+                              Text(a['date'] as String, style: GoogleFonts.inter(fontSize: 11, color: _textMid)),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                          child: Text(a['type'] as String, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+                        ),
                       ],
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                    child: Text(a['type'] as String, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
-                  ),
-                ],
+                  );
+                }).toList(),
               ),
-            );
-          }).toList(),
-        ),
       ],
     );
   }

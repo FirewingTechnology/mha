@@ -19,8 +19,8 @@ class ReviewService {
         'limit': limit,
       };
       
-      if (doctorId != null) queryParams['doctor_id'] = doctorId;
-      if (counselorId != null) queryParams['counselor_id'] = counselorId;
+      if (doctorId != null) queryParams['reviewedId'] = doctorId;
+      if (counselorId != null) queryParams['reviewedId'] = counselorId;
       
       final response = await _apiService.get(
         AppConfig.getReviewsEndpoint,

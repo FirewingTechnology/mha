@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
 
 class PsychiatristRatingScreen extends StatefulWidget {
   const PsychiatristRatingScreen({super.key});
@@ -11,41 +16,55 @@ class PsychiatristRatingScreen extends StatefulWidget {
 class _PsychiatristRatingScreenState extends State<PsychiatristRatingScreen> {
   final Logger _logger = Logger();
 
-  // Mock psychiatrist data
-  final List<PsychiatristWithRating> psychiatrists = [
-    PsychiatristWithRating(
-      id: '1',
-      name: 'Dr. Sarah Johnson',
-      specialty: 'Depression & Anxiety',
-      rating: 4.8,
-      totalReviews: 245,
-      profileImage: 'assets/images/psychiatrist1.png',
-      description: 'Specializes in cognitive behavioral therapy',
-      isRated: true,
-      userRating: 5,
-      userReview: 'Excellent psychiatrist! Very compassionate and helpful.',
-    ),
-    PsychiatristWithRating(
-      id: '2',
-      name: 'Dr. Michael Chen',
-      specialty: 'PTSD & Trauma',
-      rating: 4.6,
-      totalReviews: 182,
-      profileImage: 'assets/images/psychiatrist2.png',
-      description: 'Expert in trauma-focused therapy',
-      isRated: false,
-    ),
-    PsychiatristWithRating(
-      id: '3',
-      name: 'Dr. Emily Watson',
-      specialty: 'Bipolar Disorder',
-      rating: 4.7,
-      totalReviews: 198,
-      profileImage: 'assets/images/psychiatrist3.png',
-      description: 'Specialized in mood disorder management',
-      isRated: false,
-    ),
-  ];
+  List<PsychiatristWithRating> psychiatrists = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPsychiatrists();
+  }
+
+  Future<void> _loadPsychiatrists() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final headers = {'Authorization': 'Bearer ${auth.token}'};
+      final res = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getPsychiatristsEndpoint}'), headers: headers);
+      
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        final list = data['data'] ?? [];
+        final loadedData = <PsychiatristWithRating>[];
+        for (var item in list) {
+          loadedData.add(PsychiatristWithRating(
+            id: item['_id'] ?? '',
+            name: item['name'] ?? 'Unknown',
+            specialty: item['specialization'] ?? 'Specialist',
+            rating: (item['rating'] ?? 0.0).toDouble(),
+            totalReviews: item['reviewCount'] ?? 0,
+            profileImage: item['profileImage'] ?? 'assets/images/default_avatar.png',
+            description: item['bio'] ?? 'No description available.',
+          ));
+        }
+        if (mounted) {
+          setState(() {
+            psychiatrists = loadedData;
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('Failed to load');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          psychiatrists = [];
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +83,17 @@ class _PsychiatristRatingScreenState extends State<PsychiatristRatingScreen> {
         centerTitle: false,
         iconTheme: IconThemeData(color: Colors.black87),
       ),
-      body: ListView.builder(
-        padding: EdgeInsets.all(20),
-        itemCount: psychiatrists.length,
-        itemBuilder: (context, index) {
-          return _buildPsychiatristCard(psychiatrists[index], index);
-        },
-      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : psychiatrists.isEmpty
+              ? const Center(child: Text('No psychiatrists available to rate.'))
+              : ListView.builder(
+                  padding: EdgeInsets.all(20),
+                  itemCount: psychiatrists.length,
+                  itemBuilder: (context, index) {
+                    return _buildPsychiatristCard(psychiatrists[index], index);
+                  },
+                ),
     );
   }
 
@@ -129,20 +152,21 @@ class _PsychiatristRatingScreenState extends State<PsychiatristRatingScreen> {
                               Icon(Icons.star, size: 16, color: Colors.amber),
                               SizedBox(width: 4),
                               Text(
-                                psychiatrist.rating.toStringAsFixed(1),
+                                psychiatrist.rating > 0 ? psychiatrist.rating.toStringAsFixed(1) : 'No reviews yet',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               SizedBox(width: 4),
-                              Text(
-                                '(${psychiatrist.totalReviews} reviews)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
+                              if (psychiatrist.rating > 0)
+                                Text(
+                                  '(${psychiatrist.totalReviews} reviews)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ],

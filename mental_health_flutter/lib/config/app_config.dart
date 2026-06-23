@@ -1,18 +1,14 @@
 class AppConfig {
-  // Backend API URL - Using actual backend server IP
-  // Backend is running on: http://72.62.194.27:8000/
-  // API endpoints are at: http://72.62.194.27:8000/api
-  static const String baseUrl = 'https://mental-health-backend-5mt2.onrender.com';
+  // Backend API URL
+  static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://mental-health-backend-5mt2.onrender.com');
   static const String apiUrl = '$baseUrl/api';
   static const String socketUrl = baseUrl;
   
   // ZegoCloud Configuration (from web app)
   static const int zegoAppId = 425094433;
-  static const String zegoAppToken = '04AAAAAGi26UgADIUlgY6Ag9SCGFSZcQCvBLp5YgrM8eViaPjjuQhzyEmFsI/FGlw3mIkerphUBUYZ7bEKrS+q2g2eMwk+NgifwEVdW0tQCeThS/6bJ5HxWjFn7xHIzitcClP12arfdXFZ4FJdhh0JPwPhuMi2mrynrJ8jddnKkqImvwKc/TNIbSWAsGeaBIka2/UsSlqbWSsALAbWfqffz9WVxPlFFBF/HjlLw/8vzeZaXpqR3rxjR4Vt6JSCXNx8D9EZk7GuswE=';
-  static const String zegoServerSecret = '408de42146f3efbc35ac1615a04eed07';
   
   // Google OAuth Configuration
-  static const String googleOAuthId = '882883097683-ohbds3no8ln9qtqvn2j003l9p14q4698.apps.googleusercontent.com';
+  static const String googleOAuthId = String.fromEnvironment('GOOGLE_OAUTH_ID', defaultValue: '');
   
   // API Endpoints
   static const String loginEndpoint = '/login';
@@ -25,8 +21,8 @@ class AppConfig {
   static const String updateUserEndpoint = '/user/update';
   
   // Psychiatrist Endpoints (renamed from Doctor endpoints)
-  static const String getPsychiatristsEndpoint = '/psychiatrists';
-  static const String getPsychiatristByIdEndpoint = '/psychiatrists';
+  static const String getPsychiatristsEndpoint = '/doctors';
+  static const String getPsychiatristByIdEndpoint = '/doctors';
   static const String updatePsychiatristEndpoint = '/psychiatrists/update';
   
   // Legacy: For backward compatibility with existing backend
@@ -76,8 +72,12 @@ class AppConfig {
   static const String createPrescriptionEndpoint = '/prescriptions/create';
   
   // Review Endpoints
-  static const String getReviewsEndpoint = '/reviews';
-  static const String createReviewEndpoint = '/reviews/create';
+  static const String getReviewsEndpoint = '/reviews/list';
+  static const String createReviewEndpoint = '/reviews';
+  
+  // Wellness Endpoints
+  static const String logWellnessEndpoint = '/wellness/log';
+  static const String getWellnessSummaryEndpoint = '/wellness/summary';
   
   // Department Endpoints
   static const String getDepartmentsEndpoint = '/departments';

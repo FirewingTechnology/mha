@@ -9,30 +9,19 @@ class MedicalRecordsScreen extends StatefulWidget {
   State<MedicalRecordsScreen> createState() => _MedicalRecordsScreenState();
 }
 
-class _MedicalRecordsScreenState extends State<MedicalRecordsScreen>
-    with SingleTickerProviderStateMixin {
+class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   final PrescriptionService _prescriptionService = PrescriptionService();
 
-  late TabController _tabController;
-  List<Prescription> prescriptions = [];
-  List<MedicalRecord> labReports = [];
-  List<MedicalRecord> assessments = [];
-  List<MedicalRecord> documents = [];
+
 
   bool isLoading = true;
   String? errorMessage;
+  List<Prescription> prescriptions = [];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
     _loadMedicalRecords();
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadMedicalRecords() async {
@@ -41,71 +30,9 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen>
 
       final rx = await _prescriptionService.getPrescriptions();
 
-      // TODO: Load lab reports, assessments, and documents from respective services
+      // We currently only support Prescriptions
       setState(() {
         prescriptions = rx;
-        labReports = [
-          MedicalRecord(
-            id: '1',
-            patientId: '',
-            title: 'Blood Report',
-            type: 'lab',
-            date: DateTime.now().subtract(const Duration(days: 10)),
-            fileUrl: '',
-            doctor: 'Dr. Smith',
-          ),
-          MedicalRecord(
-            id: '2',
-            patientId: '',
-            title: 'Wellness Check',
-            type: 'lab',
-            date: DateTime.now().subtract(const Duration(days: 30)),
-            fileUrl: '',
-            doctor: 'Dr. Johnson',
-          ),
-        ];
-        assessments = [
-          MedicalRecord(
-            id: '3',
-            patientId: '',
-            title: 'PHQ-9 Assessment',
-            type: 'assessment',
-            date: DateTime.now().subtract(const Duration(days: 5)),
-            fileUrl: '',
-            doctor: 'Mental Health System',
-            details: 'Score: 15 (Mild depression)',
-          ),
-          MedicalRecord(
-            id: '4',
-            patientId: '',
-            title: 'GAD-7 Assessment',
-            type: 'assessment',
-            date: DateTime.now().subtract(const Duration(days: 20)),
-            fileUrl: '',
-            doctor: 'Mental Health System',
-            details: 'Score: 8 (Mild anxiety)',
-          ),
-        ];
-        documents = [
-          MedicalRecord(
-            id: '5',
-            patientId: '',
-            title: 'Medication Guide',
-            type: 'document',
-            date: DateTime.now().subtract(const Duration(days: 45)),
-            fileUrl: '',
-            doctor: 'Dr. Williams',
-          ),
-          MedicalRecord(
-            id: '6',
-            patientId: '',
-            title: 'Treatment Plan',
-            type: 'document',
-            date: DateTime.now().subtract(const Duration(days: 60)),
-            fileUrl: '',
-            doctor: 'Dr. Kapoor',
-          ),
-        ];
         isLoading = false;
       });
     } catch (e) {
@@ -191,54 +118,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen>
         ),
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.black87),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.blue,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: Colors.blue,
-          tabs: const [
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.medication_rounded, size: 18),
-                  SizedBox(width: 4),
-                  Text('Prescriptions'),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.bloodtype, size: 18),
-                  SizedBox(width: 4),
-                  Text('Lab Reports'),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.assessment, size: 18),
-                  SizedBox(width: 4),
-                  Text('Assessments'),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.description, size: 18),
-                  SizedBox(width: 4),
-                  Text('Documents'),
-                ],
-              ),
-            ),
-          ],
-        ),
+        // Removed unused tabs
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -266,66 +146,17 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen>
                     ],
                   ),
                 )
-              : TabBarView(
-                  controller: _tabController,
-                  children: [
-                    // Prescriptions Tab
-                    prescriptions.isEmpty
-                        ? _buildEmptyState(
-                            icon: Icons.medication_rounded,
-                            title: 'No Prescriptions',
-                            message:
-                                'You don\'t have any prescriptions yet',
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: prescriptions.length,
-                            itemBuilder: (_, i) =>
-                                _buildPrescriptionCard(prescriptions[i]),
-                          ),
-                    // Lab Reports Tab
-                    labReports.isEmpty
-                        ? _buildEmptyState(
-                            icon: Icons.bloodtype,
-                            title: 'No Lab Reports',
-                            message:
-                                'You don\'t have any lab reports yet',
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: labReports.length,
-                            itemBuilder: (_, i) =>
-                                _buildRecordCard(labReports[i]),
-                          ),
-                    // Assessments Tab
-                    assessments.isEmpty
-                        ? _buildEmptyState(
-                            icon: Icons.assessment,
-                            title: 'No Assessments',
-                            message:
-                                'You haven\'t completed any assessments yet',
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: assessments.length,
-                            itemBuilder: (_, i) =>
-                                _buildRecordCard(assessments[i]),
-                          ),
-                    // Documents Tab
-                    documents.isEmpty
-                        ? _buildEmptyState(
-                            icon: Icons.description,
-                            title: 'No Documents',
-                            message: 'You don\'t have any documents yet',
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: documents.length,
-                            itemBuilder: (_, i) =>
-                                _buildRecordCard(documents[i]),
-                          ),
-                  ],
-                ),
+              : prescriptions.isEmpty
+                  ? _buildEmptyState(
+                      icon: Icons.medication_rounded,
+                      title: 'No Prescriptions',
+                      message: 'You don\'t have any prescriptions yet',
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: prescriptions.length,
+                      itemBuilder: (_, i) => _buildPrescriptionCard(prescriptions[i]),
+                    ),
     );
   }
 
@@ -441,109 +272,6 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen>
     );
   }
 
-  Widget _buildRecordCard(MedicalRecord record) {
-    final dateFormat = DateFormat('MMM d, yyyy');
-    final recordDate = dateFormat.format(record.date);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: _getRecordColor(record.type).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            _getRecordIcon(record.type),
-            color: _getRecordColor(record.type),
-          ),
-        ),
-        title: Text(
-          record.title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              record.doctor,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            Text(
-              recordDate,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            if (record.details != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  record.details!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.blue,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        trailing: PopupMenuButton(
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              child: const Row(
-                children: [
-                  Icon(Icons.download, size: 18),
-                  SizedBox(width: 8),
-                  Text('Download'),
-                ],
-              ),
-              onTap: () => _downloadRecord(record),
-            ),
-            PopupMenuItem(
-              child: const Row(
-                children: [
-                  Icon(Icons.share, size: 18),
-                  SizedBox(width: 8),
-                  Text('Share'),
-                ],
-              ),
-              onTap: () => _shareRecord(record),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  IconData _getRecordIcon(String type) {
-    switch (type) {
-      case 'lab':
-        return Icons.bloodtype;
-      case 'assessment':
-        return Icons.assessment;
-      case 'document':
-        return Icons.description;
-      default:
-        return Icons.file_copy;
-    }
-  }
-
-  Color _getRecordColor(String type) {
-    switch (type) {
-      case 'lab':
-        return Colors.red;
-      case 'assessment':
-        return Colors.orange;
-      case 'document':
-        return Colors.green;
-      default:
-        return Colors.grey;
-    }
-  }
 }
 
 class MedicalRecord {

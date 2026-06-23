@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../services/api_service.dart';
 
 class WellnessTrackingScreen extends StatefulWidget {
   const WellnessTrackingScreen({super.key});
@@ -17,10 +18,14 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
   static const _textDark = Color(0xFF1A2340);
   static const _textMid = Color(0xFF5A6B7A);
 
+  bool _isLoading = true;
+  bool _isSaving = false;
+
   int _selectedMood = 2; // default: Calm
-  final Set<String> _selectedSymptoms = {'Stress', 'Anxiety'};
+  Set<String> _selectedSymptoms = {};
   double _sleepHours = 6.5;
   double _energyLevel = 6.0;
+  int _streak = 0;
 
   final List<Map<String, dynamic>> _moods = [
     {'emoji': '😄', 'label': 'Great', 'color': Color(0xFF27AE60)},
@@ -35,23 +40,129 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
     'Sleep Issues', 'Low Energy', 'Racing Thoughts', 'Loneliness',
   ];
 
-  final List<Map<String, dynamic>> _dailyTasks = [
-    {'task': '10-min Mindfulness Meditation', 'done': true, 'icon': Icons.self_improvement, 'color': Color(0xFF9B59B6)},
-    {'task': 'Breathing Exercises (5 min)', 'done': true, 'icon': Icons.air, 'color': Color(0xFF2980B9)},
-    {'task': 'Evening Walk (30 min)', 'done': false, 'icon': Icons.directions_walk_rounded, 'color': Color(0xFF27AE60)},
-    {'task': 'Journal Writing', 'done': false, 'icon': Icons.edit_note_rounded, 'color': Color(0xFFFF6B35)},
-    {'task': 'Drink 8 Glasses of Water', 'done': true, 'icon': Icons.water_drop_rounded, 'color': Color(0xFF2980B9)},
+  List<Map<String, dynamic>> _dailyTasks = [
+    {'task': 'Drink 8 glasses of water', 'done': false, 'icon': Icons.local_drink, 'color': Color(0xFF2980B9)},
+    {'task': '15 mins mindfulness', 'done': false, 'icon': Icons.self_improvement, 'color': Color(0xFF9B59B6)},
+    {'task': 'Go for a walk', 'done': false, 'icon': Icons.directions_walk, 'color': Color(0xFF27AE60)},
   ];
 
-  final List<Map<String, dynamic>> _weeklyStats = [
-    {'day': 'M', 'done': 4, 'total': 5},
-    {'day': 'T', 'done': 3, 'total': 5},
-    {'day': 'W', 'done': 5, 'total': 5},
-    {'day': 'T', 'done': 2, 'total': 5},
-    {'day': 'F', 'done': 4, 'total': 5},
-    {'day': 'S', 'done': 5, 'total': 5},
-    {'day': 'S', 'done': 3, 'total': 5},
-  ];
+  List<Map<String, dynamic>> _weeklyStats = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchWellnessData();
+  }
+
+  Future<void> _fetchWellnessData() async {
+    try {
+      final response = await ApiService().get('/wellness/summary');
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data['data'] ?? response.data;
+        
+        setState(() {
+          _streak = data['streak'] ?? 0;
+          
+          if (data['todayLog'] != null) {
+            final log = data['todayLog'];
+            _selectedMood = log['mood'] ?? 2;
+            _sleepHours = (log['sleepHours'] ?? 6.5).toDouble();
+            _energyLevel = (log['energyLevel'] ?? 6.0).toDouble();
+            
+            if (log['symptoms'] != null) {
+              _selectedSymptoms = Set<String>.from(log['symptoms']);
+            }
+            
+            if (log['dailyTasks'] != null && (log['dailyTasks'] as List).isNotEmpty) {
+              // Extract colors and icons correctly, parsing strings if necessary
+              _dailyTasks = (log['dailyTasks'] as List).map((t) {
+                // Determine icon
+                IconData ic = Icons.check_circle_outline;
+                if (t['icon'] == 'Icons.local_drink' || t['task'].contains('water')) ic = Icons.local_drink;
+                if (t['icon'] == 'Icons.self_improvement' || t['task'].contains('mindfulness')) ic = Icons.self_improvement;
+                if (t['icon'] == 'Icons.directions_walk' || t['task'].contains('walk')) ic = Icons.directions_walk;
+
+                // Determine color
+                Color c = _green;
+                if (t['color'] != null && t['color'].toString().contains('2980B9')) c = Color(0xFF2980B9);
+                if (t['color'] != null && t['color'].toString().contains('9B59B6')) c = Color(0xFF9B59B6);
+
+                return {
+                  'task': t['task'],
+                  'done': t['done'],
+                  'icon': ic,
+                  'color': c,
+                };
+              }).toList();
+            }
+          }
+          
+          if (data['weeklyStats'] != null) {
+            _weeklyStats = List<Map<String, dynamic>>.from(data['weeklyStats']);
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("Error fetching wellness data: $e");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _saveWellnessLog() async {
+    setState(() => _isSaving = true);
+    try {
+      // Serialize colors and icons
+      final serializedTasks = _dailyTasks.map((t) {
+        return {
+          'task': t['task'],
+          'done': t['done'],
+          'icon': t['icon'].toString(),
+          'color': t['color'].value.toRadixString(16).padLeft(8, '0'),
+        };
+      }).toList();
+
+      final payload = {
+        'mood': _selectedMood,
+        'sleepHours': _sleepHours,
+        'energyLevel': _energyLevel,
+        'symptoms': _selectedSymptoms.toList(),
+        'dailyTasks': serializedTasks,
+      };
+
+      final response = await ApiService().post('/wellness/log', data: payload);
+      
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        setState(() {
+          _streak = response.data['data'] != null ? response.data['data']['streak'] ?? _streak : _streak;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Wellness data saved successfully!', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+              backgroundColor: _green,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+        }
+      } else {
+        throw Exception("Failed to save");
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save wellness data. Please try again.', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,45 +180,47 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
           IconButton(icon: const Icon(Icons.calendar_today_outlined, color: Colors.white), onPressed: () {}),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildWellnessSummaryHeader(),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildMoodLogger(),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildSleepEnergy(),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildSymptomsTracker(),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildDailyTasks(),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildWeeklyActivity(),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildSaveButton(),
-            ),
-          ],
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator(color: _primary))
+        : SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildWellnessSummaryHeader(),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildMoodLogger(),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildSleepEnergy(),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildSymptomsTracker(),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildDailyTasks(),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildWeeklyActivity(),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildSaveButton(),
+              ),
+            ],
+          ),
         ),
-      ),
     );
   }
 
@@ -127,21 +240,21 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Today's Wellness", style: GoogleFonts.inter(fontSize: 13, color: Colors.white70)),
+                Text('Wellness Tracking', style: GoogleFonts.inter(fontSize: 13, color: Colors.white70)),
                 const SizedBox(height: 4),
-                Text('3 of 5 tasks done', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Log your daily wellness', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
-                    value: 0.6,
+                    value: _streak > 0 ? 0.5 : 0.0, // Just a visual indicator
                     backgroundColor: Colors.white24,
                     valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                     minHeight: 8,
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text('60% complete — keep going!', style: GoogleFonts.inter(fontSize: 11, color: Colors.white70)),
+                Text('Track to build a streak!', style: GoogleFonts.inter(fontSize: 11, color: Colors.white70)),
               ],
             ),
           ),
@@ -153,7 +266,7 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('7', style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white, height: 1)),
+                Text('$_streak', style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white, height: 1)),
                 Text('streak', style: GoogleFonts.inter(fontSize: 10, color: Colors.white70)),
                 const Icon(Icons.local_fire_department, color: Colors.white, size: 16),
               ],
@@ -210,7 +323,6 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
         children: [
           _sectionTitle(Icons.bedtime_rounded, 'Sleep & Energy', _blue),
           const SizedBox(height: 20),
-          // Sleep slider
           Row(
             children: [
               Container(
@@ -263,7 +375,6 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
           const SizedBox(height: 20),
           const Divider(height: 1),
           const SizedBox(height: 20),
-          // Energy slider
           Row(
             children: [
               Container(
@@ -353,7 +464,7 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
   }
 
   Widget _buildDailyTasks() {
-    final done = _dailyTasks.where((t) => t['done'] as bool).length;
+    final doneCount = _dailyTasks.where((t) => t['done'] as bool).length;
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,54 +473,62 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _sectionTitle(Icons.check_circle_outline_rounded, 'Daily Tasks', _green),
-              Text('$done/${_dailyTasks.length}', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: _green)),
+              Text('$doneCount/${_dailyTasks.length}', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: _green)),
             ],
           ),
           const SizedBox(height: 12),
-          ..._dailyTasks.asMap().entries.map((entry) {
-            final i = entry.key;
-            final t = entry.value;
-            final done = t['done'] as bool;
-            final color = t['color'] as Color;
-            return Column(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _dailyTasks[i]['done'] = !done),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: done ? color.withValues(alpha: 0.12) : const Color(0xFFF5F6FA),
-                          borderRadius: BorderRadius.circular(10),
+          if (_dailyTasks.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text('No daily tasks set.', style: GoogleFonts.inter(color: _textMid)),
+              ),
+            )
+          else
+            ..._dailyTasks.asMap().entries.map((entry) {
+              final i = entry.key;
+              final t = entry.value;
+              final isDone = t['done'] as bool;
+              final color = t['color'] as Color;
+              return Column(
+                children: [
+                  GestureDetector(
+                    onTap: () => setState(() => _dailyTasks[i]['done'] = !isDone),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: isDone ? color.withValues(alpha: 0.12) : const Color(0xFFF5F6FA),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(t['icon'] as IconData, color: isDone ? color : const Color(0xFFCCCCCC), size: 18),
                         ),
-                        child: Icon(t['icon'] as IconData, color: done ? color : const Color(0xFFCCCCCC), size: 18),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          t['task'] as String,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: done ? _textDark : _textMid,
-                            decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            t['task'] as String,
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: isDone ? _textDark : _textMid,
+                              decoration: isDone ? TextDecoration.lineThrough : TextDecoration.none,
+                            ),
                           ),
                         ),
-                      ),
-                      Icon(
-                        done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                        color: done ? _green : const Color(0xFFCCCCCC),
-                        size: 22,
-                      ),
-                    ],
+                        Icon(
+                          isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                          color: isDone ? _green : const Color(0xFFCCCCCC),
+                          size: 22,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (i < _dailyTasks.length - 1) const Divider(height: 20),
-              ],
-            );
-          }),
+                  if (i < _dailyTasks.length - 1) const Divider(height: 20),
+                ],
+              );
+            }),
         ],
       ),
     );
@@ -422,28 +541,37 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
         children: [
           _sectionTitle(Icons.bar_chart_rounded, 'This Week\'s Activity', _primary),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: _weeklyStats.map((d) {
-              final fraction = (d['done'] as int) / (d['total'] as int);
-              final isToday = d == _weeklyStats[4]; // Friday = today dummy
-              return Column(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 80 * fraction,
-                    decoration: BoxDecoration(
-                      color: isToday ? _primary : _primary.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(8),
+          if (_weeklyStats.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text('No weekly data available.', style: GoogleFonts.inter(color: _textMid)),
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: _weeklyStats.map((d) {
+                final total = d['total'] as int;
+                final fraction = total > 0 ? (d['done'] as int) / total : 0.0;
+                final isToday = d['isToday'] == true;
+                return Column(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 80 * fraction,
+                      decoration: BoxDecoration(
+                        color: isToday ? _primary : _primary.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(d['day'] as String, style: GoogleFonts.inter(fontSize: 11, color: isToday ? _primary : _textMid, fontWeight: isToday ? FontWeight.bold : FontWeight.normal)),
-                ],
-              );
-            }).toList(),
-          ),
+                    const SizedBox(height: 6),
+                    Text(d['day'] as String, style: GoogleFonts.inter(fontSize: 11, color: isToday ? _primary : _textMid, fontWeight: isToday ? FontWeight.bold : FontWeight.normal)),
+                  ],
+                );
+              }).toList(),
+            ),
         ],
       ),
     );
@@ -453,23 +581,16 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Wellness data saved!', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-              backgroundColor: _green,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
-        },
+        onPressed: _isSaving ? null : _saveWellnessLog,
         style: ElevatedButton.styleFrom(
           backgroundColor: _primary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: 0,
         ),
-        child: Text('Save Today\'s Log', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
+        child: _isSaving 
+          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+          : Text('Save Today\'s Log', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
       ),
     );
   }

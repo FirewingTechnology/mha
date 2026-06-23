@@ -9,40 +9,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  final List<HistoryItem> history = [
-    HistoryItem(
-      type: 'appointment',
-      title: 'Consultation with Dr. Smith',
-      date: DateTime.now().subtract(const Duration(days: 5)),
-      description: 'Mental wellness check-up',
-      status: 'Completed',
-      details: 'Discussed anxiety management strategies',
-    ),
-    HistoryItem(
-      type: 'prescription',
-      title: 'Prescription issued',
-      date: DateTime.now().subtract(const Duration(days: 10)),
-      description: 'Sertraline 50mg prescribed',
-      status: 'Active',
-      details: 'For anxiety treatment',
-    ),
-    HistoryItem(
-      type: 'medication',
-      title: 'Medication refill',
-      date: DateTime.now().subtract(const Duration(days: 15)),
-      description: 'Melatonin refilled',
-      status: 'Completed',
-      details: '30-day supply',
-    ),
-    HistoryItem(
-      type: 'chat',
-      title: 'Message from Dr. Johnson',
-      date: DateTime.now().subtract(const Duration(days: 3)),
-      description: 'Follow-up consultation scheduled',
-      status: 'Read',
-      details: 'Check-up appointment on 15th Jan',
-    ),
-  ];
+  final List<HistoryItem> history = [];
 
   @override
   Widget build(BuildContext context) {
@@ -64,15 +31,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: history.length,
-              itemBuilder: (context, index) {
-                final item = history[index];
-                return _buildHistoryItem(item);
-              },
-            ),
+            if (history.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: Text('No activity history found.'),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: history.length,
+                itemBuilder: (context, index) {
+                  final item = history[index];
+                  return _buildHistoryItem(item);
+                },
+              ),
           ],
         ),
       ),

@@ -18,25 +18,7 @@ class ChatDetailScreen extends StatefulWidget {
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
-  final List<ChatMessage> _messages = [
-    ChatMessage(
-      message: 'Hello! How are you feeling today?',
-      isCurrentUser: false,
-      timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
-      senderName: 'Dr. Smith',
-    ),
-    ChatMessage(
-      message: 'I am doing better, thank you for asking.',
-      isCurrentUser: true,
-      timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-    ),
-    ChatMessage(
-      message: 'That\'s great! Please remember to take your medications on time.',
-      isCurrentUser: false,
-      timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
-      senderName: 'Dr. Smith',
-    ),
-  ];
+  final List<ChatMessage> _messages = [];
 
   @override
   void dispose() {
@@ -56,19 +38,23 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         children: [
           // Messages List
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final message = _messages[index];
-                return ChatBubble(
-                  message: message.message,
-                  isCurrentUser: message.isCurrentUser,
-                  timestamp: message.timestamp,
-                  senderName: message.senderName,
-                );
-              },
-            ),
+            child: _messages.isEmpty
+                ? const Center(
+                    child: Text('No messages yet.'),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      return ChatBubble(
+                        message: message.message,
+                        isCurrentUser: message.isCurrentUser,
+                        timestamp: message.timestamp,
+                        senderName: message.senderName,
+                      );
+                    },
+                  ),
           ),
           // Message Input
           Container(

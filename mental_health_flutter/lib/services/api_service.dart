@@ -233,6 +233,34 @@ class ApiService {
     }
   }
   
+  String _cleanErrorMessage(dynamic messageObj) {
+    if (messageObj == null) return 'An error occurred';
+    String msg = messageObj.toString();
+    
+    // Check if the message is a stringified Python dict or JSON from the backend
+    if (msg.startsWith('{')) {
+      // Try single quotes (Python dict string representation)
+      final matchSingle = RegExp(r"'message':\s*'([^']+)'").firstMatch(msg);
+      if (matchSingle != null && matchSingle.groupCount >= 1) {
+        return matchSingle.group(1)!;
+      }
+      
+      // Try double quotes (JSON representation)
+      final matchDouble = RegExp(r'"message":\s*"([^"]+)"').firstMatch(msg);
+      if (matchDouble != null && matchDouble.groupCount >= 1) {
+        return matchDouble.group(1)!;
+      }
+      
+      // Try unquoted keys (Dart Map toString representation)
+      final matchUnquoted = RegExp(r"message:\s*([^,}]+)").firstMatch(msg);
+      if (matchUnquoted != null && matchUnquoted.groupCount >= 1) {
+        return matchUnquoted.group(1)!.trim();
+      }
+    }
+    
+    return msg;
+  }
+
   String _handleError(DioException error) {
     String errorMessage = 'An error occurred';
     
@@ -244,9 +272,9 @@ class ApiService {
       final data = error.response?.data;
       
       if (data is Map && data.containsKey('message')) {
-        errorMessage = data['message'];
+        errorMessage = _cleanErrorMessage(data['message']);
       } else if (data is Map && data.containsKey('detail')) {
-        errorMessage = data['detail'];
+        errorMessage = _cleanErrorMessage(data['detail']);
       } else {
         switch (statusCode) {
           case 400:

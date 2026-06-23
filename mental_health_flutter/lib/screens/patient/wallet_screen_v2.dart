@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/empty_state.dart';
 
 class WalletScreenV2 extends StatefulWidget {
   const WalletScreenV2({super.key});
@@ -15,17 +21,47 @@ class _WalletScreenV2State extends State<WalletScreenV2> {
   static const _textDark = Color(0xFF1A2340);
   static const _textMid = Color(0xFF5A6B7A);
 
-  final double _balance = 1250.0;
+  double _balance = 0.0;
+  List<Map<String, dynamic>> _transactions = [];
+  bool _isLoading = true;
 
-  final List<Map<String, dynamic>> _transactions = [
-    {'title': 'Session with Dr. Aryan Sharma', 'type': 'debit', 'amount': -500.0, 'date': 'Today, 3:00 PM', 'icon': Icons.videocam_rounded, 'color': Color(0xFF2980B9)},
-    {'title': 'Wallet Top-up', 'type': 'credit', 'amount': 1000.0, 'date': 'Feb 26', 'icon': Icons.account_balance_wallet_rounded, 'color': Color(0xFF27AE60)},
-    {'title': 'Session with Ms. Ananya Singh', 'type': 'debit', 'amount': -350.0, 'date': 'Feb 25', 'icon': Icons.call_rounded, 'color': Color(0xFF27AE60)},
-    {'title': 'Session with Aisha (Buddy)', 'type': 'debit', 'amount': -150.0, 'date': 'Feb 23', 'icon': Icons.chat_bubble_rounded, 'color': Color(0xFF9B59B6)},
-    {'title': 'Wallet Top-up', 'type': 'credit', 'amount': 500.0, 'date': 'Feb 20', 'icon': Icons.account_balance_wallet_rounded, 'color': Color(0xFF27AE60)},
-    {'title': 'Session with Dr. Priya Kapoor', 'type': 'debit', 'amount': -500.0, 'date': 'Feb 18', 'icon': Icons.videocam_rounded, 'color': Color(0xFF2980B9)},
-    {'title': 'Referral Bonus', 'type': 'credit', 'amount': 250.0, 'date': 'Feb 15', 'icon': Icons.card_giftcard_rounded, 'color': Color(0xFFFF6B35)},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadWalletData();
+  }
+
+  Future<void> _loadWalletData() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final headers = {'Authorization': 'Bearer ${auth.token}'};
+
+      // In the real app, we would also fetch /api/wallet/transactions here
+      // but for now we fetch balance and leave transactions empty.
+      final res = await http.get(Uri.parse('${AppConfig.apiUrl}/wallet/balance'), headers: headers);
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        if (mounted) {
+          setState(() {
+            _balance = (data['balance'] ?? 0.0).toDouble();
+            _transactions = []; // Empty state for transactions to prevent fake data
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('Failed to load wallet');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _balance = 0.0;
+          _transactions = [];
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   final List<Map<String, dynamic>> _packages = [
     {'sessions': 1, 'price': 500, 'label': 'Starter', 'color': Color(0xFF2980B9), 'popular': false},
@@ -43,30 +79,32 @@ class _WalletScreenV2State extends State<WalletScreenV2> {
         automaticallyImplyLeading: false,
         title: Text('My Wallet', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildBalanceCard(),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildQuickActions(),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBalanceCard(),
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildQuickActions(),
+                  ),
+                  const SizedBox(height: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildPackages(),
+                  ),
+                  const SizedBox(height: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildTransactions(),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildPackages(),
-            ),
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildTransactions(),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -103,11 +141,11 @@ class _WalletScreenV2State extends State<WalletScreenV2> {
           const SizedBox(height: 20),
           Row(
             children: [
-              _buildCardStat('12', 'Sessions Used'),
+              _buildCardStat('0', 'Sessions Used'),
               const SizedBox(width: 24),
-              _buildCardStat('₹4,750', 'Total Spent'),
+              _buildCardStat('₹0', 'Total Spent'),
               const SizedBox(width: 24),
-              _buildCardStat('₹250', 'Rewards'),
+              _buildCardStat('₹0', 'Rewards'),
             ],
           ),
         ],
@@ -299,7 +337,14 @@ class _WalletScreenV2State extends State<WalletScreenV2> {
           ],
         ),
         const SizedBox(height: 12),
-        Container(
+        if (_transactions.isEmpty)
+          const EmptyStateWidget(
+            icon: Icons.receipt_long_outlined,
+            title: 'No transactions yet',
+            subtitle: 'Your wallet transactions will appear here.',
+          )
+        else
+          Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),

@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../patient/find_professional_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/empty_state.dart';
 
 class _DSession {
   final String id, helperName, role, date, time, type, status;
@@ -31,24 +37,68 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
   static const _textDark = Color(0xFF1A2340);
   static const _textMid = Color(0xFF5A6B7A);
 
-  final List<_DSession> _upcoming = const [
-    _DSession(id: 'S1', helperName: 'Dr. Aryan Sharma',  role: 'Psychiatrist', date: 'Today, Feb 27',   time: '3:00 PM',  type: 'video', status: 'confirmed'),
-    _DSession(id: 'S2', helperName: 'Ms. Ananya Singh',  role: 'Counsellor',   date: 'Feb 28',          time: '11:30 AM', type: 'audio', status: 'confirmed'),
-    _DSession(id: 'S3', helperName: 'Aisha (Peer Buddy)', role: 'Buddy',       date: 'Mar 1',           time: '5:00 PM',  type: 'chat',  status: 'pending'),
-    _DSession(id: 'S4', helperName: 'Dr. Priya Kapoor',  role: 'Psychiatrist', date: 'Mar 3',           time: '10:00 AM', type: 'video', status: 'confirmed'),
-  ];
-
-  final List<_DSession> _past = const [
-    _DSession(id: 'P1', helperName: 'Dr. Rahul Mehta',   role: 'Psychiatrist', date: 'Feb 20', time: '2:00 PM',  type: 'video', status: 'completed'),
-    _DSession(id: 'P2', helperName: 'Mr. Karan Gupta',   role: 'Counsellor',   date: 'Feb 15', time: '4:00 PM',  type: 'audio', status: 'completed'),
-    _DSession(id: 'P3', helperName: 'Rohan (Peer Buddy)', role: 'Buddy',       date: 'Feb 10', time: '6:00 PM',  type: 'chat',  status: 'completed'),
-    _DSession(id: 'P4', helperName: 'Dr. Sneha Roy',     role: 'Psychiatrist', date: 'Jan 28', time: '11:00 AM', type: 'video', status: 'cancelled'),
-  ];
+  List<_DSession> _upcoming = [];
+  List<_DSession> _past = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
+    _loadAppointments();
+  }
+
+  Future<void> _loadAppointments() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final headers = {'Authorization': 'Bearer ${auth.token}'};
+
+      final res = await http.get(Uri.parse('${AppConfig.apiUrl}/api/listappointments'), headers: headers);
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        final appointments = data['data'] ?? [];
+        
+        final upcomingList = <_DSession>[];
+        final pastList = <_DSession>[];
+
+        for (var a in appointments) {
+          final session = _DSession(
+            id: a['_id'] ?? '',
+            helperName: a['professionalName'] ?? 'Unknown',
+            role: a['role'] ?? 'Professional',
+            date: a['date'] ?? '',
+            time: a['time'] ?? '',
+            type: a['type'] ?? 'video',
+            status: a['status'] ?? 'pending',
+          );
+          
+          if (session.status == 'completed' || session.status == 'cancelled') {
+            pastList.add(session);
+          } else {
+            upcomingList.add(session);
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _upcoming = upcomingList;
+            _past = pastList;
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('Failed to load appointments');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _upcoming = [];
+          _past = [];
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -84,20 +134,26 @@ class _AppointmentsScreenState extends State<AppointmentsScreen>
           ],
         ),
       ),
-      body: AnimatedBuilder(
-        animation: _tabCtrl,
-        builder: (_, __) {
-          final list = _tabCtrl.index == 0 ? _upcoming : _past;
-          return list.isEmpty
-              ? Center(child: Text('No sessions', style: GoogleFonts.inter(color: _textMid)))
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _sessionCard(list[i]),
-                );
-        },
-      ),
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator())
+        : AnimatedBuilder(
+            animation: _tabCtrl,
+            builder: (_, __) {
+              final list = _tabCtrl.index == 0 ? _upcoming : _past;
+              return list.isEmpty
+                  ? const EmptyStateWidget(
+                      icon: Icons.calendar_today_outlined,
+                      title: 'No sessions found',
+                      subtitle: 'Your upcoming or past sessions will appear here.',
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                      itemCount: list.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (_, i) => _sessionCard(list[i]),
+                    );
+            },
+          ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: _primary,
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FindProfessionalScreen())),

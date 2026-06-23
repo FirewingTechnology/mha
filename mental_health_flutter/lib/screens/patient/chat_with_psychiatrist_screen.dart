@@ -39,15 +39,7 @@ class _ChatWithPsychiatristScreenState
   static const _textDark = Color(0xFF1A2340);
   static const _textMid = Color(0xFF5A6B7A);
 
-  final List<_Msg> _messages = [
-    const _Msg(text: 'Hello! I\'m Dr. Aryan Sharma. How are you feeling today?', isMe: false, time: '10:00 AM'),
-    const _Msg(text: 'Hi Doctor, I\'ve been feeling quite anxious lately and having trouble sleeping.', isMe: true, time: '10:02 AM'),
-    const _Msg(text: 'I\'m sorry to hear that. How long have you been experiencing this? Any specific triggers?', isMe: false, time: '10:03 AM'),
-    const _Msg(text: 'It started about 3 weeks ago after a stressful situation at work. I keep overthinking at night.', isMe: true, time: '10:05 AM'),
-    const _Msg(text: 'That\'s quite common. Overthinking and sleep issues often go hand in hand with anxiety. Let me suggest a few breathing exercises that can help.', isMe: false, time: '10:06 AM'),
-    const _Msg(text: 'Yes please, that would be really helpful!', isMe: true, time: '10:07 AM'),
-    const _Msg(text: 'Great! Try the 4-7-8 breathing: Inhale for 4 seconds, hold for 7, exhale for 8. Do this 3 times before bed. Also, let\'s schedule a proper session this week to discuss further.', isMe: false, time: '10:08 AM'),
-  ];
+  final List<_Msg> _messages = [];
 
   @override
   void dispose() {
@@ -124,12 +116,17 @@ class _ChatWithPsychiatristScreenState
           ),
           // Messages
           Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _messages.length,
-              itemBuilder: (_, i) => _bubble(_messages[i]),
-            ),
+            child: _messages.isEmpty
+                ? Center(
+                    child: Text('No messages yet. Start the conversation!',
+                        style: GoogleFonts.inter(color: _textMid)),
+                  )
+                : ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _messages.length,
+                    itemBuilder: (_, i) => _bubble(_messages[i]),
+                  ),
           ),
           // Input bar
           _inputBar(),

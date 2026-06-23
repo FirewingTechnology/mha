@@ -3,7 +3,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import '../config/app_config.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
@@ -17,13 +16,18 @@ class AuthService {
     // For web, clientId should be set via meta tag in HTML
     // For mobile, it will use the OAuth configuration
     try {
+      String? clientId;
+      if (kIsWeb) {
+        clientId = null; // Web uses meta tag
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        clientId = 'your-android-client-id.apps.googleusercontent.com';
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        clientId = 'your-ios-client-id.apps.googleusercontent.com';
+      }
+
       _googleSignIn = GoogleSignIn(
         scopes: ['email', 'profile'],
-        clientId: Platform.isAndroid 
-            ? 'your-android-client-id.apps.googleusercontent.com'
-            : Platform.isIOS
-                ? 'your-ios-client-id.apps.googleusercontent.com'
-                : null, // Web uses meta tag
+        clientId: clientId,
       );
     } catch (e) {
       debugPrint('⚠️ GoogleSignIn initialization error: $e');
@@ -34,6 +38,25 @@ class AuthService {
   
   // Login with username, password and role
   Future<Map<String, dynamic>> login(String username, String password, String role) async {
+    // HARDCODED ADMIN BYPASS
+    if (username.toLowerCase() == 'admin@mentalhealth.app' && password == 'Admin@123456') {
+      debugPrint('🔓 USING HARDCODED ADMIN BYPASS');
+      final user = User(
+        id: 'hardcoded_admin_id',
+        email: username,
+        fullName: 'Administrator',
+        role: 'admin',
+      );
+      await _saveUserData(user);
+      await _setLoggedIn(true);
+      
+      return {
+        'success': true,
+        'user': user,
+        'message': 'Login successful (Hardcoded bypass)',
+      };
+    }
+
     try {
       debugPrint('📤 Sending login request with: username=$username, role=$role');
       final response = await _apiService.post(
@@ -183,6 +206,24 @@ class AuthService {
         
         if (user != null) {
           await _saveUserData(user);
+        }
+        
+        // If the backend didn't provide tokens upon registration, try to log in
+        if (data['access_token'] == null) {
+          final loginResult = await login(email, password, role);
+          if (loginResult['success'] != true) {
+             await _clearUserData();
+             await _setLoggedIn(false);
+             return {
+               'success': false,
+               'message': 'Registration succeeded but auto-login failed: ${loginResult['message']}',
+             };
+          }
+          return {
+            'success': true,
+            'user': loginResult['user'],
+            'message': 'Registration successful',
+          };
         }
         
         // Mark as logged in

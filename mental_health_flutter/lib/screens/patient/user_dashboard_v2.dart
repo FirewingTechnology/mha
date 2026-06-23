@@ -7,6 +7,11 @@ import '../patient/wellness_tracking_screen.dart';
 import '../patient/chat_with_psychiatrist_screen.dart';
 import '../patient/appointments_screen.dart';
 import '../patient/find_professional_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
+import 'package:provider/provider.dart';
 
 // ─── Dummy Data Models ───────────────────────────────────────────────────────
 
@@ -19,6 +24,7 @@ class _Helper {
   final bool isOnline;
   final Color avatarColor;
   final IconData avatarIcon;
+  final String? profileImage;
   _Helper({
     required this.name,
     required this.role,
@@ -28,6 +34,7 @@ class _Helper {
     required this.isOnline,
     required this.avatarColor,
     required this.avatarIcon,
+    this.profileImage,
   });
 }
 
@@ -60,35 +67,117 @@ class UserDashboardV2 extends StatefulWidget {
 class _UserDashboardV2State extends State<UserDashboardV2> {
   int _selectedMood = -1;
   String _selectedHelperTab = 'Psychiatrist';
+  bool _isLoading = true;
+  String _walletBalance = '0';
+  String _patientName = '';
 
-  // ── Dummy helpers ────────────────────────────────────────────────────────
-  final List<_Helper> _psychiatrists = [
-    _Helper(name: 'Dr. Aryan Sharma', role: 'Psychiatrist', specialty: 'Depression & Anxiety', rating: 4.9, sessions: 320, isOnline: true, avatarColor: const Color(0xFFFF6B35), avatarIcon: Icons.psychology),
-    _Helper(name: 'Dr. Priya Kapoor', role: 'Psychiatrist', specialty: 'Trauma & PTSD', rating: 4.8, sessions: 215, isOnline: true, avatarColor: const Color(0xFF9B59B6), avatarIcon: Icons.psychology),
-    _Helper(name: 'Dr. Rahul Mehta', role: 'Psychiatrist', specialty: 'OCD & Phobias', rating: 4.7, sessions: 178, isOnline: false, avatarColor: const Color(0xFF2980B9), avatarIcon: Icons.psychology),
-    _Helper(name: 'Dr. Sneha Roy', role: 'Psychiatrist', specialty: 'Bipolar Disorder', rating: 4.9, sessions: 412, isOnline: true, avatarColor: const Color(0xFF27AE60), avatarIcon: Icons.psychology),
-  ];
+  List<_Helper> _psychiatrists = [];
+  List<_Helper> _counsellors = [];
+  List<_Helper> _buddies = [];
+  List<_Session> _upcomingSessions = [];
 
-  final List<_Helper> _counsellors = [
-    _Helper(name: 'Ms. Ananya Singh', role: 'Counsellor', specialty: 'Relationship & Family', rating: 4.8, sessions: 290, isOnline: true, avatarColor: const Color(0xFFE91E8C), avatarIcon: Icons.self_improvement),
-    _Helper(name: 'Mr. Karan Gupta', role: 'Counsellor', specialty: 'Career & Life Stress', rating: 4.6, sessions: 145, isOnline: false, avatarColor: const Color(0xFF16A085), avatarIcon: Icons.self_improvement),
-    _Helper(name: 'Ms. Ria Verma', role: 'Counsellor', specialty: 'Grief & Loss', rating: 4.7, sessions: 198, isOnline: true, avatarColor: const Color(0xFFE67E22), avatarIcon: Icons.self_improvement),
-    _Helper(name: 'Mr. Dev Nair', role: 'Counsellor', specialty: 'Addiction Recovery', rating: 4.5, sessions: 132, isOnline: true, avatarColor: const Color(0xFF8E44AD), avatarIcon: Icons.self_improvement),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
 
-  final List<_Helper> _buddies = [
-    _Helper(name: 'Aisha (Peer Buddy)', role: 'Buddy', specialty: 'Anxiety Support', rating: 4.9, sessions: 87, isOnline: true, avatarColor: const Color(0xFFFF6B35), avatarIcon: Icons.favorite),
-    _Helper(name: 'Rohan (Peer Buddy)', role: 'Buddy', specialty: 'Depression Recovery', rating: 4.7, sessions: 65, isOnline: true, avatarColor: const Color(0xFF27AE60), avatarIcon: Icons.favorite),
-    _Helper(name: 'Meera (Peer Buddy)', role: 'Buddy', specialty: 'Social Anxiety', rating: 4.8, sessions: 102, isOnline: false, avatarColor: const Color(0xFF9B59B6), avatarIcon: Icons.favorite),
-    _Helper(name: 'Jay (Peer Buddy)', role: 'Buddy', specialty: 'Stress Management', rating: 4.6, sessions: 74, isOnline: true, avatarColor: const Color(0xFF2980B9), avatarIcon: Icons.favorite),
-  ];
+  Future<void> _loadDashboardData() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final token = auth.token ?? '';
+      final headers = {'Authorization': 'Bearer $token'};
+      _patientName = auth.currentUser?.fullName?.split(' ').first ?? 'User';
 
-  // ── Dummy upcoming sessions ──────────────────────────────────────────────
-  final List<_Session> _upcomingSessions = [
-    _Session(helperName: 'Dr. Aryan Sharma', role: 'Psychiatrist', date: 'Today', time: '3:00 PM', type: 'video', status: 'upcoming'),
-    _Session(helperName: 'Ms. Ananya Singh', role: 'Counsellor', date: 'Tomorrow', time: '11:30 AM', type: 'audio', status: 'upcoming'),
-    _Session(helperName: 'Aisha (Peer Buddy)', role: 'Buddy', date: 'Mar 1', time: '5:00 PM', type: 'chat', status: 'upcoming'),
-  ];
+      // Load Wallet
+      try {
+        final walletRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getWalletEndpoint}'), headers: headers);
+        if (walletRes.statusCode == 200) {
+          final data = json.decode(walletRes.body);
+          _walletBalance = (data['balance'] ?? 0).toString();
+        }
+      } catch (e) {
+        print('Error loading wallet: $e');
+      }
+
+      // Load Upcoming Appointments
+      try {
+        final apptsRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getAppointmentsEndpoint}'), headers: headers);
+        if (apptsRes.statusCode == 200) {
+          final data = json.decode(apptsRes.body);
+          final items = data['data'] ?? data['appointments'] ?? [];
+          _upcomingSessions = (items as List).take(3).map((json) => _Session(
+                helperName: json['professionalName'] ?? 'Professional',
+                role: json['professionalRole'] ?? 'Specialist',
+                date: json['date'] ?? 'Upcoming',
+                time: json['time'] ?? '',
+                type: 'video',
+                status: 'upcoming',
+              )).toList();
+        }
+      } catch (e) {
+        print('Error loading appointments: $e');
+      }
+
+      // Load Psychiatrists
+      try {
+        final psychRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getPsychiatristsEndpoint}'), headers: headers);
+        if (psychRes.statusCode == 200) {
+          final data = json.decode(psychRes.body);
+          final items = data['data'] ?? [];
+          _psychiatrists = (items as List).take(4).map((json) => _Helper(
+                name: 'Dr. ${json['firstName'] ?? ''} ${json['lastName'] ?? ''}'.trim(),
+                role: 'Psychiatrist',
+                specialty: _parseSpecialization(json['specialization']),
+                rating: 4.8,
+                sessions: 120,
+                isOnline: json['isAvailable'] ?? true,
+                avatarColor: const Color(0xFFFF6B35),
+                avatarIcon: Icons.psychology,
+                profileImage: json['profileImage'],
+              )).toList();
+        }
+      } catch (e) {
+        print('Error loading psychiatrists: $e');
+      }
+
+      // Load Counselors
+      try {
+        final counsRes = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getCounselorsEndpoint}'), headers: headers);
+        if (counsRes.statusCode == 200) {
+          final data = json.decode(counsRes.body);
+          final items = data['data'] ?? [];
+          _counsellors = (items as List).take(4).map((json) => _Helper(
+                name: '${json['firstName'] ?? ''} ${json['lastName'] ?? ''}'.trim(),
+                role: 'Counsellor',
+                specialty: _parseSpecialization(json['specialization']),
+                rating: 4.7,
+                sessions: 85,
+                isOnline: json['isAvailable'] ?? true,
+                avatarColor: const Color(0xFFE91E8C),
+                avatarIcon: Icons.self_improvement,
+                profileImage: json['profileImage'],
+              )).toList();
+        }
+      } catch (e) {
+        print('Error loading counselors: $e');
+      }
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      print('Dashboard data load error: $e');
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _parseSpecialization(dynamic spec) {
+    if (spec == null) return 'General';
+    if (spec is List) return spec.join(', ');
+    return spec.toString();
+  }
 
   // ── Mood & concern state ─────────────────────────────────────────────────
   final List<Map<String, dynamic>> _moods = [
@@ -274,13 +363,13 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Rahul',
+                        _patientName,
                         style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          _statPill(Icons.account_balance_wallet_outlined, '₹1,250', 'Wallet'),
+                          _statPill(Icons.account_balance_wallet_outlined, '₹$_walletBalance', 'Wallet'),
                           const SizedBox(width: 8),
                           _statPill(Icons.local_fire_department, '7 Days', 'Streak'),
                           const SizedBox(width: 8),
@@ -490,7 +579,7 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatWithPsychiatristScreen(
         psychiatristName: h.name,
         specialty: h.role,
-        psychiatristImage: 'assets/doctor1.png',
+        psychiatristImage: h.profileImage ?? '',
       ))),
       child: Container(
         width: 160,
@@ -509,7 +598,8 @@ class _UserDashboardV2State extends State<UserDashboardV2> {
                 CircleAvatar(
                   radius: 26,
                   backgroundColor: h.avatarColor.withValues(alpha: 0.15),
-                  child: Icon(h.avatarIcon, color: h.avatarColor, size: 26),
+                  backgroundImage: h.profileImage != null && h.profileImage!.isNotEmpty ? NetworkImage(h.profileImage!) : null,
+                  child: h.profileImage == null || h.profileImage!.isEmpty ? Icon(h.avatarIcon, color: h.avatarColor, size: 26) : null,
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),

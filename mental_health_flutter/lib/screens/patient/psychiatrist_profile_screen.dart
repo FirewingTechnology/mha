@@ -6,6 +6,7 @@ import '../../models/user_model.dart';
 import '../../models/appointment_model.dart';
 import '../../models/payment_model.dart';
 import '../../services/appointment_service.dart';
+import '../../services/review_service.dart';
 import 'package:intl/intl.dart';
 
 class PsychiatristProfileScreen extends StatefulWidget {
@@ -33,40 +34,21 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen> {
 
   Future<void> _loadReviews() async {
     try {
-      // TODO: Implement getReviewsByPsychiatrist in ReviewService
-      // For now, using mock data
-      setState(() {
-        reviews = [
-          Review(
-            id: '1',
-            psychiatristId: widget.psychiatrist.id,
-            patientName: 'Priya Sharma',
-            rating: 5,
-            comment: 'Very professional and empathetic. Great experience!',
-            createdAt: DateTime.now().subtract(Duration(days: 30)),
-          ),
-          Review(
-            id: '2',
-            psychiatristId: widget.psychiatrist.id,
-            patientName: 'Rajesh Kumar',
-            rating: 4,
-            comment: 'Good consultation, helpful advice.',
-            createdAt: DateTime.now().subtract(Duration(days: 45)),
-          ),
-          Review(
-            id: '3',
-            psychiatristId: widget.psychiatrist.id,
-            patientName: 'Anita Verma',
-            rating: 5,
-            comment: 'Excellent psychiatrist, very patient and understanding.',
-            createdAt: DateTime.now().subtract(Duration(days: 60)),
-          ),
-        ];
-        isLoadingReviews = false;
-      });
+      final reviewService = ReviewService();
+      final fetchedReviews = await reviewService.getReviews(
+        doctorId: widget.psychiatrist.id,
+      );
+      if (mounted) {
+        setState(() {
+          reviews = fetchedReviews;
+          isLoadingReviews = false;
+        });
+      }
     } catch (e) {
       debugPrint('Error loading reviews: $e');
-      setState(() => isLoadingReviews = false);
+      if (mounted) {
+        setState(() => isLoadingReviews = false);
+      }
     }
   }
 

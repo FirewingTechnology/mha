@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import '../../config/app_config.dart';
+import '../../providers/auth_provider.dart';
 
 class DoctorRatingScreen extends StatefulWidget {
   const DoctorRatingScreen({super.key});
@@ -11,41 +16,55 @@ class DoctorRatingScreen extends StatefulWidget {
 class _DoctorRatingScreenState extends State<DoctorRatingScreen> {
   final Logger _logger = Logger();
 
-  // Mock doctor data
-  final List<DoctorWithRating> doctors = [
-    DoctorWithRating(
-      id: '1',
-      name: 'Dr. Sarah Johnson',
-      specialty: 'Depression & Anxiety',
-      rating: 4.8,
-      totalReviews: 245,
-      profileImage: 'assets/images/doctor1.png',
-      description: 'Specializes in cognitive behavioral therapy',
-      isRated: true,
-      userRating: 5,
-      userReview: 'Excellent doctor! Very compassionate and helpful.',
-    ),
-    DoctorWithRating(
-      id: '2',
-      name: 'Dr. Michael Chen',
-      specialty: 'PTSD & Trauma',
-      rating: 4.6,
-      totalReviews: 182,
-      profileImage: 'assets/images/doctor2.png',
-      description: 'Expert in trauma-focused therapy',
-      isRated: false,
-    ),
-    DoctorWithRating(
-      id: '3',
-      name: 'Dr. Emily Watson',
-      specialty: 'Bipolar Disorder',
-      rating: 4.7,
-      totalReviews: 198,
-      profileImage: 'assets/images/doctor3.png',
-      description: 'Specialized in mood disorder management',
-      isRated: false,
-    ),
-  ];
+  List<DoctorWithRating> doctors = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDoctors();
+  }
+
+  Future<void> _loadDoctors() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final headers = {'Authorization': 'Bearer ${auth.token}'};
+      final res = await http.get(Uri.parse('${AppConfig.apiUrl}${AppConfig.getPsychiatristsEndpoint}'), headers: headers);
+      
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        final list = data['data'] ?? [];
+        final loadedDoctors = <DoctorWithRating>[];
+        for (var item in list) {
+          loadedDoctors.add(DoctorWithRating(
+            id: item['_id'] ?? '',
+            name: item['name'] ?? 'Unknown Doctor',
+            specialty: item['specialization'] ?? 'Specialist',
+            rating: (item['rating'] ?? 0.0).toDouble(),
+            totalReviews: item['reviewCount'] ?? 0,
+            profileImage: item['profileImage'] ?? 'assets/images/default_avatar.png',
+            description: item['bio'] ?? 'No description available.',
+          ));
+        }
+        if (mounted) {
+          setState(() {
+            doctors = loadedDoctors;
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('Failed to load');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          doctors = [];
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +83,17 @@ class _DoctorRatingScreenState extends State<DoctorRatingScreen> {
         centerTitle: false,
         iconTheme: IconThemeData(color: Colors.black87),
       ),
-      body: ListView.builder(
-        padding: EdgeInsets.all(20),
-        itemCount: doctors.length,
-        itemBuilder: (context, index) {
-          return _buildDoctorCard(doctors[index], index);
-        },
-      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : doctors.isEmpty
+              ? const Center(child: Text('No doctors available to rate.'))
+              : ListView.builder(
+                  padding: EdgeInsets.all(20),
+                  itemCount: doctors.length,
+                  itemBuilder: (context, index) {
+                    return _buildDoctorCard(doctors[index], index);
+                  },
+                ),
     );
   }
 
@@ -129,20 +152,21 @@ class _DoctorRatingScreenState extends State<DoctorRatingScreen> {
                               Icon(Icons.star, size: 16, color: Colors.amber),
                               SizedBox(width: 4),
                               Text(
-                                doctor.rating.toStringAsFixed(1),
+                                doctor.rating > 0 ? doctor.rating.toStringAsFixed(1) : 'No reviews yet',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               SizedBox(width: 4),
-                              Text(
-                                '(${doctor.totalReviews} reviews)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
+                              if (doctor.rating > 0)
+                                Text(
+                                  '(${doctor.totalReviews} reviews)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ],

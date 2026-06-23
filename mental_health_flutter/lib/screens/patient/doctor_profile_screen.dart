@@ -6,6 +6,7 @@ import '../../models/user_model.dart';
 import '../../models/appointment_model.dart';
 import '../../models/payment_model.dart';
 import '../../services/appointment_service.dart';
+import '../../services/review_service.dart';
 import 'package:intl/intl.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
@@ -18,6 +19,7 @@ class DoctorProfileScreen extends StatefulWidget {
 
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   final AppointmentService _appointmentService = AppointmentService();
+  final ReviewService _reviewService = ReviewService();
 
   List<Review> reviews = [];
   bool isLoadingReviews = true;
@@ -33,35 +35,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
   Future<void> _loadReviews() async {
     try {
-      // TODO: Implement getReviewsByDoctor in ReviewService
-      // For now, using mock data
+      final fetchedReviews = await _reviewService.getReviews(
+        doctorId: widget.doctor.id,
+      );
       setState(() {
-        reviews = [
-          Review(
-            id: '1',
-            doctorId: widget.doctor.id,
-            patientName: 'Priya Sharma',
-            rating: 5,
-            comment: 'Very professional and empathetic. Great experience!',
-            createdAt: DateTime.now().subtract(Duration(days: 30)),
-          ),
-          Review(
-            id: '2',
-            doctorId: widget.doctor.id,
-            patientName: 'Rajesh Kumar',
-            rating: 4,
-            comment: 'Good consultation, helpful advice.',
-            createdAt: DateTime.now().subtract(Duration(days: 45)),
-          ),
-          Review(
-            id: '3',
-            doctorId: widget.doctor.id,
-            patientName: 'Anita Verma',
-            rating: 5,
-            comment: 'Excellent doctor, very patient and understanding.',
-            createdAt: DateTime.now().subtract(Duration(days: 60)),
-          ),
-        ];
+        reviews = fetchedReviews;
         isLoadingReviews = false;
       });
     } catch (e) {
