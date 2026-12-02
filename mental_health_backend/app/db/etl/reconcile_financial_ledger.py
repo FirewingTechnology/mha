@@ -80,10 +80,21 @@ async def reconcile_financial_data(
                 mongo_debits_paise = int(round(debits_inr * 100))
                 mongo_net_paise = mongo_credits_paise - mongo_debits_paise
 
-            # Per-user transaction summation
+            # Per-user transaction summation (supports userId, toUserId, fromUserId)
             user_pipe = [
                 {"$group": {
-                    "_id": "$userId",
+                    "_id": {
+                        "$ifNull": [
+                            "$userId",
+                            {
+                                "$cond": [
+                                    {"$gt": ["$amount", 0]},
+                                    {"$ifNull": ["$toUserId", "$fromUserId"]},
+                                    {"$ifNull": ["$fromUserId", "$toUserId"]}
+                                ]
+                            }
+                        ]
+                    },
                     "net_amount": {"$sum": "$amount"},
                     "tx_count": {"$sum": 1}
                 }}
@@ -94,7 +105,7 @@ async def reconcile_financial_data(
                 u_id = str(r.get("_id") or "")
                 if u_id:
                     net_inr = float(r.get("net_amount", 0))
-                    mongo_wallet_balances[u_id] = int(round(net_inr * 100))
+                    mongo_wallet_balances[u_id] = mongo_wallet_balances.get(u_id, 0) + int(round(net_inr * 100))
         elif isinstance(tx_col, list) or isinstance(getattr(tx_col, "docs", None), list):
             raw_docs = tx_col if isinstance(tx_col, list) else tx_col.docs
             for t in raw_docs:
@@ -164,28 +175,39 @@ async def reconcile_financial_data(
     for w, u in wallet_user_rows:
         uuid_str = str(w.user_id)
         pg_wallet_by_key[uuid_str] = w
+        pg_wallet_by_key[uuid_str.lower()] = w
         canonical_id = (u.custom_id or uuid_str) if u else uuid_str
         canonical_user_id_map[uuid_str] = canonical_id
+        canonical_user_id_map[uuid_str.lower()] = canonical_id
         if u:
             if u.custom_id:
                 pg_wallet_by_key[u.custom_id] = w
+                pg_wallet_by_key[u.custom_id.lower()] = w
                 canonical_user_id_map[u.custom_id] = canonical_id
+                canonical_user_id_map[u.custom_id.lower()] = canonical_id
             if u.legacy_mongo_id:
                 pg_wallet_by_key[u.legacy_mongo_id] = w
+                pg_wallet_by_key[u.legacy_mongo_id.lower()] = w
                 canonical_user_id_map[u.legacy_mongo_id] = canonical_id
+                canonical_user_id_map[u.legacy_mongo_id.lower()] = canonical_id
 
     # 4. Generate Detailed Per-Wallet Breakdown (Deduplicated by canonical user)
-    distinct_users = set()
-    for raw_key in set(mongo_wallet_balances.keys()) | set(pg_wallet_by_key.keys()):
-        canon = canonical_user_id_map.get(raw_key, raw_key)
+    canonical_mongo_balances: Dict[str, int] = {}
+    for raw_key, bal in mongo_wallet_balances.items():
+        canon = canonical_user_id_map.get(raw_key) or canonical_user_id_map.get(raw_key.lower(), raw_key)
+        canonical_mongo_balances[canon] = canonical_mongo_balances.get(canon, 0) + bal
+
+    distinct_users = set(canonical_mongo_balances.keys())
+    for raw_key in pg_wallet_by_key.keys():
+        canon = canonical_user_id_map.get(raw_key) or canonical_user_id_map.get(raw_key.lower(), raw_key)
         distinct_users.add(canon)
 
     per_wallet_breakdown: List[Dict[str, Any]] = []
     lagging_wallets_count = 0
 
     for user_id in sorted(distinct_users):
-        m_bal = mongo_wallet_balances.get(user_id, 0)
-        pg_wallet = pg_wallet_by_key.get(user_id)
+        m_bal = canonical_mongo_balances.get(user_id, 0)
+        pg_wallet = pg_wallet_by_key.get(user_id) or pg_wallet_by_key.get(user_id.lower())
         p_bal = pg_wallet.balance_paise if pg_wallet else 0
         diff_paise = m_bal - p_bal
 
