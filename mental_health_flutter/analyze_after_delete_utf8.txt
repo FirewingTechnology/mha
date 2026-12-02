@@ -1,0 +1,124 @@
+﻿Analyzing mental_health_flutter...                              
+
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\config\app_config.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\config\app_config.dart:2:8 - unused_import
+warning - Unused import: '../../features/session/presentation/pages/active_session_screen.dart' - lib\core\router\patient_shell.dart:6:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/ai_companion/data/repositories/ai_repository_impl.dart' - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\features\auth\data\models\user_model.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\features\auth\data\models\user_model.dart:2:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/repositories/auth_repository_impl.dart' - lib\features\auth\data\repositories\auth_repository_impl.dart:2:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\auth\presentation\controllers\auth_controller.dart:4:8 - unused_import
+warning - Duplicate import - lib\features\auth\presentation\pages\splash_screen.dart:6:8 - duplicate_import
+warning - Duplicate import - lib\features\auth\presentation\pages\universal_login_screen.dart:7:8 - duplicate_import
+   info - The local variable '_isLoading' starts with an underscore - lib\features\auth\presentation\pages\universal_login_screen.dart:143:11 - no_leading_underscores_for_local_identifiers
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\auth\presentation\pages\universal_login_screen.dart:223:7 - deprecated_member_use
+warning - Duplicate import - lib\features\auth\presentation\pages\workspace_selector_screen.dart:7:8 - duplicate_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\chat\data\repositories\chat_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/chat/data/repositories/chat_repository_impl.dart' - lib\features\chat\data\repositories\chat_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\chat\data\repositories\chat_repository_impl.dart:7:8 - duplicate_import
+   info - Missing type annotation - lib\features\chat\presentation\pages\chat_detail_screen.dart:106:30 - strict_top_level_inference
+   info - Missing type annotation - lib\features\chat\presentation\pages\chat_rooms_screen.dart:75:29 - strict_top_level_inference
+   info - Parameter 'key' could be a super parameter - lib\features\community\presentation\pages\community_screen.dart:4:9 - use_super_parameters
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\discover\data\repositories\discover_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/discover/data/repositories/discover_repository_impl.dart' - lib\features\discover\data\repositories\discover_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\discover\data\repositories\discover_repository_impl.dart:7:8 - duplicate_import
+   info - The imported package 'go_router' isn't a dependency of the importing package - lib\features\discover\presentation\pages\categories_screen.dart:4:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:go_router/go_router.dart' - lib\features\discover\presentation\pages\categories_screen.dart:4:8 - uri_does_not_exist
+  error - The method 'push' isn't defined for the type 'BuildContext' - lib\features\discover\presentation\pages\categories_screen.dart:70:17 - undefined_method
+warning - Duplicate import - lib\features\discover\presentation\pages\discover_screen.dart:10:8 - duplicate_import
+   info - Unnecessary escape in string literal - lib\features\expert_dashboard\presentation\pages\expert_dashboard_screen.dart:61:53 - unnecessary_string_escapes
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\notifications\data\repositories\notification_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/notifications/data/repositories/notification_repository_impl.dart' - lib\features\notifications\data\repositories\notification_repository_impl.dart:5:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\payments\data\repositories\payments_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/payments/data/repositories/payments_repository_impl.dart' - lib\features\payments\data\repositories\payments_repository_impl.dart:5:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/payments/presentation/controllers/payments_controller.dart' - lib\features\payments\presentation\controllers\payments_controller.dart:6:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\profile\data\repositories\profile_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/profile/data/repositories/profile_repository_impl.dart' - lib\features\profile\data\repositories\profile_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\profile\data\repositories\profile_repository_impl.dart:7:8 - duplicate_import
+   info - Unnecessary escape in string literal - lib\features\referrals\presentation\pages\referrals_screen.dart:44:62 - unnecessary_string_escapes
+   info - Unnecessary escape in string literal - lib\features\rewards\presentation\pages\rewards_screen.dart:50:37 - unnecessary_string_escapes
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\session\data\repositories\session_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/session/data/repositories/session_repository_impl.dart' - lib\features\session\data\repositories\session_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\session\data\repositories\session_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\wallet\data\repositories\wallet_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/data/repositories/wallet_repository_impl.dart' - lib\features\wallet\data\repositories\wallet_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\wallet\data\repositories\wallet_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/presentation/controllers/wallet_controller.dart' - lib\features\wallet\presentation\controllers\wallet_controller.dart:5:8 - unused_import
+warning - Duplicate import - lib\features\wallet\presentation\pages\wallet_screen.dart:8:8 - duplicate_import
+warning - 'profilesSampleRate' is experimental and could be removed or changed at any time - lib\main.dart:13:15 - experimental_member_use
+warning - Unused import: 'appointment_model.dart' - lib\models\models.dart:1:8 - unused_import
+warning - Unused import: 'chat_model.dart' - lib\models\models.dart:2:8 - unused_import
+warning - Unused import: 'payment_model.dart' - lib\models\models.dart:3:8 - unused_import
+warning - Unused import: 'professional_model.dart' - lib\models\models.dart:4:8 - unused_import
+warning - Unused import: 'user_model.dart' - lib\models\models.dart:5:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/data/models/wallet_model.dart' - lib\models\models.dart:6:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\models\user_model.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\models\user_model.dart:2:8 - unused_import
+warning - The value of the field '_dateOfBirth' isn't used - lib\screens\auth\patient_register_screen.dart:31:13 - unused_field
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\auth\universal_login_screen.dart:247:7 - deprecated_member_use
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\screens\chat\enhanced_chat_detail_screen.dart:2:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\screens\chat\enhanced_chat_detail_screen.dart:3:8 - unused_import
+warning - The value of the field '_isRequestSent' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:36:8 - unused_field
+warning - The value of the field '_roomId' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:39:11 - unused_field
+warning - The declaration '_acceptRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:100:16 - unused_element
+warning - The declaration '_rejectRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:113:16 - unused_element
+   info - Don't use 'BuildContext's across async gaps - lib\screens\chat\enhanced_chat_detail_screen.dart:119:21 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\patient\assessment_screen.dart:143:33 - use_build_context_synchronously
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:345:21 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:346:21 - deprecated_member_use
+  error - Target of URI doesn't exist: 'find_professional_screen.dart' - lib\screens\patient\categories_screen.dart:3:8 - uri_does_not_exist
+  error - The method 'FindProfessionalScreen' isn't defined for the type '_CategoriesScreenState' - lib\screens\patient\categories_screen.dart:67:27 - undefined_method
+  error - Target of URI doesn't exist: 'chat_with_psychiatrist_screen.dart' - lib\screens\patient\chat_list_screen.dart:3:8 - uri_does_not_exist
+warning - Unused import: '../../widgets/empty_state.dart' - lib\screens\patient\chat_list_screen.dart:9:8 - unused_import
+warning - The declaration '_purple' isn't referenced - lib\screens\patient\chat_list_screen.dart:39:7 - unused_element
+   info - Don't invoke 'print' in production code - lib\screens\patient\chat_list_screen.dart:116:7 - avoid_print
+  error - The method 'ChatWithPsychiatristScreen' isn't defined for the type '_ChatListScreenState' - lib\screens\patient\chat_list_screen.dart:431:27 - undefined_method
+  error - Target of URI doesn't exist: 'find_professional_screen.dart' - lib\screens\patient\patient_shell.dart:4:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'appointments_screen.dart' - lib\screens\patient\patient_shell.dart:5:8 - uri_does_not_exist
+  error - The method 'FindProfessionalScreen' isn't defined for the type '_PatientShellState' - lib\screens\patient\patient_shell.dart:74:11 - undefined_method
+  error - The values in a const list literal must be constants - lib\screens\patient\patient_shell.dart:74:11 - non_constant_list_element
+  error - The method 'AppointmentsScreen' isn't defined for the type '_PatientShellState' - lib\screens\patient\patient_shell.dart:75:11 - undefined_method
+  error - The values in a const list literal must be constants - lib\screens\patient\patient_shell.dart:75:11 - non_constant_list_element
+   info - Don't invoke 'print' in production code - lib\screens\patient\progress_chart_screen.dart:124:7 - avoid_print
+  error - Target of URI doesn't exist: '../patient/chat_with_psychiatrist_screen.dart' - lib\screens\patient\user_dashboard_v2.dart:7:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../patient/appointments_screen.dart' - lib\screens\patient\user_dashboard_v2.dart:8:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../patient/find_professional_screen.dart' - lib\screens\patient\user_dashboard_v2.dart:9:8 - uri_does_not_exist
+warning - The value of the field '_isLoading' isn't used - lib\screens\patient\user_dashboard_v2.dart:70:8 - unused_field
+   info - The private field _buddies could be 'final' - lib\screens\patient\user_dashboard_v2.dart:76:17 - prefer_final_fields
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:101:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:120:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:142:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:164:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:171:7 - avoid_print
+  error - The name 'FindProfessionalScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:229:137 - creation_with_non_type
+  error - The name 'AppointmentsScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:233:138 - creation_with_non_type
+  error - The name 'FindProfessionalScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:451:19 - creation_with_non_type
+  error - The method 'ChatWithPsychiatristScreen' isn't defined for the type '_UserDashboardV2State' - lib\screens\patient\user_dashboard_v2.dart:579:78 - undefined_method
+  error - The name 'FindProfessionalScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:648:98 - creation_with_non_type
+  error - The name 'AppointmentsScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:701:84 - creation_with_non_type
+  error - The name 'FindProfessionalScreen' isn't a class - lib\screens\patient\user_dashboard_v2.dart:890:102 - creation_with_non_type
+  error - Target of URI doesn't exist: 'psychiatrist_home.dart' - lib\screens\provider\provider_shell.dart:3:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'counselor_home.dart' - lib\screens\provider\provider_shell.dart:4:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'business_coach_home.dart' - lib\screens\provider\provider_shell.dart:5:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'buddy_home.dart' - lib\screens\provider\provider_shell.dart:6:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: 'provider_schedule_screen.dart' - lib\screens\provider\provider_shell.dart:8:8 - uri_does_not_exist
+  error - The method 'ProviderScheduleScreen' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:82:5 - undefined_method
+  error - The method 'PsychiatristHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:88:35 - undefined_method
+  error - The method 'CounselorHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:89:35 - undefined_method
+  error - The method 'CounselorHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:90:35 - undefined_method
+  error - The method 'BusinessCoachHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:91:37 - undefined_method
+  error - The method 'BuddyHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:92:35 - undefined_method
+  error - The method 'PsychiatristHome' isn't defined for the type '_ProviderShellState' - lib\screens\provider\provider_shell.dart:93:35 - undefined_method
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:194:7 - avoid_print
+   info - Parameter 'key' could be a super parameter - lib\widgets\custom_text_field.dart:16:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\empty_state.dart:9:9 - use_super_parameters
+  error - Target of URI doesn't exist: '../screens/patient/doctor_specialties_screen.dart' - lib\widgets\sidebar_navigation.dart:6:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../screens/patient/availability_mode_screen.dart' - lib\widgets\sidebar_navigation.dart:9:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../screens/patient/doctor_rating_screen.dart' - lib\widgets\sidebar_navigation.dart:12:8 - uri_does_not_exist
+  error - The name 'DoctorSpecialtiesScreen' isn't a class - lib\widgets\sidebar_navigation.dart:55:20 - creation_with_non_type
+  error - The name 'DoctorRatingScreen' isn't a class - lib\widgets\sidebar_navigation.dart:103:20 - creation_with_non_type
+  error - The name 'AvailabilityModeScreen' isn't a class - lib\widgets\sidebar_navigation.dart:124:20 - creation_with_non_type
+  error - The name 'AvailabilityModeScreen' isn't a class - lib\widgets\sidebar_navigation.dart:349:20 - creation_with_non_type
+

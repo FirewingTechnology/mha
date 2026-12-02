@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard,
@@ -11,23 +10,21 @@ import {
   TrendingUp,
   Award,
   ShieldCheck,
-  Ticket,
   Bell,
   FileText,
   HeartPulse,
-  Lock,
   Settings,
   BrainCircuit,
   LogOut,
   BarChart3,
-  DollarSign,
   ShieldAlert,
   LifeBuoy,
   Radio,
-  Shield,
   Zap,
   CheckCircle,
-  Crosshair
+  Crosshair,
+  Sparkles,
+  RefreshCcw
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -44,30 +41,47 @@ export default function Sidebar() {
       title: "Overview",
       items: [
         { name: 'Executive Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { name: 'Realtime Command Center', path: '/realtime', icon: Activity },
-      ]
-    },
-    {
-      title: "Finance & Revenue",
-      items: [
-        { name: 'Business Analytics', path: '/analytics', icon: LineChart },
-        { name: 'Wallet & Transactions', path: '/finance-explorer', icon: Wallet },
+        { name: 'Live Ecosystem Map', path: '/realtime', icon: Activity },
+        { name: 'Live Consultations', path: '/live-sessions', icon: Radio },
       ]
     },
     {
       title: "Users & CRM",
       items: [
-        { name: 'User Analytics', path: '/user-analytics', icon: Users },
-        { name: 'Geographic Intelligence', path: '/geography', icon: BarChart3 },
-        { name: 'Patient 360', path: '/patient-360', icon: Search },
+        { name: 'User Directory', path: '/users', icon: Users },
+        { name: 'User 360 CRM', path: '/patient-360', icon: Search },
+        { name: 'Appointments', path: '/appointments', icon: CalendarDays },
+        { name: 'User Analytics', path: '/user-analytics', icon: BarChart3 },
+        { name: 'Geographic Intelligence', path: '/geography', icon: Activity },
       ]
     },
     {
-      title: "Finance & Operations",
+      title: "Professionals",
       items: [
-        { name: 'Medical Ops Center', path: '/medical-ops', icon: Activity },
-        { name: 'Finance Explorer', path: '/finance-explorer', icon: DollarSign },
-        { name: 'Ops Intelligence', path: '/ops-intelligence', icon: ShieldAlert },
+        { name: 'Psychiatrists', path: '/psychiatrists', icon: ShieldCheck },
+        { name: 'Counselors', path: '/counselors', icon: HeartPulse },
+        { name: 'Mentors', path: '/mentors', icon: Sparkles },
+        { name: 'Buddies', path: '/buddies', icon: LifeBuoy },
+        { name: 'Performance Leaderboard', path: '/leaderboard', icon: Award },
+      ]
+    },
+    {
+      title: "Finance & Ledger",
+      items: [
+        { name: 'Finance Explorer', path: '/finance-explorer', icon: Wallet },
+        { name: 'Refunds Manager', path: '/refunds', icon: RefreshCcw },
+        { name: 'Business Analytics', path: '/analytics', icon: LineChart },
+      ]
+    },
+    {
+      title: "Security & Operations",
+      items: [
+        { name: 'Crisis & Safety Center', path: '/safety', icon: ShieldAlert },
+        { name: 'Audit Logs', path: '/audit-logs', icon: ShieldCheck },
+        { name: 'Fraud Engine', path: '/fraud-engine', icon: Crosshair },
+        { name: 'Medical Ops Center', path: '/medical-ops', icon: HeartPulse },
+        { name: 'Compliance Center', path: '/compliance', icon: CheckCircle },
+        { name: 'Role Management', path: '/roles', icon: Settings },
       ]
     },
     {
@@ -75,64 +89,16 @@ export default function Sidebar() {
       items: [
         { name: 'Support Tickets', path: '/support', icon: LifeBuoy },
         { name: 'Content Hub', path: '/content-hub', icon: FileText },
-        { name: 'Broadcast Center', path: '/broadcasts', icon: Radio },
+        { name: 'Broadcast Center', path: '/broadcasts', icon: Bell },
       ]
     },
     {
-      title: "Operations",
+      title: "AI & Executive Intelligence",
       items: [
-        { name: 'Appointment Intelligence', path: '/appointments', icon: CalendarDays },
-        { name: 'Operational Analytics', path: '/operations', icon: TrendingUp },
-      ]
-    },
-    {
-      title: "Professionals",
-      items: [
-        { name: 'Performance Leaderboard', path: '/leaderboard', icon: Award },
-        { name: 'Approvals & Management', path: '/professionals', icon: ShieldCheck },
-      ]
-    },
-    {
-      title: "Support & Comms",
-      items: [
-        { name: 'Support Center', path: '/support', icon: Ticket },
-        { name: 'Notification Campaigns', path: '/notifications', icon: Bell },
-      ]
-    },
-    {
-      title: "Content",
-      items: [
-        { name: 'Resource Management', path: '/resources', icon: FileText },
-      ]
-    },
-    {
-      title: "System",
-      items: [
-        { name: 'Monitoring Health', path: '/monitoring', icon: HeartPulse },
-        { name: 'Security Center', path: '/security', icon: Lock },
-        { name: 'Role Management', path: '/roles', icon: Settings },
-      ]
-    },
-    {
-      title: "AI & Reports",
-      items: [
+        { name: 'Emotion Intelligence', path: '/emotion-intelligence', icon: Activity },
         { name: 'AI Insights', path: '/insights', icon: BrainCircuit },
-        { name: 'Founder Command', path: '/founder-command', icon: BrainCircuit },
-        { name: 'Founder OS', path: '/founder-os', icon: Zap },
-      ]
-    },
-    {
-      title: "Security & Compliance",
-      items: [
-        { name: 'Compliance Center', path: '/compliance', icon: CheckCircle },
-        { name: 'Fraud Engine', path: '/fraud-engine', icon: Crosshair },
-      ]
-    },
-    {
-      title: "Platform Settings",
-      items: [
-        { name: 'Role Management', path: '/roles', icon: Shield },
-        { name: 'System Settings', path: '/settings', icon: Settings },
+        { name: 'Founder Command', path: '/founder-command', icon: Zap },
+        { name: 'Founder OS', path: '/founder-os', icon: TrendingUp },
       ]
     }
   ];
@@ -153,7 +119,7 @@ export default function Sidebar() {
             type="text"
             placeholder="Global search..."
             className="w-full bg-muted/50 border-none rounded-md pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition-all"
-            onChange={(e) => {
+            onChange={() => {
               // TODO: Implement global search dropdown logic fetching from /api/admin/search?q=
             }}
           />

@@ -1,8 +1,7 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { AlertTriangle, UserMinus, Activity, ShieldAlert } from 'lucide-react';
+import { UserMinus, Activity, ShieldAlert } from 'lucide-react';
 
 export default function OperationalIntelligence() {
   const { data, isLoading, error } = useQuery({

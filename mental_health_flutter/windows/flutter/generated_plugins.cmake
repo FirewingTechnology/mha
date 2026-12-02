@@ -3,15 +3,21 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  audioplayers_windows
   connectivity_plus
   emoji_picker_flutter
   file_selector_windows
   flutter_secure_storage_windows
+  flutter_tts
+  flutter_volume_controller
   permission_handler_windows
   printing
+  screen_brightness_windows
   sentry_flutter
   share_plus
   url_launcher_windows
+  zego_express_engine
+  zego_zim
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

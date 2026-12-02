@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 import API from '../api/axios';
 import { ShieldCheck, User, KeyRound, ArrowRight, Loader2 } from 'lucide-react';
@@ -9,7 +8,6 @@ export default function SignIn() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,6 +20,9 @@ export default function SignIn() {
       });
       if (res.data.success) {
         localStorage.setItem('adminToken', res.data.data.accessToken);
+        if (res.data.data.refreshToken) {
+            localStorage.setItem('adminRefreshToken', res.data.data.refreshToken);
+        }
         localStorage.setItem('adminUser', JSON.stringify({ userId: res.data.data.userId, role: res.data.data.role }));
         toast.success('Welcome back, Commander!');
         window.location.href = '/dashboard';
@@ -29,7 +30,11 @@ export default function SignIn() {
         toast.error(res.data.message || 'Access Denied');
       }
     } catch (err) {
-      toast.error('Invalid credentials. Access Denied.');
+      if (err.response?.data?.error) {
+          toast.error(err.response.data.error);
+      } else {
+          toast.error('Invalid credentials. Access Denied.');
+      }
     } finally {
       setLoading(false);
     }

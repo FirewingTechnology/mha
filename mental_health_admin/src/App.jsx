@@ -7,7 +7,6 @@ import AdminLayout from './layouts/AdminLayout';
 import SignIn from './pages/SignIn';
 import Dashboard from './pages/Dashboard';
 import Realtime from './pages/Realtime';
-import ProfessionalsManagement from './pages/professionals/ProfessionalsManagement';
 import RevenueAnalytics from './pages/RevenueAnalytics';
 import UserAnalytics from './pages/UserAnalytics';
 import AppointmentIntelligence from './pages/AppointmentIntelligence';
@@ -15,23 +14,34 @@ import ProfessionalPerformance from './pages/ProfessionalPerformance';
 import GeographicIntelligence from './pages/GeographicIntelligence';
 import FounderAI from './pages/FounderAI';
 
-// Phase 3 Pages
-import Patient360 from './pages/Patient360';
+// User & Professional Hubs
+import UserDirectory from './pages/UserDirectory';
+import User360 from './pages/User360';
+import ProfessionalsHub from './pages/ProfessionalsHub';
+
+// Finance & Operations
 import FinanceExplorer from './pages/FinanceExplorer';
+import RefundsManager from './pages/RefundsManager';
+import AuditLogsViewer from './pages/AuditLogsViewer';
+import SafetyCenter from './pages/SafetyCenter';
+import EmotionalIntelligence from './pages/EmotionalIntelligence';
 import OperationalIntelligence from './pages/OperationalIntelligence';
 
-// Phase 4 Pages
+// Support & Content
 import TicketDashboard from './pages/TicketDashboard';
 import ContentHub from './pages/ContentHub';
 import BroadcastCenter from './pages/BroadcastCenter';
 import CommandCenter from './pages/CommandCenter';
 import RoleManagement from './pages/RoleManagement';
 
-// Phase 5 Pages
+// Executive OS & Compliance
 import FounderOS from './pages/FounderOS';
 import MedicalOpsCenter from './pages/MedicalOpsCenter';
 import ComplianceExplorer from './pages/ComplianceExplorer';
 import FraudEngine from './pages/FraudEngine';
+
+// Live Consultations
+import LiveSessionMonitor from './pages/LiveSessionMonitor';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,33 +64,54 @@ function App() {
           
           <Route path="/" element={isAuthenticated ? <AdminLayout /> : <Navigate to="/login" />}>
             <Route index element={<Navigate to="/dashboard" />} />
+            
+            {/* Overview */}
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="realtime" element={<Realtime />} />
+            <Route path="live-sessions" element={<LiveSessionMonitor />} />
             
-            <Route path="analytics" element={<RevenueAnalytics />} />
-            <Route path="user-analytics" element={<UserAnalytics />} />
+            {/* Users & CRM */}
+            <Route path="users" element={<UserDirectory />} />
+            <Route path="users/:userId" element={<User360 />} />
+            <Route path="patient-360/:patientId" element={<User360 />} />
+            <Route path="patient-360" element={<UserDirectory />} />
             <Route path="appointments" element={<AppointmentIntelligence />} />
-            <Route path="leaderboard" element={<ProfessionalPerformance />} />
+            <Route path="user-analytics" element={<UserAnalytics />} />
             <Route path="geography" element={<GeographicIntelligence />} />
-            <Route path="insights" element={<FounderAI />} />
             
-            <Route path="patient-360/:patientId" element={<Patient360 />} />
-            <Route path="patient-360" element={<Patient360 />} />
+            {/* Categorized Professionals */}
+            <Route path="psychiatrists" element={<ProfessionalsHub role="psychiatrist" title="Psychiatrists" />} />
+            <Route path="counselors" element={<ProfessionalsHub role="counselor" title="Counselors" />} />
+            <Route path="mentors" element={<ProfessionalsHub role="mentor" title="Mentors" />} />
+            <Route path="buddies" element={<ProfessionalsHub role="buddy" title="Buddies" />} />
+            <Route path="professionals" element={<ProfessionalsHub role="psychiatrist" title="Psychiatrists" />} />
+            <Route path="leaderboard" element={<ProfessionalPerformance />} />
+            
+            {/* Finance & Transactions */}
             <Route path="finance-explorer" element={<FinanceExplorer />} />
+            <Route path="refunds" element={<RefundsManager />} />
+            <Route path="analytics" element={<RevenueAnalytics />} />
+            
+            {/* Security & Audit */}
+            <Route path="safety" element={<SafetyCenter />} />
+            <Route path="audit-logs" element={<AuditLogsViewer />} />
+            <Route path="fraud-engine" element={<FraudEngine />} />
+            <Route path="medical-ops" element={<MedicalOpsCenter />} />
+            <Route path="compliance" element={<ComplianceExplorer />} />
             <Route path="ops-intelligence" element={<OperationalIntelligence />} />
+            <Route path="roles" element={<RoleManagement />} />
 
+            {/* Support & Content */}
             <Route path="support" element={<TicketDashboard />} />
             <Route path="content-hub" element={<ContentHub />} />
             <Route path="broadcasts" element={<BroadcastCenter />} />
+
+            {/* Executive AI */}
+            <Route path="emotion-intelligence" element={<EmotionalIntelligence />} />
+            <Route path="insights" element={<FounderAI />} />
             <Route path="founder-command" element={<CommandCenter />} />
-            <Route path="roles" element={<RoleManagement />} />
-
             <Route path="founder-os" element={<FounderOS />} />
-            <Route path="medical-ops" element={<MedicalOpsCenter />} />
-            <Route path="compliance" element={<ComplianceExplorer />} />
-            <Route path="fraud-engine" element={<FraudEngine />} />
 
-            <Route path="professionals" element={<ProfessionalsManagement />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

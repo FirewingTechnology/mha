@@ -1,4 +1,5 @@
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:flutter/foundation.dart';
 import '../config/app_config.dart';
 import '../models/payment_model.dart';
 import '../utils/logger.dart';
@@ -6,7 +7,7 @@ import 'api_service.dart';
 
 class PaymentService {
   final ApiService _apiService = ApiService();
-  late Razorpay _razorpay;
+  Razorpay? _razorpay;
   
   // Callbacks
   Function(PaymentSuccessResponse)? onPaymentSuccess;
@@ -14,10 +15,12 @@ class PaymentService {
   Function(ExternalWalletResponse)? onExternalWallet;
   
   PaymentService() {
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentFailure);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    if (!kIsWeb) {
+      _razorpay = Razorpay();
+      _razorpay?.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+      _razorpay?.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentFailure);
+      _razorpay?.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    }
   }
   
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
@@ -87,7 +90,12 @@ class PaymentService {
     };
     
     try {
-      _razorpay.open(options);
+      if (kIsWeb) {
+        Logger.error('Razorpay is not supported on Web in this setup', 'PaymentService', null);
+        // You could mock success or show an alert here
+        return;
+      }
+      _razorpay?.open(options);
     } catch (e) {
       Logger.error('Error opening Razorpay checkout', 'PaymentService', e);
     }
@@ -199,6 +207,6 @@ class PaymentService {
   
   // Dispose
   void dispose() {
-    _razorpay.clear();
+    _razorpay?.clear();
   }
 }

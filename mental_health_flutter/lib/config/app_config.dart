@@ -1,3 +1,5 @@
+import 'package:mental_health_flutter/features/auth/data/models/user_model.dart';
+import 'package:mental_health_flutter/models/user_model.dart';
 class AppConfig {
   // Backend API URL
   static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://mental-health-backend-5mt2.onrender.com');
@@ -36,6 +38,9 @@ class AppConfig {
   static const String getCounselorByIdEndpoint = '/counselors';
   static const String updateCounselorEndpoint = '/counselors/update';
   
+  // NIVARA V2 Discovery Endpoint
+  static const String discoverProfessionalsEndpoint = '/professionals/discover';
+  
   // Patient Endpoints
   static const String getPatientsEndpoint = '/patients';
   static const String getPatientByIdEndpoint = '/patients';
@@ -43,6 +48,7 @@ class AppConfig {
   
   // Appointment Endpoints
   static const String getAppointmentsEndpoint = '/listappointments';
+  static const String bookAppointmentEndpoint = '/appointments';
   static const String createAppointmentEndpoint = '/appointments';
   static const String updateAppointmentEndpoint = '/appointments';
   static const String cancelAppointmentEndpoint = '/appointments';
@@ -75,9 +81,20 @@ class AppConfig {
   static const String getReviewsEndpoint = '/reviews/list';
   static const String createReviewEndpoint = '/reviews';
   
+  // OTP Endpoints
+  static const String sendMobileOtpEndpoint = '/otp/send-mobile';
+  static const String verifyMobileOtpEndpoint = '/otp/verify-mobile';
+
+  // Professionals Endpoints (NIVARA V2)
+  static const String professionalsStatsEndpoint = '/professionals/stats/summary';
+  static const String professionalsAllEndpoint = '/professionals/all';
+
   // Wellness Endpoints
   static const String logWellnessEndpoint = '/wellness/log';
   static const String getWellnessSummaryEndpoint = '/wellness/summary';
+
+  // Wallet Transactions
+  static const String walletTransactionsEndpoint = '/wallet/transactions';
   
   // Department Endpoints
   static const String getDepartmentsEndpoint = '/departments';
@@ -99,8 +116,8 @@ class AppConfig {
   static const int defaultPage = 1;
   
   // Timeouts
-  static const int connectionTimeout = 30000; // 30 seconds
-  static const int receiveTimeout = 30000; // 30 seconds
+  static const int connectionTimeout = 60000; // 60 seconds for Render cold starts
+  static const int receiveTimeout = 60000; // 60 seconds
   
   // User Roles
   static const String rolePatient = 'patient';

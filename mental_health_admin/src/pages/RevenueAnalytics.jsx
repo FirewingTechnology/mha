@@ -1,9 +1,8 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import ReactECharts from 'echarts-for-react';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { IndianRupee, TrendingDown, TrendingUp, AlertCircle } from 'lucide-react';
+import { IndianRupee, TrendingDown, AlertCircle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 
 export default function RevenueAnalytics() {

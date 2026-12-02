@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -17,9 +17,13 @@ export default function FraudEngine() {
   });
 
   const handleEvaluate = async () => {
-    if(!evalUser) return;
-    const res = await API.post('/api/admin/fraud/evaluate', { userId: evalUser });
-    setEvalResult(res.data.data);
+    if (!evalUser) return;
+    try {
+      const res = await API.post('/api/admin/fraud/evaluate', { userId: evalUser });
+      setEvalResult(res.data.data);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   if (isLoading) return <div className="flex h-[50vh] items-center justify-center text-muted-foreground">Initializing Fraud Engine...</div>;
@@ -31,6 +35,12 @@ export default function FraudEngine() {
           <h1 className="text-3xl font-bold tracking-tight">Fraud Detection Engine</h1>
           <p className="text-muted-foreground mt-1">Heuristic-based anomaly and abuse detection.</p>
         </div>
+        <button 
+          onClick={() => refetch()} 
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium border rounded-xl hover:bg-muted transition-colors"
+        >
+          <RefreshCcw className="w-4 h-4" /> Refresh Data
+        </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">

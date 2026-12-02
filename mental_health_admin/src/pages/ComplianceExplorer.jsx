@@ -1,8 +1,7 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { ShieldCheck, History, UserCog, Lock } from 'lucide-react';
+import { ShieldCheck, History, Lock } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function ComplianceExplorer() {

@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../features/expert_dashboard/presentation/pages/expert_dashboard_screen.dart';
+import '../../features/profile/presentation/pages/profile_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'psychiatrist_home.dart';
-import 'counselor_home.dart';
-import 'business_coach_home.dart';
-import 'buddy_home.dart';
 import 'provider_clients_screen.dart';
-import 'provider_schedule_screen.dart';
 import 'provider_earnings_screen.dart';
 
 const _orange = Color(0xFFFF6B35);
@@ -37,6 +34,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Patients', Icons.people_outline, Icons.people_rounded),
           _NavItem('Schedule', Icons.calendar_today_outlined, Icons.calendar_today_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
       case 'counselor':
         return const [
@@ -44,6 +42,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Clients', Icons.people_outline, Icons.people_rounded),
           _NavItem('Sessions', Icons.event_outlined, Icons.event_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
       case 'mentor':
         return const [
@@ -51,6 +50,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Mentees', Icons.people_outline, Icons.people_rounded),
           _NavItem('Sessions', Icons.event_outlined, Icons.event_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
       case 'business_coach':
         return const [
@@ -58,6 +58,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Clients', Icons.people_outline, Icons.people_rounded),
           _NavItem('Sessions', Icons.event_outlined, Icons.event_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
       case 'buddy':
         return const [
@@ -65,6 +66,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Connections', Icons.favorite_border_rounded, Icons.favorite_rounded),
           _NavItem('Sessions', Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
       default:
         return const [
@@ -72,6 +74,7 @@ class _ProviderShellState extends State<ProviderShell> {
           _NavItem('Clients', Icons.people_outline, Icons.people_rounded),
           _NavItem('Schedule', Icons.calendar_today_outlined, Icons.calendar_today_rounded),
           _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+          _NavItem('Profile', Icons.person_outline, Icons.person_rounded),
         ];
     }
   }
@@ -81,6 +84,7 @@ class _ProviderShellState extends State<ProviderShell> {
     ProviderClientsScreen(role: widget.role),
     ProviderScheduleScreen(role: widget.role),
     ProviderEarningsScreen(role: widget.role),
+    const ProfileScreen(),
   ];
 
   Widget _homeScreen() {
@@ -145,5 +149,58 @@ class _ProviderShellState extends State<ProviderShell> {
         ),
       ),
     );
+  }
+}
+
+class ProviderScheduleScreen extends StatelessWidget {
+  final String role;
+  const ProviderScheduleScreen({super.key, required this.role});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Schedule')),
+      body: Center(child: Text('Schedule Screen for $role')),
+    );
+  }
+}
+
+class PsychiatristHome extends StatelessWidget {
+  final Function(int) onTabSwitch;
+  const PsychiatristHome({super.key, required this.onTabSwitch});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpertDashboardScreen(onTabSwitch: onTabSwitch);
+  }
+}
+
+class CounselorHome extends StatelessWidget {
+  final Function(int) onTabSwitch;
+  const CounselorHome({super.key, required this.onTabSwitch});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpertDashboardScreen(onTabSwitch: onTabSwitch);
+  }
+}
+
+class BusinessCoachHome extends StatelessWidget {
+  final Function(int) onTabSwitch;
+  const BusinessCoachHome({super.key, required this.onTabSwitch});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpertDashboardScreen(onTabSwitch: onTabSwitch);
+  }
+}
+
+class BuddyHome extends StatelessWidget {
+  final Function(int) onTabSwitch;
+  const BuddyHome({super.key, required this.onTabSwitch});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpertDashboardScreen(onTabSwitch: onTabSwitch);
   }
 }

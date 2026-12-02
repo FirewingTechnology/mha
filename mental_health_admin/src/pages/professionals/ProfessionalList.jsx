@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import API from '../../api/axios';
 import { toast } from 'react-toastify';
 import { CheckCircleIcon, XCircleIcon, TrashIcon } from '@heroicons/react/24/outline';
@@ -7,23 +7,27 @@ export default function ProfessionalList({ role, title, color }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = useCallback(async () => {
     try {
       const res = await API.get(`/api/professionals/all?role=${role}&limit=100`);
       if (res.data.success) {
         setData(res.data.data);
       }
     } catch (err) {
+      console.error(err);
       toast.error('Failed to load ' + title);
     } finally {
       setLoading(false);
     }
-  };
+  }, [role, title]);
 
   useEffect(() => {
-    fetchData();
-  }, [role]);
+    const timer = setTimeout(() => {
+      setLoading(true);
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchData]);
 
   const handleApprove = async (id, action) => {
     try {
@@ -44,15 +48,15 @@ export default function ProfessionalList({ role, title, color }) {
   const handleDelete = async (id) => {
     if(!window.confirm('Are you sure you want to delete this profile?')) return;
     try {
-      // using the generic delete route if it exists, otherwise role specific
       let route = '';
       if(role === 'psychiatrist') route = `/api/doctor/${id}`;
-      else route = `/api/counselors/${id}`; // fallback, you may need specific routes
+      else route = `/api/counselors/${id}`;
 
       await API.delete(route);
       toast.success('Deleted successfully');
       fetchData();
     } catch (err) {
+      console.error(err);
       toast.error('Failed to delete');
     }
   };

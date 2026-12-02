@@ -8,6 +8,9 @@ class User {
   final bool? isActive;
   final bool? isEmailVerified;
   final String? profilePicture;
+  final String? patientId;
+  final String? psychiatristId;
+  final String? counselorId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -21,6 +24,9 @@ class User {
     this.isActive,
     this.isEmailVerified,
     this.profilePicture,
+    this.patientId,
+    this.psychiatristId,
+    this.counselorId,
     this.createdAt,
     this.updatedAt,
   });
@@ -36,6 +42,9 @@ class User {
       isActive: json['is_active'] ?? json['isActive'] ?? true,
       isEmailVerified: json['is_email_verified'] ?? json['isEmailVerified'] ?? false,
       profilePicture: json['profile_picture'] ?? json['profilePicture'],
+      patientId: json['patient_id'] ?? json['patientId'],
+      psychiatristId: json['psychiatrist_id'] ?? json['psychiatristId'] ?? json['doctorId'],
+      counselorId: json['counselor_id'] ?? json['counselorId'],
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : 
                  json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
       updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : 
@@ -54,6 +63,9 @@ class User {
       if (isActive != null) 'is_active': isActive,
       if (isEmailVerified != null) 'is_email_verified': isEmailVerified,
       if (profilePicture != null) 'profile_picture': profilePicture,
+      if (patientId != null) 'patient_id': patientId,
+      if (psychiatristId != null) 'psychiatrist_id': psychiatristId,
+      if (counselorId != null) 'counselor_id': counselorId,
       if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
     };
@@ -69,6 +81,9 @@ class User {
     bool? isActive,
     bool? isEmailVerified,
     String? profilePicture,
+    String? patientId,
+    String? psychiatristId,
+    String? counselorId,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -82,6 +97,9 @@ class User {
       isActive: isActive ?? this.isActive,
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       profilePicture: profilePicture ?? this.profilePicture,
+      patientId: patientId ?? this.patientId,
+      psychiatristId: psychiatristId ?? this.psychiatristId,
+      counselorId: counselorId ?? this.counselorId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

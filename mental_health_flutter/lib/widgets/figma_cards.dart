@@ -238,11 +238,11 @@ class DoctorCardFigma extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: availabilityStatus.toLowerCase() == 'available'
+                  color: (availabilityStatus.toLowerCase() == 'available' || availabilityStatus.toLowerCase() == 'online')
                       ? ThemeConfig.statusAvailable.withValues(alpha: 0.15)
                       : ThemeConfig.statusOffline.withValues(alpha: 0.15),
                   border: Border.all(
-                    color: availabilityStatus.toLowerCase() == 'available'
+                    color: (availabilityStatus.toLowerCase() == 'available' || availabilityStatus.toLowerCase() == 'online')
                         ? ThemeConfig.statusAvailable.withValues(alpha: 0.3)
                         : ThemeConfig.statusOffline.withValues(alpha: 0.3),
                     width: 1,
@@ -254,7 +254,7 @@ class DoctorCardFigma extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: availabilityStatus.toLowerCase() == 'available'
+                    color: (availabilityStatus.toLowerCase() == 'available' || availabilityStatus.toLowerCase() == 'online')
                         ? ThemeConfig.statusAvailable
                         : ThemeConfig.statusOffline,
                   ),

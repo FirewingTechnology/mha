@@ -1,0 +1,30 @@
+# Backend Secrets & Local Env
+.env
+.env.*
+!.env.example
+*.ini
+!config.ini
+config_local.ini
+
+# Python bytecode & environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads & logs
+*.log
+logs/
+uploads/

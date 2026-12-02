@@ -1,6 +1,5 @@
-import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Shield, Key, UserCheck } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Shield, UserCheck } from 'lucide-react';
 
 export default function RoleManagement() {
   const roles = [

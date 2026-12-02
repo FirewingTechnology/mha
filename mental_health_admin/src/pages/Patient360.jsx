@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import API from '../api/axios';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { User, Wallet, Activity, MessageSquare, Phone, BookOpen, Star, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 

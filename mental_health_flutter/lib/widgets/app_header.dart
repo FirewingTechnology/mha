@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/theme_config.dart';
 
 import 'app_logo.dart';
-import '../screens/patient/wallet_screen_v2.dart';
+import '../features/wallet/presentation/pages/wallet_screen.dart';
 
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -48,7 +48,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const WalletScreenV2()),
+                    MaterialPageRoute(builder: (context) => const WalletScreen()),
                   );
                 },
                 tooltip: 'Wallet',
@@ -82,7 +82,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const WalletScreenV2()),
+                MaterialPageRoute(builder: (context) => const WalletScreen()),
               );
             },
             child: Container(

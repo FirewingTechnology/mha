@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   @override
@@ -10,45 +12,158 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? aiData;
   bool isLoading = true;
+  String? errorMessage;
+
+  final AuthService _auth = AuthService();
 
   @override
   void initState() {
     super.initState();
+    _checkAuthAndLoad();
+  }
+
+  void _checkAuthAndLoad() {
+    if (!_auth.isAuthenticated) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _redirectToLogin('Please log in to access executive metrics.');
+      });
+      return;
+    }
     fetchAiInsights();
   }
 
+  void _redirectToLogin(String message) async {
+    await _auth.clearSession();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(initialMessage: message)),
+      (route) => false,
+    );
+  }
+
   Future<void> fetchAiInsights() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
     try {
-      // Assuming device is running emulator or connecting to local network
-      final response = await http.get(Uri.parse('http://10.0.2.2:8000/api/admin/ai/business-health'));
+      final uri = Uri.parse('${AuthService.baseUrl}/api/admin/ai/business-health');
+      http.Response response = await http.get(uri, headers: _auth.authHeaders);
+
+      // Handle 401/403 with automatic refresh attempt via POST /api/token/refresh
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await _auth.refreshSession();
+        if (refreshed) {
+          // Retry the request with the newly refreshed access token
+          response = await http.get(uri, headers: _auth.authHeaders);
+        } else {
+          _redirectToLogin('Session expired or unauthorized. Please re-authenticate.');
+          return;
+        }
+      }
+
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
         setState(() {
           aiData = json['data'];
           isLoading = false;
         });
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        _redirectToLogin('Session expired or unauthorized. Please re-authenticate.');
+      } else {
+        setState(() {
+          isLoading = false;
+          errorMessage = 'Server returned HTTP ${response.statusCode}: ${response.reasonPhrase}';
+        });
       }
     } catch (e) {
       setState(() {
         isLoading = false;
+        errorMessage = 'Network connection error: $e';
       });
-      print('Error fetching AI insights: $e');
     }
+  }
+
+  void _confirmLogout() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to end your executive session?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await _auth.logout();
+              _redirectToLogin('You have been logged out.');
+            },
+            child: const Text('Logout', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text('Founder Command Center')),
-        body: Center(child: CircularProgressIndicator()),
+        appBar: AppBar(
+          title: const Text('Founder Command Center'),
+          backgroundColor: Colors.indigo,
+        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
-    if (aiData == null) {
+    if (errorMessage != null || aiData == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('Founder Command Center')),
-        body: Center(child: Text('Failed to load insights. Check backend connection.')),
+        appBar: AppBar(
+          title: const Text('Founder Command Center'),
+          backgroundColor: Colors.indigo,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: fetchAiInsights,
+              tooltip: 'Retry',
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: _confirmLogout,
+              tooltip: 'Logout',
+            ),
+          ],
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                Text(
+                  errorMessage ?? 'Failed to load insights. Check backend connection.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, color: Colors.black87),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: fetchAiInsights,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry Connection'),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
@@ -57,20 +172,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Founder Command Center', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Founder Command Center', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
         backgroundColor: Colors.indigo,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: fetchAiInsights,
+            tooltip: 'Refresh Metrics',
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _confirmLogout,
+            tooltip: 'Logout',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Health Score Card
             Container(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [Colors.indigo, Colors.blueAccent]),
+                gradient: const LinearGradient(colors: [Colors.indigo, Colors.blueAccent]),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
@@ -79,17 +206,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('AI Health Score', style: TextStyle(color: Colors.white70, fontSize: 16)),
-                      SizedBox(height: 8),
-                      Text('$healthScore/100', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+                      const Text('AI Health Score', style: TextStyle(color: Colors.white70, fontSize: 16)),
+                      const SizedBox(height: 8),
+                      Text('$healthScore/100', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  Icon(Icons.health_and_safety, color: Colors.white, size: 64),
+                  const Icon(Icons.health_and_safety, color: Colors.white, size: 64),
                 ],
               ),
             ),
             
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             
             // Forecast
             Row(
@@ -98,13 +225,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Card(
                     elevation: 2,
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Icon(Icons.trending_up, color: Colors.green),
-                          SizedBox(height: 8),
-                          Text('30-Day Forecast', style: TextStyle(color: Colors.grey)),
-                          Text('₹$revForecast', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const Icon(Icons.trending_up, color: Colors.green),
+                          const SizedBox(height: 8),
+                          const Text('30-Day Forecast', style: TextStyle(color: Colors.grey)),
+                          Text('₹$revForecast', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -114,13 +241,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Card(
                     elevation: 2,
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Icon(Icons.warning_amber, color: Colors.orange),
-                          SizedBox(height: 8),
-                          Text('System Alerts', style: TextStyle(color: Colors.grey)),
-                          Text('0 Critical', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const Icon(Icons.warning_amber, color: Colors.orange),
+                          const SizedBox(height: 8),
+                          const Text('System Alerts', style: TextStyle(color: Colors.grey)),
+                          const Text('0 Critical', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -129,32 +256,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
 
-            SizedBox(height: 24),
-            Text('Strategic Summary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 12),
+            const SizedBox(height: 24),
+            const Text('Strategic Summary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
             Card(
               elevation: 1,
               child: Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Text(
                   aiData!['summary'] ?? 'No summary available.',
-                  style: TextStyle(fontSize: 16, height: 1.5),
+                  style: const TextStyle(fontSize: 16, height: 1.5),
                 ),
               ),
             ),
 
-            SizedBox(height: 24),
-            Text('Key Insights', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 12),
+            const SizedBox(height: 24),
+            const Text('Key Insights', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
             ...List<Widget>.generate((aiData!['insights'] as List? ?? []).length, (index) {
               return Padding(
-                padding: EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.circle, size: 10, color: Colors.indigo),
-                    SizedBox(width: 8),
-                    Expanded(child: Text(aiData!['insights'][index], style: TextStyle(fontSize: 15))),
+                    const Icon(Icons.circle, size: 10, color: Colors.indigo),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(aiData!['insights'][index], style: const TextStyle(fontSize: 15))),
                   ],
                 ),
               );

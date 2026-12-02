@@ -1,0 +1,140 @@
+# ==============================================================================
+# NIVARA Backend — Production Cloud Deployment Descriptor (Render)
+# ==============================================================================
+# Architecture: Persistent container service with health checks & env declarations.
+# Note: Requires a non-sleeping tier (e.g., 'starter' or 'standard') to prevent
+# container sleep during crisis handling or active WebSockets/telehealth sessions.
+# ==============================================================================
+
+services:
+  - type: web
+    name: nivara-backend
+    env: python
+    runtime: python-3.11
+    plan: starter # Non-sleeping tier: ensures zero cold starts for crisis & telehealth
+    region: singapore # Low latency region for Indian & SE Asian traffic
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2
+    healthCheckPath: /health
+    autoDeploy: false # Manual owner approval recommended for production releases
+    envVars:
+      # Runtime & Network
+      - key: ENVIRONMENT
+        value: production
+      - key: PORT
+        value: 10000
+      - key: HOST
+        value: 0.0.0.0
+      - key: ALLOWED_ORIGINS
+        sync: false # e.g. https://admin.nivara.in,https://nivara.in
+
+      # Datastores
+      - key: DATABASE_AUTHORITY
+        value: MONGODB_PRIMARY
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: REDIS_SOCKETIO_URL
+        sync: false
+      - key: ENABLE_REDIS_SOCKETIO
+        value: "true"
+
+      # Mandatory Cryptographic Secrets (Generated with secure high entropy)
+      - key: SECRET_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: JWE_SECRET_KEY
+        sync: false
+      - key: FERNET_SECRET
+        sync: false
+
+      # Payment & FinTech (Razorpay)
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: PLATFORM_COMMISSION_PERCENT
+        value: "15"
+
+      # Telehealth Audio/Video (ZegoCloud)
+      - key: ZEGO_APP_ID
+        sync: false
+      - key: ZEGO_SERVER_SECRET
+        sync: false
+
+      # AI Services
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+      # Asset Storage & Telemetry
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: SLACK_WEBHOOK_URL
+        sync: false
+
+  # Background Outbox Synchronization Worker (MongoDB -> PostgreSQL)
+  - type: worker
+    name: nivara-outbox-worker
+    env: python
+    runtime: python-3.11
+    plan: starter
+    region: singapore
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python -m app.db.mongo_outbox.mongo_outbox_worker
+    autoDeploy: false
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_AUTHORITY
+        value: MONGODB_PRIMARY
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: OUTBOX_POLL_INTERVAL_SECONDS
+        value: "5"
+      - key: SECRET_KEY
+        sync: false
+      - key: FERNET_SECRET
+        sync: false
+      - key: JWE_SECRET_KEY
+        sync: false
+
+  # Daily Dry-Run Financial Ledger Reconciliation Cron
+  - type: cron
+    name: nivara-reconcile-ledger
+    env: python
+    runtime: python-3.11
+    schedule: "0 2 * * *"
+    region: singapore
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python -m app.db.dual_write.reconcile_financial_ledger
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_AUTHORITY
+        value: MONGODB_PRIMARY
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: FERNET_SECRET
+        sync: false
+      - key: JWE_SECRET_KEY
+        sync: false

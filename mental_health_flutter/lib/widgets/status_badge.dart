@@ -19,7 +19,9 @@ class StatusBadge extends StatelessWidget {
   Color _getStatusColor() {
     switch (status.toLowerCase()) {
       case 'available':
+      case 'online':
         return ThemeConfig.statusAvailable;
+      case 'busy':
       case 'in_session':
       case 'in-session':
       case 'in session':

@@ -1,7 +1,6 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { BrainCircuit, TrendingUp, AlertTriangle, Activity, Target } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 

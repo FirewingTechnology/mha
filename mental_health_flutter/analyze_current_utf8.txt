@@ -1,0 +1,109 @@
+﻿Analyzing mental_health_flutter...                              
+
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\config\app_config.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\config\app_config.dart:2:8 - unused_import
+warning - Unused import: '../../features/session/presentation/pages/active_session_screen.dart' - lib\core\router\patient_shell.dart:6:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/ai_companion/data/repositories/ai_repository_impl.dart' - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\ai_companion\data\repositories\ai_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\features\auth\data\models\user_model.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\features\auth\data\models\user_model.dart:2:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/repositories/auth_repository_impl.dart' - lib\features\auth\data\repositories\auth_repository_impl.dart:2:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\auth\presentation\controllers\auth_controller.dart:4:8 - unused_import
+warning - Duplicate import - lib\features\auth\presentation\pages\splash_screen.dart:6:8 - duplicate_import
+warning - Duplicate import - lib\features\auth\presentation\pages\universal_login_screen.dart:7:8 - duplicate_import
+   info - The local variable '_isLoading' starts with an underscore - lib\features\auth\presentation\pages\universal_login_screen.dart:143:11 - no_leading_underscores_for_local_identifiers
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\auth\presentation\pages\universal_login_screen.dart:223:7 - deprecated_member_use
+warning - Duplicate import - lib\features\auth\presentation\pages\workspace_selector_screen.dart:7:8 - duplicate_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\chat\data\repositories\chat_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/chat/data/repositories/chat_repository_impl.dart' - lib\features\chat\data\repositories\chat_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\chat\data\repositories\chat_repository_impl.dart:7:8 - duplicate_import
+   info - Missing type annotation - lib\features\chat\presentation\pages\chat_detail_screen.dart:106:30 - strict_top_level_inference
+   info - Missing type annotation - lib\features\chat\presentation\pages\chat_rooms_screen.dart:75:29 - strict_top_level_inference
+   info - Parameter 'key' could be a super parameter - lib\features\community\presentation\pages\community_screen.dart:4:9 - use_super_parameters
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\discover\data\repositories\discover_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/discover/data/repositories/discover_repository_impl.dart' - lib\features\discover\data\repositories\discover_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\discover\data\repositories\discover_repository_impl.dart:7:8 - duplicate_import
+warning - Duplicate import - lib\features\discover\presentation\pages\discover_screen.dart:10:8 - duplicate_import
+  error - The getter 'firstName' isn't defined for the type 'ExpertModel' - lib\features\home\presentation\pages\home_screen.dart:187:30 - undefined_getter
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\notifications\data\repositories\notification_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/notifications/data/repositories/notification_repository_impl.dart' - lib\features\notifications\data\repositories\notification_repository_impl.dart:5:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\payments\data\repositories\payments_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/payments/data/repositories/payments_repository_impl.dart' - lib\features\payments\data\repositories\payments_repository_impl.dart:5:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/payments/presentation/controllers/payments_controller.dart' - lib\features\payments\presentation\controllers\payments_controller.dart:6:8 - unused_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\profile\data\repositories\profile_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/profile/data/repositories/profile_repository_impl.dart' - lib\features\profile\data\repositories\profile_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\profile\data\repositories\profile_repository_impl.dart:7:8 - duplicate_import
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\profile\presentation\controllers\profile_controller.dart:53:45 - argument_type_not_assignable
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\profile\presentation\controllers\profile_controller.dart:67:55 - argument_type_not_assignable
+  error - The getter 'profileImage' isn't defined for the type 'User' - lib\features\profile\presentation\pages\profile_screen.dart:28:68 - undefined_getter
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\session\data\repositories\session_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/session/data/repositories/session_repository_impl.dart' - lib\features\session\data\repositories\session_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\session\data\repositories\session_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: '../../../../core/network/api_client.dart' - lib\features\wallet\data\repositories\wallet_repository_impl.dart:4:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/data/repositories/wallet_repository_impl.dart' - lib\features\wallet\data\repositories\wallet_repository_impl.dart:6:8 - unused_import
+warning - Duplicate import - lib\features\wallet\data\repositories\wallet_repository_impl.dart:7:8 - duplicate_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/presentation/controllers/wallet_controller.dart' - lib\features\wallet\presentation\controllers\wallet_controller.dart:5:8 - unused_import
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\wallet\presentation\controllers\wallet_controller.dart:83:45 - argument_type_not_assignable
+  error - The argument type 'String?' can't be assigned to the parameter type 'String'.  - lib\features\wallet\presentation\controllers\wallet_controller.dart:97:46 - argument_type_not_assignable
+warning - Duplicate import - lib\features\wallet\presentation\pages\wallet_screen.dart:8:8 - duplicate_import
+warning - 'profilesSampleRate' is experimental and could be removed or changed at any time - lib\main.dart:13:15 - experimental_member_use
+warning - Unused import: 'appointment_model.dart' - lib\models\models.dart:1:8 - unused_import
+warning - Unused import: 'chat_model.dart' - lib\models\models.dart:2:8 - unused_import
+warning - Unused import: 'payment_model.dart' - lib\models\models.dart:3:8 - unused_import
+warning - Unused import: 'professional_model.dart' - lib\models\models.dart:4:8 - unused_import
+warning - Unused import: 'user_model.dart' - lib\models\models.dart:5:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/wallet/data/models/wallet_model.dart' - lib\models\models.dart:6:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\models\user_model.dart:1:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\models\user_model.dart:2:8 - unused_import
+warning - The value of the field '_dateOfBirth' isn't used - lib\screens\auth\patient_register_screen.dart:31:13 - unused_field
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\auth\universal_login_screen.dart:247:7 - deprecated_member_use
+warning - Unused import: 'package:mental_health_flutter/features/auth/data/models/user_model.dart' - lib\screens\chat\enhanced_chat_detail_screen.dart:2:8 - unused_import
+warning - Unused import: 'package:mental_health_flutter/models/user_model.dart' - lib\screens\chat\enhanced_chat_detail_screen.dart:3:8 - unused_import
+warning - The value of the field '_isRequestSent' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:36:8 - unused_field
+warning - The value of the field '_roomId' isn't used - lib\screens\chat\enhanced_chat_detail_screen.dart:39:11 - unused_field
+warning - The declaration '_acceptRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:100:16 - unused_element
+warning - The declaration '_rejectRequest' isn't referenced - lib\screens\chat\enhanced_chat_detail_screen.dart:113:16 - unused_element
+   info - Don't use 'BuildContext's across async gaps - lib\screens\chat\enhanced_chat_detail_screen.dart:119:21 - use_build_context_synchronously
+warning - The value of the field '_reason' isn't used - lib\screens\patient\appointment_booking_screen.dart:23:11 - unused_field
+warning - The value of the field '_textDark' isn't used - lib\screens\patient\appointments_screen.dart:37:16 - unused_field
+warning - The value of the field '_textMid' isn't used - lib\screens\patient\appointments_screen.dart:38:16 - unused_field
+warning - The value of the local variable 'sessions' isn't used - lib\screens\patient\appointments_screen.dart:113:11 - unused_local_variable
+   info - Don't use 'BuildContext's across async gaps - lib\screens\patient\assessment_screen.dart:143:33 - use_build_context_synchronously
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:345:21 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\patient\assessment_screen.dart:346:21 - deprecated_member_use
+warning - Unused import: '../../widgets/empty_state.dart' - lib\screens\patient\chat_list_screen.dart:9:8 - unused_import
+warning - The declaration '_purple' isn't referenced - lib\screens\patient\chat_list_screen.dart:39:7 - unused_element
+   info - Don't invoke 'print' in production code - lib\screens\patient\chat_list_screen.dart:116:7 - avoid_print
+warning - The declaration '_formatTime' isn't referenced - lib\screens\patient\chat_with_psychiatrist_screen.dart:221:10 - unused_element
+warning - The value of the field '_availability' isn't used - lib\screens\patient\doctor_availability_calendar_screen.dart:27:28 - unused_field
+warning - The value of the local variable 'firstDay' isn't used - lib\screens\patient\doctor_availability_calendar_screen.dart:100:11 - unused_local_variable
+warning - Unused import: '../../models/appointment_model.dart' - lib\screens\patient\doctor_profile_screen.dart:6:8 - unused_import
+warning - The left operand can't be null, so the right operand is never executed - lib\screens\patient\doctor_profile_screen.dart:273:59 - dead_null_aware_expression
+warning - The left operand can't be null, so the right operand is never executed - lib\screens\patient\doctor_profile_screen.dart:307:60 - dead_null_aware_expression
+warning - Unused import: 'dart:convert' - lib\screens\patient\find_professional_screen.dart:3:8 - unused_import
+warning - Unused import: 'package:http/http.dart' - lib\screens\patient\find_professional_screen.dart:4:8 - unused_import
+   info - Don't invoke 'print' in production code - lib\screens\patient\find_professional_screen.dart:140:7 - avoid_print
+   info - Parameter 'key' could be a super parameter - lib\screens\patient\prescriptions_screen.dart:11:9 - use_super_parameters
+   info - 'Share' is deprecated and shouldn't be used. Use SharePlus instead - lib\screens\patient\prescriptions_screen.dart:110:15 - deprecated_member_use
+   info - 'shareXFiles' is deprecated and shouldn't be used. Use SharePlus.instance.share() instead - lib\screens\patient\prescriptions_screen.dart:110:21 - deprecated_member_use
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\prescriptions_screen.dart:305:48 - unnecessary_null_comparison
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:306:52 - unnecessary_non_null_assertion
+warning - The operand can't be 'null', so the condition is always 'true' - lib\screens\patient\prescriptions_screen.dart:396:44 - unnecessary_null_comparison
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:397:43 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\patient\prescriptions_screen.dart:399:53 - unnecessary_non_null_assertion
+   info - Don't invoke 'print' in production code - lib\screens\patient\progress_chart_screen.dart:124:7 - avoid_print
+warning - The value of the field '_availability' isn't used - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:27:28 - unused_field
+warning - The value of the local variable 'firstDay' isn't used - lib\screens\patient\psychiatrist_availability_calendar_screen.dart:100:11 - unused_local_variable
+warning - Unused import: '../../models/appointment_model.dart' - lib\screens\patient\psychiatrist_profile_screen.dart:6:8 - unused_import
+warning - The value of the field '_isLoading' isn't used - lib\screens\patient\user_dashboard_v2.dart:70:8 - unused_field
+   info - The private field _buddies could be 'final' - lib\screens\patient\user_dashboard_v2.dart:76:17 - prefer_final_fields
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:101:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:120:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:142:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:164:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\screens\patient\user_dashboard_v2.dart:171:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\professional_dashboard_service.dart:194:7 - avoid_print
+   info - Parameter 'key' could be a super parameter - lib\widgets\custom_text_field.dart:16:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\empty_state.dart:9:9 - use_super_parameters
+

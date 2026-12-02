@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import ProfessionalList from './ProfessionalList';
 
 export default function ProfessionalsManagement() {

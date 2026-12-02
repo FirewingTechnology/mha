@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: 'https://mental-health-backend-5mt2.onrender.com', // Reverted to deployed backend
-  timeout: 60000, // 60 seconds timeout to account for Render free tier cold-start delays
+  baseURL: import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com',
+  timeout: 60000,
 });
 
 API.interceptors.request.use((req) => {
@@ -18,8 +18,10 @@ API.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       // Token is invalid or expired
-      localStorage.removeItem('adminToken');
-      window.location.href = '/login';
+      if (error.config && !error.config.url.includes('/login')) {
+        localStorage.removeItem('adminToken');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

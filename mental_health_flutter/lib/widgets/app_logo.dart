@@ -23,7 +23,7 @@ class AppLogo extends StatelessWidget {
             width: size,
             height: size,
             child: Image.asset(
-              'assets/images/Inouraa_logo_black.png',
+              'assets/images/nivara_logo.png',
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return SizedBox(
@@ -72,7 +72,7 @@ class AppLogoCompact extends StatelessWidget {
         width: size,
         height: size,
         child: Image.asset(
-          'assets/images/Inouraa_logo_black.png',
+          'assets/images/nivara_logo.png',
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {
             return const Icon(

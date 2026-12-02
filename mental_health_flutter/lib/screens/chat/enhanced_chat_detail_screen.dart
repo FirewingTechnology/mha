@@ -31,10 +31,8 @@ class EnhancedChatDetailScreen extends StatefulWidget {
 class _EnhancedChatDetailScreenState extends State<EnhancedChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
   final List<ChatMessage> _messages = [];
-  bool _isRequestSent = false;
   bool _isRequestAccepted = false;
   bool _isRequestPending = false;
-  String? _roomId;
 
   @override
   void initState() {
@@ -86,37 +84,11 @@ class _EnhancedChatDetailScreenState extends State<EnhancedChatDetailScreen> {
     try {
       await widget.chatService.sendChatRequest(widget.userId, widget.userName);
       setState(() {
-        _isRequestSent = true;
         _isRequestPending = true;
       });
       _showSnackBar('Chat request sent to ${widget.userName}');
     } catch (e) {
       _showSnackBar('Failed to send request: $e');
-    }
-  }
-
-  Future<void> _acceptRequest() async {
-    try {
-      await widget.chatService.acceptChatRequest('request_id', widget.userId);
-      setState(() {
-        _isRequestAccepted = true;
-        _isRequestPending = false;
-      });
-      _showSnackBar('Chat request accepted!');
-    } catch (e) {
-      _showSnackBar('Failed to accept request: $e');
-    }
-  }
-
-  Future<void> _rejectRequest() async {
-    try {
-      await widget.chatService.rejectChatRequest('request_id', widget.userId);
-      setState(() {
-        _isRequestPending = false;
-      });
-      Navigator.pop(context);
-    } catch (e) {
-      _showSnackBar('Failed to reject request: $e');
     }
   }
 

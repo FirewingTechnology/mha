@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Calendar, Clock, Video, XCircle } from 'lucide-react';
 import io from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com';
 
 export default function MedicalOpsCenter() {
   const [liveSessions, setLiveSessions] = useState([]);
-  const [stats, setStats] = useState({ today: 45, missed: 2, cancelled: 4 });
+  const [stats] = useState({ today: 45, missed: 2, cancelled: 4 });
 
   useEffect(() => {
     const socket = io(SOCKET_URL, { path: '/socket.io' });
