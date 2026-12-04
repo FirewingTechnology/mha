@@ -20,7 +20,6 @@ class AppLogo extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: size,
             height: size,
             child: Image.asset(
               'assets/images/nivara_logo.png',
@@ -72,7 +71,7 @@ class AppLogoCompact extends StatelessWidget {
         width: size,
         height: size,
         child: Image.asset(
-          'assets/images/nivara_logo.png',
+          'assets/images/nivara_icon.png',
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {
             return const Icon(

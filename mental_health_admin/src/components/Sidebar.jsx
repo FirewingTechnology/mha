@@ -105,11 +105,12 @@ export default function Sidebar() {
 
   return (
     <div className="w-64 bg-card border-r h-screen flex flex-col fixed left-0 top-0 text-foreground shadow-sm">
-      <div className="h-16 flex items-center px-6 border-b border-border bg-card">
-        <BrainCircuit className="w-6 h-6 text-primary mr-2" />
-        <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-          NIVARA
-        </h1>
+      <div className="h-16 flex items-center px-5 border-b border-border bg-card">
+        <img
+          src="/nivara-logo.png"
+          alt="NIVARA"
+          className="h-10 w-auto object-contain"
+        />
       </div>
 
       <div className="px-4 py-3 border-b">

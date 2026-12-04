@@ -73,10 +73,11 @@ export function Navbar() {
         <div className="container mx-auto px-6 lg:px-12">
           <div className="relative flex items-center justify-between rounded-full px-6 py-3 bg-white/90 dark:bg-[#112019]/90 backdrop-blur-xl border border-emerald-900/10 dark:border-emerald-500/20 shadow-[0_8px_30px_rgba(16,185,129,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)]">
             <Link href="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-md">
-                <HeartPulse className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-heading font-bold text-xl tracking-wide text-foreground">NIVARA</span>
+              <img
+                src="/nivara-logo.png"
+                alt="NIVARA — Your Mental Wellness Companion"
+                className="h-9 sm:h-10 w-auto object-contain dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-xl"
+              />
             </Link>
             <div className="hidden lg:flex items-center gap-4 text-sm font-medium text-foreground/80">
               <span className="px-3 py-1">Home</span>
@@ -103,10 +104,11 @@ export function Navbar() {
           
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 group z-20">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-md shadow-emerald-700/20 relative overflow-hidden group-hover:scale-105 transition-transform">
-              <HeartPulse className="w-5 h-5 text-white relative z-10" />
-            </div>
-            <span className="font-heading font-bold text-xl tracking-wide text-foreground">NIVARA</span>
+            <img
+              src="/nivara-logo.png"
+              alt="NIVARA — Your Mental Wellness Companion"
+              className="h-9 sm:h-10 w-auto object-contain group-hover:scale-[1.02] transition-transform dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-xl"
+            />
           </Link>
 
           {/* Desktop Nav */}

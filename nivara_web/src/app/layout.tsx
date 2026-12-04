@@ -47,7 +47,7 @@ export default function RootLayout({
                   "@type": "MedicalOrganization",
                   "name": "NIVARA",
                   "url": "https://nivara.in",
-                  "logo": "https://nivara.in/logo.png",
+                  "logo": "https://nivara.in/nivara-logo.png",
                   "description": "India's Next-Generation Live Human Expertise Marketplace.",
                   "sameAs": [
                     "https://twitter.com/nivara"

@@ -10,11 +10,12 @@ export function Footer() {
       <div className="container relative z-10 mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
           <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2 mb-6">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-brand-secondary to-brand-accent flex items-center justify-center text-foreground font-bold text-2xl">
-                N
-              </div>
-              <span className="font-heading font-bold text-2xl tracking-wide text-foreground">NIVARA</span>
+            <Link href="/" className="inline-flex items-center mb-6">
+              <img
+                src="/nivara-logo.png"
+                alt="NIVARA — Your Mental Wellness Companion"
+                className="h-11 w-auto object-contain bg-white/95 px-3 py-1.5 rounded-xl shadow-sm"
+              />
             </Link>
             <p className="text-muted-foreground text-sm max-w-xs mb-8 leading-relaxed">
               India's Next-Generation Live Human Expertise Marketplace. Talk to verified professionals across 50+ categories instantly via chat, voice, or video.
