@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+@theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -90,6 +90,7 @@
     --brand-primary: #1C3B30;
     --brand-secondary: #2E7D63;
     --brand-accent: #5E81AC;
+    --brand-glow: rgba(16, 185, 129, 0.28);
     --background: 152 24% 97.5%;
     --foreground: 160 35% 12%;
     --card: 0 0% 100%;
@@ -127,30 +128,70 @@
 
   :root[data-brand-theme="violet"] {
     --brand-primary: #4B1D95;
-    --brand-secondary: #7C3AED;
-    --brand-accent: #A855F7;
+    --brand-secondary: #8B5CF6;
+    --brand-accent: #C084FC;
+    --brand-glow: rgba(139, 92, 246, 0.32);
     --ring: 263 83% 58%;
+  }
+
+  .dark[data-brand-theme="violet"] {
+    --background: 262 34% 7%;
+    --card: 262 30% 10.5%;
+    --muted: 262 24% 17%;
+    --secondary: 262 24% 15%;
+    --border: 262 22% 18%;
+    --input: 262 22% 18%;
   }
 
   :root[data-brand-theme="lotus"] {
     --brand-primary: #9D174D;
     --brand-secondary: #EC4899;
     --brand-accent: #F472B6;
+    --brand-glow: rgba(236, 72, 153, 0.32);
     --ring: 330 81% 60%;
+  }
+
+  .dark[data-brand-theme="lotus"] {
+    --background: 330 30% 7%;
+    --card: 330 26% 10.5%;
+    --muted: 330 22% 17%;
+    --secondary: 330 22% 15%;
+    --border: 330 20% 18%;
+    --input: 330 20% 18%;
   }
 
   :root[data-brand-theme="amber"] {
     --brand-primary: #B45309;
     --brand-secondary: #F59E0B;
     --brand-accent: #FB923C;
+    --brand-glow: rgba(245, 158, 11, 0.32);
     --ring: 38 92% 50%;
+  }
+
+  .dark[data-brand-theme="amber"] {
+    --background: 32 30% 7%;
+    --card: 32 26% 10.5%;
+    --muted: 32 22% 17%;
+    --secondary: 32 22% 15%;
+    --border: 32 20% 18%;
+    --input: 32 20% 18%;
   }
 
   :root[data-brand-theme="teal"] {
     --brand-primary: #0F766E;
     --brand-secondary: #14B8A6;
     --brand-accent: #38BDF8;
+    --brand-glow: rgba(20, 184, 166, 0.32);
     --ring: 173 80% 40%;
+  }
+
+  .dark[data-brand-theme="teal"] {
+    --background: 176 34% 7%;
+    --card: 176 28% 10.5%;
+    --muted: 176 22% 17%;
+    --secondary: 176 22% 15%;
+    --border: 176 20% 18%;
+    --input: 176 20% 18%;
   }
 }
 

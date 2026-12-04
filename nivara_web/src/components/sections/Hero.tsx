@@ -11,13 +11,13 @@ export function Hero() {
       
       {/* 1. Luminous Biophilic Atmosphere Background */}
       {/* Top Center Radiant Sun-Mist Aura */}
-      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[850px] h-[550px] bg-gradient-to-b from-emerald-500/15 via-teal-500/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[850px] h-[550px] bg-gradient-to-b from-brand-secondary/20 via-brand-accent/10 to-transparent rounded-full blur-[140px] pointer-events-none" />
 
       {/* Left Wing Ambient Jade Glow */}
-      <div className="absolute top-1/3 -left-20 w-[550px] h-[550px] bg-emerald-600/10 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute top-1/3 -left-20 w-[550px] h-[550px] bg-brand-secondary/15 rounded-full blur-[150px] pointer-events-none" />
 
       {/* Right Wing Ambient Sky / Turquoise Glow */}
-      <div className="absolute top-1/3 -right-20 w-[550px] h-[550px] bg-teal-500/10 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute top-1/3 -right-20 w-[550px] h-[550px] bg-brand-accent/15 rounded-full blur-[150px] pointer-events-none" />
 
       {/* Bottom Grounding Soft Dawn Amber Whisper */}
       <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-amber-500/5 rounded-full blur-[130px] pointer-events-none" />
@@ -53,7 +53,7 @@ export function Hero() {
               ease: "easeInOut",
               delay: pt.delay,
             }}
-            className="absolute rounded-full bg-emerald-400/40 blur-[1px]"
+            className="absolute rounded-full bg-brand-secondary/40 blur-[1px]"
             style={{
               top: pt.top,
               left: pt.left,

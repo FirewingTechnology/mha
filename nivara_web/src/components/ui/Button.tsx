@@ -19,11 +19,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = "relative inline-flex items-center justify-center font-medium transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-brand-secondary focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none rounded-full overflow-hidden group";
     
     const variants = {
-      primary: "bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white hover:from-emerald-500 hover:to-teal-500 shadow-[0_4px_20px_rgba(16,185,129,0.25)] hover:shadow-[0_6px_25px_rgba(16,185,129,0.4)]",
-      secondary: "bg-emerald-700 text-white hover:bg-emerald-800 shadow-md shadow-emerald-900/10",
-      glass: "bg-white/80 dark:bg-white/10 backdrop-blur-md border border-emerald-900/10 dark:border-white/15 text-foreground hover:bg-white dark:hover:bg-white/20 shadow-sm",
-      outline: "bg-card text-foreground border border-emerald-900/15 dark:border-white/15 shadow-sm hover:bg-muted",
-      ghost: "text-muted-foreground hover:text-foreground hover:bg-emerald-500/10"
+      primary: "bg-gradient-to-r from-brand-secondary via-brand-primary to-brand-secondary text-white hover:brightness-110 shadow-[0_4px_20px_var(--brand-glow)] hover:shadow-[0_6px_26px_var(--brand-glow)]",
+      secondary: "bg-brand-primary text-white hover:brightness-110 shadow-md",
+      glass: "bg-white/80 dark:bg-white/10 backdrop-blur-md border border-border text-foreground hover:bg-white dark:hover:bg-white/20 shadow-sm",
+      outline: "bg-card text-foreground border border-border shadow-sm hover:bg-muted",
+      ghost: "text-muted-foreground hover:text-foreground hover:bg-brand-secondary/10"
     };
 
     const sizes = {

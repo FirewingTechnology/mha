@@ -30,10 +30,10 @@ export function HeroContent() {
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="inline-flex items-center gap-2.5 px-4 sm:px-5 py-2 rounded-full border border-emerald-900/10 dark:border-emerald-400/20 bg-white/90 dark:bg-[#112019]/90 backdrop-blur-xl mb-6 shadow-sm shadow-emerald-900/5"
+        className="inline-flex items-center gap-2.5 px-4 sm:px-5 py-2 rounded-full border border-brand-secondary/25 bg-card/90 backdrop-blur-xl mb-6 shadow-sm"
       >
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-md shadow-emerald-500/50" />
-        <span className="text-xs sm:text-sm font-semibold tracking-wide text-emerald-800 dark:text-emerald-300">
+        <span className="w-2.5 h-2.5 rounded-full bg-brand-secondary animate-pulse" />
+        <span className="text-xs sm:text-sm font-semibold tracking-wide text-brand-secondary">
           A SAFE HARBOR FOR YOUR MIND • 100% ANONYMOUS & PRIVATE
         </span>
       </motion.div>
@@ -46,7 +46,7 @@ export function HeroContent() {
         className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-heading font-extrabold tracking-tight mb-6 leading-[1.08] text-foreground max-w-4xl"
       >
         When your mind feels <br className="hidden sm:inline" />
-        <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-500">
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-secondary via-brand-accent to-brand-secondary">
           too heavy to carry alone.
         </span>
       </motion.h1>
@@ -73,7 +73,7 @@ export function HeroContent() {
           onClick={() => router.push('/experts')} 
           variant="primary" 
           size="lg" 
-          className="w-full sm:w-auto px-8 py-4 gap-2 text-base font-semibold shadow-xl shadow-emerald-700/20 hover:shadow-emerald-700/35 transition-all"
+          className="w-full sm:w-auto px-8 py-4 gap-2 text-base font-semibold shadow-xl transition-all"
         >
           <span className="relative z-10 flex items-center gap-2">
             Talk to Someone Now <ArrowRight className="w-4 h-4" />

@@ -252,7 +252,7 @@ export function Navbar() {
                   }}
                 />
               </button>
-              <div className="absolute top-full right-0 mt-2 w-60 glass-panel rounded-xl p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 shadow-xl border border-foreground/10 before:absolute before:-top-2 before:right-0 before:w-full before:h-2">
+              <div className="absolute top-full right-0 mt-2 w-60 bg-card/95 backdrop-blur-xl rounded-xl p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 shadow-2xl border border-border before:absolute before:-top-2 before:right-0 before:w-full before:h-2 z-50">
                 <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Logo Color Theme
                 </div>
