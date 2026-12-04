@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { motion, useScroll, useMotionValueEvent, AnimatePresence } from 'framer-motion';
 import { Button } from '../ui/Button';
 import Link from 'next/link';
-import { Search, Globe, Menu, X, ChevronDown, User, HeartPulse, LogIn, Sun, Moon } from 'lucide-react';
+import { Search, Globe, Menu, X, ChevronDown, User, HeartPulse, LogIn, Sun, Moon, Palette, Check } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { BRAND_THEMES, useBrandTheme } from '../ThemeProvider';
 
 const megaMenuData = {
   platform: [
@@ -37,6 +38,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const { theme, setTheme } = useTheme();
+  const { brandTheme, setBrandTheme } = useBrandTheme();
   const [mounted, setMounted] = useState(false);
   const [language, setLanguage] = useState('English (US)');
 
@@ -233,6 +235,56 @@ export function Navbar() {
               </div>
             </div>
             
+            {/* Brand Color Theme Switcher (Logo Colors) */}
+            <div className="relative group">
+              <button
+                suppressHydrationWarning
+                className="text-foreground/75 hover:text-brand-secondary transition-colors p-2 rounded-full hover:bg-foreground/5 flex items-center gap-1.5"
+                aria-label="Change Brand Color Theme"
+                title="Logo Color Themes"
+              >
+                <Palette className="w-5 h-5" />
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-foreground/20"
+                  style={{
+                    backgroundColor:
+                      BRAND_THEMES.find((t) => t.id === brandTheme)?.secondary || '#2E7D63',
+                  }}
+                />
+              </button>
+              <div className="absolute top-full right-0 mt-2 w-60 glass-panel rounded-xl p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 shadow-xl border border-foreground/10 before:absolute before:-top-2 before:right-0 before:w-full before:h-2">
+                <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Logo Color Theme
+                </div>
+                {BRAND_THEMES.map((t) => (
+                  <button
+                    suppressHydrationWarning
+                    key={t.id}
+                    onClick={() => setBrandTheme(t.id)}
+                    className={`w-full text-left px-3 py-2 text-sm rounded-lg flex items-center justify-between transition-colors mt-0.5 ${
+                      brandTheme === t.id
+                        ? 'bg-foreground/10 text-foreground font-medium'
+                        : 'text-foreground/80 hover:bg-foreground/5'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
+                        style={{
+                          background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
+                        }}
+                      />
+                      <div>
+                        <div className="leading-tight">{t.label}</div>
+                        <div className="text-[10px] text-muted-foreground">{t.source}</div>
+                      </div>
+                    </div>
+                    {brandTheme === t.id && <Check className="w-4 h-4 text-brand-secondary shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Theme Toggle */}
             <button
               suppressHydrationWarning
@@ -297,6 +349,28 @@ export function Navbar() {
                     <div className="flex flex-col gap-3 pl-2">
                       {megaMenuData.resources.map((item, i) => (
                         <Link key={i} href={item.href} className="text-secondary-foreground text-base" onClick={() => setMobileMenuOpen(false)}>{item.title}</Link>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pt-4 border-t border-foreground/10">
+                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Logo Color Theme</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {BRAND_THEMES.map((t) => (
+                        <button
+                          key={t.id}
+                          onClick={() => setBrandTheme(t.id)}
+                          className={`px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 border transition-colors ${
+                            brandTheme === t.id
+                              ? 'border-brand-secondary bg-foreground/10 text-foreground font-medium'
+                              : 'border-foreground/10 text-muted-foreground'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: t.secondary }}
+                          />
+                          {t.label}
+                        </button>
                       ))}
                     </div>
                   </div>

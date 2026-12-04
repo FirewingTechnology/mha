@@ -16,9 +16,9 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   
-  --color-brand-primary: #1C3B30;
-  --color-brand-secondary: #2E7D63;
-  --color-brand-accent: #5E81AC;
+  --color-brand-primary: var(--brand-primary, #1C3B30);
+  --color-brand-secondary: var(--brand-secondary, #2E7D63);
+  --color-brand-accent: var(--brand-accent, #5E81AC);
   --color-brand-success: #3D9970;
   --color-brand-warning: #E09F3E;
   --color-brand-danger: #D96B6B;
@@ -87,6 +87,9 @@
 
 @layer base {
   :root {
+    --brand-primary: #1C3B30;
+    --brand-secondary: #2E7D63;
+    --brand-accent: #5E81AC;
     --background: 152 24% 97.5%;
     --foreground: 160 35% 12%;
     --card: 0 0% 100%;
@@ -120,6 +123,34 @@
     --glass-base: rgba(17, 31, 25, 0.78);
     --glass-border: rgba(255, 255, 255, 0.10);
     --glass-hover: rgba(23, 42, 34, 0.88);
+  }
+
+  :root[data-brand-theme="violet"] {
+    --brand-primary: #4B1D95;
+    --brand-secondary: #7C3AED;
+    --brand-accent: #A855F7;
+    --ring: 263 83% 58%;
+  }
+
+  :root[data-brand-theme="lotus"] {
+    --brand-primary: #9D174D;
+    --brand-secondary: #EC4899;
+    --brand-accent: #F472B6;
+    --ring: 330 81% 60%;
+  }
+
+  :root[data-brand-theme="amber"] {
+    --brand-primary: #B45309;
+    --brand-secondary: #F59E0B;
+    --brand-accent: #FB923C;
+    --ring: 38 92% 50%;
+  }
+
+  :root[data-brand-theme="teal"] {
+    --brand-primary: #0F766E;
+    --brand-secondary: #14B8A6;
+    --brand-accent: #38BDF8;
+    --ring: 173 80% 40%;
   }
 }
 
