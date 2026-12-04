@@ -2,12 +2,12 @@ name: Nivara Founder Mobile App CI
 
 on:
   push:
-    branches: [ main, master, 'remediation/**', 'feature/**' ]
+    branches: [ main, stage ]
     paths:
       - 'mental_health_founder_app/**'
       - '.github/workflows/founder-app-ci.yml'
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, stage ]
     paths:
       - 'mental_health_founder_app/**'
 
@@ -32,7 +32,6 @@ jobs:
       - name: Set up Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.0'
           channel: 'stable'
           cache: true
 
