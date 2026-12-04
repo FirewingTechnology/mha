@@ -1,17 +1,10 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import API from '../api/axios';
 import {
   RefreshCcw,
-  Search,
   PlusCircle,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  ShieldAlert,
-  Wallet,
-  Receipt,
-  User
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -74,7 +67,6 @@ export default function RefundsManager() {
   };
 
   const refunds = data?.data || [];
-  const pagination = data?.pagination || { page: 1, total: 0, pages: 1 };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">

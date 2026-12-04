@@ -1,18 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import API from '../api/axios';
 import { 
   ShieldAlert, 
-  Search, 
   RefreshCw, 
   AlertTriangle, 
-  CheckCircle, 
-  Clock, 
-  PhoneCall, 
-  Filter,
-  User,
-  Activity,
-  ArrowUpRight
+  PhoneCall
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -60,7 +53,6 @@ export default function SafetyCenter() {
   });
 
   const events = data?.data || [];
-  const pagination = data?.pagination || { page: 1, total: 0, pages: 1 };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">

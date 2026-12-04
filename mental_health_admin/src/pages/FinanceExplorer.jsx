@@ -1,19 +1,14 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { 
   IndianRupee, 
-  CreditCard, 
   Banknote, 
   Landmark, 
   ShieldAlert, 
   RefreshCw, 
   Download, 
-  Filter, 
-  Search,
-  CheckCircle,
-  ArrowUpRight,
-  ArrowDownRight
+  CheckCircle
 } from 'lucide-react';
 
 export default function FinanceExplorer() {

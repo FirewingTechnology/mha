@@ -9,6 +9,9 @@
 *.pem
 *.key
 *.cert
+*.jks
+*.keystore
+key.properties
 secrets/
 
 # Python / Backend

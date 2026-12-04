@@ -1,21 +1,42 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, Star, MessageSquare, Phone, Video, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Search, Filter, Star, MessageSquare, Phone, Video, SlidersHorizontal, ArrowUpDown, RefreshCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { expertsData, categories, languages } from '@/lib/data';
+import { categories, languages } from '@/lib/data';
+import { fetchPublicExperts, PublicExpert } from '@/lib/api';
 import Link from 'next/link';
 
 export default function DiscoverExpertsPage() {
+  const [experts, setExperts] = useState<PublicExpert[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dataSource, setDataSource] = useState<'live' | 'fallback'>('live');
+  const [apiError, setApiError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState("rating");
 
+  const loadExperts = useCallback(async () => {
+    setIsLoading(true);
+    setApiError(null);
+    const res = await fetchPublicExperts();
+    setExperts(res.experts);
+    setDataSource(res.source);
+    if (res.source === 'fallback' && res.errorMessage) {
+      setApiError(res.errorMessage);
+    }
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadExperts();
+  }, [loadExperts]);
+
   // Filtering logic
   const filteredExperts = useMemo(() => {
-    let result = expertsData;
+    let result = experts;
 
     // Search
     if (searchTerm) {
@@ -42,7 +63,7 @@ export default function DiscoverExpertsPage() {
     }
 
     return result;
-  }, [searchTerm, activeCategory, sortBy]);
+  }, [experts, searchTerm, activeCategory, sortBy]);
 
   return (
     <div className="min-h-screen pt-32 pb-24 px-6 lg:px-12">
@@ -53,8 +74,20 @@ export default function DiscoverExpertsPage() {
           Discover <span className="text-gradient">Experts</span>
         </h1>
         <p className="text-lg text-muted-foreground">
-          Find the right support instantly. Browse through India's top verified professionals.
+          Find the right support instantly. Browse through India&apos;s top verified professionals.
         </p>
+        {isLoading && (
+          <p className="mt-4 text-sm text-brand-secondary animate-pulse">Loading verified specialists from NIVARA...</p>
+        )}
+        {!isLoading && apiError && (
+          <div className="mt-4 inline-flex items-center gap-3 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Offline preview mode ({dataSource}): {apiError}</span>
+            <button onClick={loadExperts} className="inline-flex items-center gap-1 underline hover:text-amber-200">
+              <RefreshCw className="w-3 h-3" /> Retry
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Top Action Bar */}

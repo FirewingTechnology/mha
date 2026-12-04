@@ -1,16 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { 
   ShieldAlert, 
-  Search, 
-  RefreshCw, 
-  FileText, 
-  Calendar, 
-  User, 
-  CheckCircle,
-  AlertTriangle,
-  Lock
+  RefreshCw 
 } from 'lucide-react';
 
 export default function AuditLogsViewer() {
@@ -32,7 +25,6 @@ export default function AuditLogsViewer() {
   });
 
   const logs = data?.data || [];
-  const pagination = data?.pagination || { page: 1, total: 0, pages: 1 };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">

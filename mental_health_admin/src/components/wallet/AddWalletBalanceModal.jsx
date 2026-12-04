@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Wallet, AlertTriangle, CheckCircle, X, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Wallet, CheckCircle, X, ShieldAlert } from 'lucide-react';
 import API from '../../api/axios';
 import { toast } from 'react-toastify';
 

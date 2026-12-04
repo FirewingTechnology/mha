@@ -1,15 +1,10 @@
-import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { 
   BrainCircuit, 
-  Activity, 
-  Sparkles, 
   Smile, 
   RefreshCw, 
   BookOpen, 
-  HeartHandshake,
-  TrendingUp,
   ShieldCheck
 } from 'lucide-react';
 import { 
@@ -27,7 +22,7 @@ import {
 const MOOD_COLORS = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
 
 export default function EmotionalIntelligence() {
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: ['emotionTrends'],
     queryFn: async () => {
       const res = await API.get('/api/admin/ai/emotion-trends');

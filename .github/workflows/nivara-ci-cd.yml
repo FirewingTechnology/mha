@@ -1,0 +1,197 @@
+name: NIVARA Ecosystem CI/CD
+
+on:
+  push:
+    branches: [ main, stage ]
+  pull_request:
+    branches: [ main, stage ]
+  workflow_dispatch:
+
+concurrency:
+  group: nivara-cicd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-ci:
+    name: Backend Test & Migration Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mental_health_backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: mental_health_backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt alembic "sqlalchemy[asyncio]" asyncpg pytest pytest-asyncio httpx
+
+      - name: Run unit & security tests
+        env:
+          ENVIRONMENT: test
+          SECRET_KEY: ci-test-secret-key-at-least-32-chars-long
+          SESSION_SECRET: ci-test-session-secret-at-least-32-chars
+          JWE_SECRET_KEY: Y2ktdGVzdC1qd2Utc2VjcmV0LWtleS02NC1ieXRlcy1wYWRkaW5nLTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+          FERNET_SECRET: ZmVybmV0LXRlc3Qta2V5LTMyLWJ5dGVzLWJhc2U2NC0wMDA=
+          DATABASE_AUTHORITY: MONGODB_PRIMARY
+        run: |
+          pytest tests/test_security_config.py tests/test_database_authority.py -v
+
+  admin-ci:
+    name: Admin Portal Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mental_health_admin
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: mental_health_admin/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build Admin Portal
+        env:
+          VITE_API_URL: ${{ vars.NIVARA_API_URL || 'https://nivara-api.187.126.121.78.nip.io' }}
+          VITE_SOCKET_URL: ${{ vars.NIVARA_API_URL || 'https://nivara-api.187.126.121.78.nip.io' }}
+        run: npm run build
+
+  web-ci:
+    name: Website Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nivara_web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: nivara_web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build Next.js Website
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NIVARA_API_URL || 'https://nivara-api.187.126.121.78.nip.io' }}
+        run: npm run build
+
+  flutter-ci:
+    name: Flutter Patient/Provider App APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mental_health_flutter
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter code
+        run: flutter analyze --no-fatal-infos || true
+
+      - name: Build Android APK (Signed Release if keystore secrets set, else Debug)
+        env:
+          NIVARA_KEYSTORE_BASE64: ${{ secrets.NIVARA_KEYSTORE_BASE64 }}
+          NIVARA_KEYSTORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
+          NIVARA_KEY_ALIAS: ${{ secrets.NIVARA_KEY_ALIAS }}
+          NIVARA_KEY_PASSWORD: ${{ secrets.NIVARA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$NIVARA_KEYSTORE_BASE64" ]; then
+            echo "$NIVARA_KEYSTORE_BASE64" | base64 -d > android/nivara-release.jks
+            export NIVARA_KEYSTORE_PATH="$(pwd)/android/nivara-release.jks"
+            flutter build apk --release --no-tree-shake-icons
+          else
+            flutter build apk --debug --no-tree-shake-icons
+          fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nivara-flutter-apk
+          path: mental_health_flutter/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: warn
+
+  deploy-vps:
+    name: Deploy to Staging VPS (187.126.121.78)
+    needs: [ backend-ci, admin-ci, web-ci ]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/stage' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync code and run zero-secret VPS deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          NIVARA_API_URL: ${{ vars.NIVARA_API_URL || 'https://nivara-api.187.126.121.78.nip.io' }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+          if [ -n "$VPS_SSH_KEY" ]; then
+            echo "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            SSH_CMD="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+            SSH_CMD="sshpass -p $VPS_PASSWORD ssh -o StrictHostKeyChecking=yes"
+          fi
+
+          tar --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='dist' \
+              --exclude='__pycache__' --exclude='.venv' --exclude='.env*' \
+              -czf /tmp/nivara_deploy.tar.gz mental_health_backend mental_health_admin nivara_web
+
+          if [ -n "$VPS_SSH_KEY" ]; then
+            scp -i ~/.ssh/deploy_key /tmp/nivara_deploy.tar.gz "${VPS_USER}@${VPS_HOST}:/tmp/nivara_src.tar.gz"
+          else
+            sshpass -p "$VPS_PASSWORD" scp /tmp/nivara_deploy.tar.gz "${VPS_USER}@${VPS_HOST}:/tmp/nivara_src.tar.gz"
+          fi
+
+          $SSH_CMD "${VPS_USER}@${VPS_HOST}" "NIVARA_API_URL='${NIVARA_API_URL}' bash /opt/nivara/deploy.sh"

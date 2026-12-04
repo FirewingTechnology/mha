@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import API from '../api/axios';
@@ -10,16 +10,12 @@ import {
   CalendarDays, 
   Activity, 
   LifeBuoy, 
-  ShieldAlert, 
   Lock, 
   RefreshCcw,
   ArrowLeft,
   PlusCircle,
   AlertCircle,
-  CheckCircle,
-  Clock,
-  ExternalLink,
-  MessageSquare
+  Clock
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import AddWalletBalanceModal from '../components/wallet/AddWalletBalanceModal';
@@ -31,7 +27,7 @@ export default function User360() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['user360', userId],
     queryFn: async () => {
       const res = await API.get(`/api/admin/users/${userId}/360`);

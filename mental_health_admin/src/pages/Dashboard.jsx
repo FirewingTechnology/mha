@@ -1,9 +1,6 @@
-import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { 
-  Users, 
-  Wallet, 
   Activity, 
   Phone, 
   RefreshCcw, 
@@ -12,10 +9,8 @@ import {
   Sparkles, 
   LifeBuoy, 
   ArrowUpRight, 
-  TrendingUp, 
   DollarSign, 
-  Receipt,
-  AlertCircle
+  Receipt
 } from 'lucide-react';
 import { 
   AreaChart, 
@@ -29,7 +24,7 @@ import {
 } from 'recharts';
 
 export default function Dashboard() {
-  const { data, isLoading, isFetching, refetch, error } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: ['adminOverviewMetrics'],
     queryFn: async () => {
       const res = await API.get('/api/admin/metrics/overview');
@@ -38,7 +33,6 @@ export default function Dashboard() {
     refetchInterval: 15000 // Real-time poll every 15s
   });
 
-  const users = data?.users || { total: 0, newToday: 0, active30d: 0 };
   const pros = data?.professionals || { psychiatrists: 0, counselors: 0, mentors: 0, buddies: 0, totalOnline: 0 };
   const consultations = data?.consultations || { activeNow: 0, today: 0 };
   const finance = data?.finance || { 
