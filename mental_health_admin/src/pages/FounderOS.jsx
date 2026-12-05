@@ -12,7 +12,7 @@ import {
 import { Users, Video, Wallet, Activity } from 'lucide-react';
 import API from '../api/axios';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'https://mental-health-backend-5mt2.onrender.com';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
 const FounderOS = () => {
   const [metrics, setMetrics] = useState({
@@ -30,14 +30,7 @@ const FounderOS = () => {
     queueDepth: 0
   });
 
-  const [revenueHistory, setRevenueHistory] = useState([
-    { name: '08:00', amount: 1200 },
-    { name: '09:00', amount: 2100 },
-    { name: '10:00', amount: 3400 },
-    { name: '11:00', amount: 3100 },
-    { name: '12:00', amount: 4500 },
-    { name: '13:00', amount: 5600 },
-  ]);
+  const [revenueHistory, setRevenueHistory] = useState([]);
 
   useEffect(() => {
     // 1. Fetch Global Metrics using canonical API client (adminToken)

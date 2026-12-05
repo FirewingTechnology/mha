@@ -161,8 +161,8 @@ async def test_inverse_sync_user_and_wallet():
     assert synced_tx is True
     assert len(mock_mongo["wallet_transactions"].docs) == 1
     assert mock_mongo["wallet_transactions"].docs[0]["amount"] == 1000.0
-    assert len(mock_mongo["wallets"].docs) == 1
-    assert mock_mongo["wallets"].docs[0]["balance"] == 1000.0
+    assert len(mock_mongo["wallet"].docs) == 1
+    assert mock_mongo["wallet"].docs[0]["balance"] == 1000.0
 
 
 @pytest.mark.asyncio

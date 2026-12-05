@@ -17,7 +17,7 @@ export default function TrustCenterPage() {
           Trust & <span className="text-gradient">Security Center</span>
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-          At NIVARA, your privacy isn't just a feature—it's our foundation. We employ military-grade encryption and adhere to the strictest global healthcare compliance standards.
+          At NIVARA, your privacy isn&apos;t just a feature—it&apos;s our foundation. We employ military-grade encryption and adhere to the strictest global healthcare compliance standards.
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export default function TrustCenterPage() {
           <div className="space-y-6">
             <h3 className="text-xl font-bold text-brand-success flex items-center gap-2"><CheckCircle2 className="w-5 h-5" /> SOC 2 Type II</h3>
             <p className="text-muted-foreground leading-relaxed">
-              NIVARA's internal controls regarding security, availability, and processing integrity have been certified by independent auditors.
+              NIVARA&apos;s internal controls regarding security, availability, and processing integrity have been certified by independent auditors.
             </p>
           </div>
 

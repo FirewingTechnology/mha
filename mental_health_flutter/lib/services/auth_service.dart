@@ -154,6 +154,9 @@ class AuthService {
     required String fullName,
     required String role,
     String? phoneNumber,
+    String? gender,
+    String? dob,
+    String? city,
   }) async {
     try {
       // Parse first and last name from fullName
@@ -170,6 +173,9 @@ class AuthService {
         'role': role,
         'username': email, // Use email as username
         if (phoneNumber != null) 'phoneNumber': phoneNumber,
+        if (gender != null && gender.isNotEmpty) 'gender': gender,
+        if (dob != null && dob.isNotEmpty) 'dob': dob,
+        if (city != null && city.isNotEmpty) 'city': city,
       });
       
       final response = await _apiService.post(

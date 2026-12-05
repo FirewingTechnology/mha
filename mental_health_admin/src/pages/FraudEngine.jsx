@@ -8,7 +8,7 @@ export default function FraudEngine() {
   const [evalUser, setEvalUser] = useState('');
   const [evalResult, setEvalResult] = useState(null);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['fraudDashboard'],
     queryFn: async () => {
       const res = await API.get('/api/admin/fraud/dashboard');
@@ -27,6 +27,12 @@ export default function FraudEngine() {
   };
 
   if (isLoading) return <div className="flex h-[50vh] items-center justify-center text-muted-foreground">Initializing Fraud Engine...</div>;
+  if (isError) return (
+    <div className="flex h-[50vh] flex-col items-center justify-center gap-3 text-destructive">
+      <p>Failed to load Fraud Engine dashboard.</p>
+      <button onClick={() => refetch()} className="px-4 py-2 rounded-md border text-sm text-foreground">Retry</button>
+    </div>
+  );
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

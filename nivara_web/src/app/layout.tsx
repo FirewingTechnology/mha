@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "NIVARA | Live Human Expertise Marketplace",
   description: "Talk. Heal. Grow. India's Next-Generation Live Human Expertise Marketplace.",
   manifest: "/manifest.json",
+  openGraph: {
+    title: "NIVARA | Live Human Expertise Marketplace",
+    description: "Talk. Heal. Grow. India's Next-Generation Live Human Expertise Marketplace.",
+    type: "website",
+    siteName: "NIVARA",
+  },
 };
 
 export default function RootLayout({

@@ -24,19 +24,25 @@ class AuthService {
   static const String _keyRefreshToken = 'founder_refresh_token';
   static const String _keyAdminId = 'founder_admin_id';
   static const String _keyAdminEmail = 'founder_admin_email';
+  static const String _keyAdminRole = 'founder_admin_role';
+
+  static const Set<String> allowedFounderRoles = {'founder', 'super_admin', 'admin'};
 
   String? _token;
   String? _refreshToken;
   String? _adminId;
   String? _adminEmail;
+  String? _role;
 
   Completer<bool>? _refreshCompleter;
 
-  bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+  bool get isAuthenticated => _token != null && _token!.isNotEmpty && isAuthorizedRole;
+  bool get isAuthorizedRole => _role != null && allowedFounderRoles.contains(_role!.toLowerCase());
   String? get token => _token;
   String? get refreshToken => _refreshToken;
   String? get adminId => _adminId;
   String? get adminEmail => _adminEmail;
+  String? get role => _role;
 
   Map<String, String> get authHeaders => {
     'Content-Type': 'application/json',
@@ -50,6 +56,11 @@ class AuthService {
       _refreshToken = await _storage.read(key: _keyRefreshToken);
       _adminId = await _storage.read(key: _keyAdminId);
       _adminEmail = await _storage.read(key: _keyAdminEmail);
+      _role = await _storage.read(key: _keyAdminRole);
+      if (_token != null && _token!.isNotEmpty && !isAuthorizedRole) {
+        await clearSession();
+        return false;
+      }
       return isAuthenticated;
     } catch (_) {
       await clearSession();
@@ -74,17 +85,24 @@ class AuthService {
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 200 && body['success'] == true) {
-        final data = body['data'];
+        final data = body['data'] as Map<String, dynamic>? ?? {};
+        final returnedRole = (data['role'] ?? 'admin').toString().toLowerCase();
+        if (!allowedFounderRoles.contains(returnedRole)) {
+          await clearSession();
+          return {'success': false, 'message': 'Unauthorized: Founder or Admin role required.'};
+        }
+
         _token = data['accessToken'] ?? data['token'];
         _refreshToken = data['refreshToken'];
         _adminId = data['userId'];
         _adminEmail = username.trim();
+        _role = returnedRole;
 
-        // Persist strictly to secure storage abstraction (never SharedPreferences)
         if (_token != null) await _storage.write(key: _keyAccessToken, value: _token!);
         if (_refreshToken != null) await _storage.write(key: _keyRefreshToken, value: _refreshToken!);
         if (_adminId != null) await _storage.write(key: _keyAdminId, value: _adminId!);
         if (_adminEmail != null) await _storage.write(key: _keyAdminEmail, value: _adminEmail!);
+        await _storage.write(key: _keyAdminRole, value: _role!);
 
         return {'success': true, 'message': 'Authentication successful'};
       } else {
@@ -172,12 +190,26 @@ class AuthService {
     await clearSession();
   }
 
+  /// Performs an authenticated GET request with automatic 401/403 token refresh & single retry.
+  Future<http.Response> authenticatedGet(String path) async {
+    final uri = Uri.parse('$baseUrl$path');
+    var response = await _client.get(uri, headers: authHeaders).timeout(const Duration(seconds: 15));
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshSession();
+      if (refreshed) {
+        response = await _client.get(uri, headers: authHeaders).timeout(const Duration(seconds: 15));
+      }
+    }
+    return response;
+  }
+
   /// Wipes all memory and secure storage credentials
   Future<void> clearSession() async {
     _token = null;
     _refreshToken = null;
     _adminId = null;
     _adminEmail = null;
+    _role = null;
     try {
       await _storage.deleteAll();
     } catch (_) {}

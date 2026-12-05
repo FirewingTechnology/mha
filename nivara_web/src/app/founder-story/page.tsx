@@ -14,7 +14,7 @@ export default function FounderStoryPage() {
           The <span className="text-gradient">Story</span> behind NIVARA.
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-          How personal struggle led to the creation of India's most advanced mental healthcare ecosystem.
+          How personal struggle led to the creation of India&apos;s most advanced mental healthcare ecosystem.
         </p>
       </div>
 
@@ -23,7 +23,7 @@ export default function FounderStoryPage() {
         <div className="absolute inset-0 bg-brand-secondary/5" />
         <Quote className="w-16 h-16 text-brand-secondary/30 mx-auto mb-8 relative z-10" />
         <p className="text-2xl md:text-4xl font-heading font-bold text-foreground leading-tight relative z-10 max-w-3xl mx-auto">
-          "I didn't build NIVARA because I wanted to start a healthcare company. I built it because when I desperately needed help, the system failed me."
+          &ldquo;I didn&apos;t build NIVARA because I wanted to start a healthcare company. I built it because when I desperately needed help, the system failed me.&rdquo;
         </p>
         <div className="mt-8 relative z-10">
           <h3 className="font-bold text-foreground text-lg">Amol Londhe</h3>
@@ -56,7 +56,7 @@ export default function FounderStoryPage() {
               The first version of NIVARA was a failure. We tried to build a subscription model, but users hated being locked into expensive monthly contracts when they only needed 15 minutes of advice.
             </p>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              We nearly ran out of funding. But that failure birthed the "Pay-Per-Minute" model—the true breakthrough that made professional help instantly accessible and perfectly scalable.
+              We nearly ran out of funding. But that failure birthed the &ldquo;Pay-Per-Minute&rdquo; model—the true breakthrough that made professional help instantly accessible and perfectly scalable.
             </p>
           </div>
           <div className="order-1 md:order-2 relative aspect-square rounded-[3rem] overflow-hidden border border-foreground/10">
@@ -71,7 +71,7 @@ export default function FounderStoryPage() {
           <div>
             <h2 className="text-3xl font-bold text-foreground mb-6">The Vision Ahead</h2>
             <p className="text-lg text-muted-foreground leading-relaxed mb-4">
-              Today, NIVARA connects thousands of people to care every single day. But we're just getting started. 
+              Today, NIVARA connects thousands of people to care every single day. But we&apos;re just getting started. 
             </p>
             <p className="text-lg text-muted-foreground leading-relaxed mb-6">
               Our ultimate mission is to build a world where anyone, regardless of their financial status or geographic location, can press a button and instantly speak to a trained professional.

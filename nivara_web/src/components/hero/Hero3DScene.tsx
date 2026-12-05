@@ -6,6 +6,11 @@ import { OrbitControls, Stars, Float, Sphere, MeshDistortMaterial } from '@react
 import * as THREE from 'three';
 import { useTheme } from 'next-themes';
 
+function seededValue(seed: number) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 // Constellation network points
 function NetworkNodes({ count = 200, isLight = false }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
@@ -14,15 +19,15 @@ function NetworkNodes({ count = 200, isLight = false }) {
   const nodes = useMemo(() => {
     const temp = [];
     for (let i = 0; i < count; i++) {
-      const radius = 10 + Math.random() * 20;
-      const theta = Math.random() * 2 * Math.PI;
-      const phi = Math.acos((Math.random() * 2) - 1);
+      const radius = 10 + seededValue(i * 4 + 1) * 20;
+      const theta = seededValue(i * 4 + 2) * 2 * Math.PI;
+      const phi = Math.acos((seededValue(i * 4 + 3) * 2) - 1);
       
       const x = radius * Math.sin(phi) * Math.cos(theta);
       const y = radius * Math.sin(phi) * Math.sin(theta);
       const z = radius * Math.cos(phi);
       
-      const speed = 0.001 + Math.random() * 0.003;
+      const speed = 0.001 + seededValue(i * 4 + 4) * 0.003;
       temp.push({ x, y, z, speed, initialAngle: theta });
     }
     return temp;
@@ -65,8 +70,8 @@ function SynapseLines({ isLight = false }) {
     const pts = [];
     for (let i = 0; i < 50; i++) {
       pts.push(
-        new THREE.Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30),
-        new THREE.Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30)
+        new THREE.Vector3((seededValue(i * 6 + 10) - 0.5) * 30, (seededValue(i * 6 + 11) - 0.5) * 30, (seededValue(i * 6 + 12) - 0.5) * 30),
+        new THREE.Vector3((seededValue(i * 6 + 13) - 0.5) * 30, (seededValue(i * 6 + 14) - 0.5) * 30, (seededValue(i * 6 + 15) - 0.5) * 30)
       );
     }
     return pts;

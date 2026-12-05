@@ -21,7 +21,7 @@ export function EnterpriseSection() {
             </div>
             
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold mb-6 text-foreground leading-tight">
-              Scale Your <span className="text-gradient">Organization's</span> Well-being
+              Scale Your <span className="text-gradient">Organization&apos;s</span> Well-being
             </h2>
             
             <p className="text-lg text-muted-foreground mb-10 max-w-xl">

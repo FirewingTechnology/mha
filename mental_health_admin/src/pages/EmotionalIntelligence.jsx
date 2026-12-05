@@ -22,7 +22,7 @@ import {
 const MOOD_COLORS = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
 
 export default function EmotionalIntelligence() {
-  const { data, isFetching, refetch } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['emotionTrends'],
     queryFn: async () => {
       const res = await API.get('/api/admin/ai/emotion-trends');
@@ -32,8 +32,8 @@ export default function EmotionalIntelligence() {
 
   const moodDistribution = data?.moodDistribution || [];
   const riskTiers = data?.riskTiers || [];
-  const avgWellness = data?.avgWellnessScore || 76.4;
-  const activeJournals = data?.activeJournalsCount || 0;
+  const avgWellness = data?.avgWellnessScore;
+  const activeJournals = data?.activeJournalsCount ?? 0;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -57,6 +57,14 @@ export default function EmotionalIntelligence() {
         </button>
       </div>
 
+      {/* Error Banner */}
+      {isError && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
+          <span>Failed to load AI emotion trends.</span>
+          <button onClick={() => refetch()} className="underline font-semibold">Retry</button>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
@@ -66,7 +74,7 @@ export default function EmotionalIntelligence() {
               <Smile className="h-5 w-5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-foreground mt-2">{avgWellness} / 100</div>
+          <div className="text-3xl font-black text-foreground mt-2">{avgWellness !== undefined && avgWellness !== null ? `${avgWellness} / 100` : 'N/A'}</div>
           <div className="text-xs text-muted-foreground mt-1">Calculated across active emotional check-ins</div>
         </div>
 
@@ -88,7 +96,7 @@ export default function EmotionalIntelligence() {
               <ShieldCheck className="h-5 w-5" />
             </div>
           </div>
-          <div className="text-3xl font-black text-foreground mt-2">100%</div>
+          <div className="text-3xl font-black text-foreground mt-2">{data?.safetyScanCoverage ?? 'Active'}</div>
           <div className="text-xs text-muted-foreground mt-1">Real-time keyword & sentiment guardian</div>
         </div>
       </div>

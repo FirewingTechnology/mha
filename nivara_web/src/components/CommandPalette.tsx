@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 type CommandItem = {
   title: string;
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   category: string;
 };
 
@@ -100,7 +100,7 @@ export function CommandPalette() {
               <div className="max-h-[60vh] overflow-y-auto p-2">
                 {filteredCommands.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground">
-                    No results found for "{search}"
+                    No results found for &ldquo;{search}&rdquo;
                   </div>
                 ) : (
                   <div className="space-y-1">

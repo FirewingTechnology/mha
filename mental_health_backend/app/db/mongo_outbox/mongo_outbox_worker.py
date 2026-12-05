@@ -137,8 +137,8 @@ class MongoOutboxWorker:
             return True
 
         else:
-            logger.info(f"[MongoOutboxWorker] Unhandled event type {event_type} marked successful")
-            return True
+            logger.error(f"[MongoOutboxWorker] Unsupported outbox event type: {event_type}")
+            return False
 
     async def process_batch(self, batch_size: int = 50) -> int:
         """

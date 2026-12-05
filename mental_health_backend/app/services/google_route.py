@@ -8,7 +8,7 @@ import json
 import logging
 import secrets
 from typing import Optional, Tuple
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from authlib.integrations.starlette_client import OAuth
 from pymongo import ReturnDocument
@@ -19,6 +19,7 @@ from app.utils.constants import hash_password
 from app.utils.jwt_tokens import create_access_token, create_refresh_token
 from app.utils.id_generator import generate_custom_id
 from app.utils.encryption import encrypt_token
+from app.utils.dependencies import get_current_user
 
 router = APIRouter(prefix="/api", tags=["Auth"])
 logger = logging.getLogger("uvicorn.error")
@@ -425,25 +426,46 @@ async def google_exchange(request: Request, code: str, state: str):
 
 
 @router.delete("/auth/google/debug/clear_states")
-async def clear_all_oauth_states():
+async def clear_all_oauth_states(current_user: dict = Depends(get_current_user)):
     """
-    Deletes all documents in the oauth_states collection and returns the count.
-    Use for debugging CSRF state mismatch issues.
+    Deletes all documents in the oauth_states collection (admin-only, non-production).
     """
+    env = os.getenv("ENVIRONMENT", "development").lower()
+    if env in ("production", "prod", "staging"):
+        raise HTTPException(status_code=403, detail="Debug endpoint disabled in staging/production")
+    if (current_user.get("role") or "").lower() != "admin":
+        raise HTTPException(status_code=403, detail="Admin authorization required")
     count = await oauth_states_collection.count_documents({})
     await oauth_states_collection.delete_many({})
     return {"success": True, "deleted": count}
 
 #
-# Complete-profile (unchanged logic, but cleaned/consistent)
+# Complete-profile (authenticated & ownership-enforced)
 #
 @router.put("/patient/complete-profile/{user_id}")
 @router.post("/patient/complete-profile/{user_id}")  # accept POST as fallback for plain form submit
-async def complete_profile(user_id: str, request: Request):
+async def complete_profile(user_id: str, request: Request, current_user: dict = Depends(get_current_user)):
     """
     Accepts JSON (recommended) or form-data (multipart/x-www-form-urlencoded).
-    Updates patient document. This currently targets patient_collection.
+    Updates patient document after verifying caller ownership or admin role.
     """
+    role = (current_user.get("role") or "").lower()
+    if role != "admin":
+        db_user = current_user.get("db_user") or {}
+        caller_ids = {
+            str(v)
+            for v in (
+                current_user.get("userId"),
+                current_user.get("roleUserId"),
+                current_user.get("_id"),
+                db_user.get("userId"),
+                db_user.get("patientId"),
+                db_user.get("_id"),
+            )
+            if v
+        }
+        if user_id not in caller_ids:
+            raise HTTPException(status_code=403, detail="Not authorized to modify this patient profile")
     try:
         content_type = (request.headers.get("content-type") or "").lower()
         if content_type.startswith("application/json"):

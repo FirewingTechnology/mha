@@ -65,7 +65,7 @@ export default function WellnessQuiz() {
     recommendation = {
       title: "Guided Support",
       desc: "You're experiencing some moderate stress. We recommend connecting with a Clinical Psychologist to build coping strategies.",
-      link: "/categories/clinical-psychologist",
+      link: "/categories/psychiatrist",
       color: "text-yellow-400",
       bg: "bg-yellow-400/20"
     };

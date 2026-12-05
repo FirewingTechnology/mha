@@ -92,8 +92,8 @@ export default function RevenueAnalytics() {
             <AlertCircle className="h-4 w-4 text-amber-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0%</div>
-            <p className="text-xs text-muted-foreground mt-1">Failure rate in last 30 days</p>
+            <div className="text-2xl font-bold">{data?.failedPaymentRate !== undefined ? `${data.failedPaymentRate}%` : 'N/A'}</div>
+            <p className="text-xs text-muted-foreground mt-1">{data?.failedPaymentRate !== undefined ? 'Failure rate in last 30 days' : 'Not reported by current API'}</p>
           </CardContent>
         </Card>
       </div>

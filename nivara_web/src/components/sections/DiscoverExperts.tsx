@@ -86,7 +86,7 @@ export function DiscoverExperts() {
               Discover Top <span className="text-gradient">Experts</span>
             </h2>
             <p className="text-muted-foreground text-lg">
-              Connect with India's top 1% verified professionals. Available 24/7.
+              Connect with India&apos;s top 1% verified professionals. Available 24/7.
             </p>
           </div>
           

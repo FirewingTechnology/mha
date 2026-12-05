@@ -10,7 +10,7 @@ export default function AuditLogsViewer() {
   const [actionFilter, setActionFilter] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['auditLogs', actionFilter, page],
     queryFn: async () => {
       const res = await API.get('/api/admin/audit-logs', {
@@ -101,6 +101,12 @@ export default function AuditLogsViewer() {
                     No audit records found.
                   </td>
                 </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-sans font-medium">
+                    Failed to load audit logs. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
+                  </td>
+                </tr>
               ) : (
                 logs.map((l) => (
                   <tr key={l.id} className="hover:bg-muted/30 transition-colors">
@@ -136,6 +142,27 @@ export default function AuditLogsViewer() {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>Page {page}{data?.totalPages ? ` of ${data.totalPages}` : ''}</span>
+        <div className="flex items-center gap-2">
+          <button
+            disabled={page <= 1 || isFetching}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Previous
+          </button>
+          <button
+            disabled={logs.length < 25 || isFetching}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Next
+          </button>
         </div>
       </div>
     </div>

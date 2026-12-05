@@ -78,15 +78,18 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const [brandTheme, setBrandThemeState] = React.useState<BrandThemeId>("default");
 
   React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as BrandThemeId | null;
-      if (saved && BRAND_THEMES.some((t) => t.id === saved)) {
-        setBrandThemeState(saved);
-        document.documentElement.setAttribute("data-brand-theme", saved);
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) as BrandThemeId | null;
+        if (saved && BRAND_THEMES.some((t) => t.id === saved)) {
+          setBrandThemeState(saved);
+          document.documentElement.setAttribute("data-brand-theme", saved);
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const setBrandTheme = React.useCallback((id: BrandThemeId) => {

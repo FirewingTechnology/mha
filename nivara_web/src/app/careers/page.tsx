@@ -24,7 +24,7 @@ export default function CareersPage() {
           Help us build a <span className="text-gradient">happier</span> world.
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-          We're a team of engineers, clinicians, and designers working to make premium mental healthcare accessible to 8 billion people.
+          We&apos;re a team of engineers, clinicians, and designers working to make premium mental healthcare accessible to 8 billion people.
         </p>
         <Button variant="primary" size="lg" className="px-10">View Open Roles</Button>
       </div>
@@ -41,7 +41,7 @@ export default function CareersPage() {
           <div className="absolute inset-0 bg-gradient-to-tr from-brand-accent/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
           <Target className="w-12 h-12 text-brand-accent mb-8 relative z-10" />
           <h2 className="text-3xl font-bold text-foreground mb-4 relative z-10">Mission Driven</h2>
-          <p className="text-muted-foreground text-lg relative z-10">Every line of code you write and every design you create directly impacts someone's mental well-being in a positive way.</p>
+          <p className="text-muted-foreground text-lg relative z-10">Every line of code you write and every design you create directly impacts someone&apos;s mental well-being in a positive way.</p>
         </div>
       </div>
 

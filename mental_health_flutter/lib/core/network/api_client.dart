@@ -67,6 +67,7 @@ class ApiClient {
     ));
   }
 
+  static void Function()? onSessionExpired;
   Future<bool> _refreshToken() async {
     final refreshToken = await _storage.getRefreshToken();
     if (refreshToken == null) return false;
@@ -74,19 +75,21 @@ class ApiClient {
     try {
       // Create a new temporary Dio instance to avoid interceptor loop
       final refreshDio = Dio(BaseOptions(baseUrl: AppConfig.apiUrl));
-      final response = await refreshDio.post('/token/refresh', data: {
+      final response = await refreshDio.post(AppConfig.refreshTokenEndpoint, data: {
         'refreshToken': refreshToken
       });
       
       if (response.statusCode == 200 && response.data['success'] == true) {
-        final newAccessToken = response.data['data']['access_token'];
-        await _storage.saveAccessToken(newAccessToken);
-        return true;
+        final data = response.data['data'] as Map<String, dynamic>? ?? {};
+        final newAccessToken = (data['access_token'] ?? data['accessToken'])?.toString();
+        if (newAccessToken != null && newAccessToken.isNotEmpty) {
+          await _storage.saveAccessToken(newAccessToken);
+          return true;
+        }
       }
     } catch (_) {
-      // If refresh fails, we should logout the user
       await _storage.clearAll();
-      // TODO: Navigate to Login
+      onSessionExpired?.call();
     }
     return false;
   }

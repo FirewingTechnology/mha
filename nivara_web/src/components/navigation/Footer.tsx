@@ -18,7 +18,7 @@ export function Footer() {
               />
             </Link>
             <p className="text-slate-300 text-sm max-w-xs mb-8 leading-relaxed">
-              India's Next-Generation Live Human Expertise Marketplace. Talk to verified professionals across 50+ categories instantly via chat, voice, or video.
+              India&apos;s Next-Generation Live Human Expertise Marketplace. Talk to verified professionals across 50+ categories instantly via chat, voice, or video.
             </p>
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer text-white text-sm font-medium">X</div>

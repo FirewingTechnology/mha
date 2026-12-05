@@ -81,7 +81,7 @@ export function FloatingQuoteCard({
 
       {/* Quote Body */}
       <p className="text-xs sm:text-sm font-medium text-foreground/90 leading-relaxed italic mb-4">
-        "{quote}"
+        &ldquo;{quote}&rdquo;
       </p>
 
       {/* Footer */}

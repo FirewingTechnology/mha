@@ -69,6 +69,11 @@ async def get_current_user(token: str = Depends(oauth2_scheme), request: Request
 
             # Validate refresh token in DB
             refresh_payload = decrypt_token(refresh_token)
+            if not refresh_payload:
+                raise HTTPException(status_code=401, detail="Invalid refresh token")
+            refresh_exp = refresh_payload.get("exp")
+            if not refresh_exp or datetime.utcnow().timestamp() > refresh_exp:
+                raise HTTPException(status_code=401, detail="Refresh token expired")
             role = (refresh_payload.get("role") or "user").lower()
             userId = refresh_payload.get("userId")
             collection_name, id_field = ROLE_COLLECTIONS.get(role, ("patients", "_id"))
@@ -109,12 +114,23 @@ async def get_current_user(token: str = Depends(oauth2_scheme), request: Request
         if not db_user:
             raise HTTPException(status_code=404, detail=f"{role.capitalize()} with ID '{userId}' not found")
 
-        # 🔹 Authentication Hardening: Check if the user has an active session
+        # 🔹 Authentication Hardening: Enforce active session (reject revoked/logged-out tokens)
         from app.database.mongo import sessions_collection
         active_session = await sessions_collection.find_one({"userId": userId, "isActive": True})
         if not active_session:
-            # Try finding session by alias or string ID
             active_session = await sessions_collection.find_one({"userId": str(db_user.get("_id")), "isActive": True})
+        if not active_session:
+            raise HTTPException(status_code=401, detail="Session has been revoked or expired")
+
+        # 🔹 Tenant Isolation: Derive tenant from trusted user context; reject spoofed X-Tenant-ID
+        from app.utils.tenant_middleware import current_tenant_id
+        trusted_tenant = db_user.get("tenantId") or payload.get("tenantId")
+        header_tenant = request.headers.get("X-Tenant-ID") if request else None
+        if header_tenant and role != "admin":
+            if not trusted_tenant or header_tenant != trusted_tenant:
+                raise HTTPException(status_code=403, detail="Cross-tenant access denied")
+        if trusted_tenant:
+            current_tenant_id.set(trusted_tenant)
 
         payload["db_user"] = db_user
         return payload

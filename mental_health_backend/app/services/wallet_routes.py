@@ -60,10 +60,25 @@ async def recharge_wallet(
 
 
 @router.get("/call")
-async def debug_get_call(session_id: str = Query(...)):
+async def debug_get_call(
+    session_id: str = Query(...),
+    current_user: dict = Depends(get_current_user),
+):
     doc = await db["calls"].find_one({"sessionId": session_id})
     if not doc:
         return {"found": False}
+    role = (current_user.get("role") or "").lower()
+    if role != "admin":
+        caller_id = current_user.get("userId") or str(current_user.get("_id", ""))
+        aliases = set(await get_user_id_aliases(caller_id))
+        aliases.add(str(current_user.get("_id", "")))
+        participants = {
+            str(doc.get(k))
+            for k in ("userId", "patientId", "expertId", "doctorId", "counselorId", "callerId", "calleeId")
+            if doc.get(k)
+        }
+        if not (aliases & participants):
+            raise HTTPException(status_code=403, detail="Not authorized to access this call record")
     doc["_id"] = str(doc["_id"])
     if isinstance(doc.get("createdAt"), datetime):
         doc["createdAt"] = doc["createdAt"].isoformat()

@@ -6,6 +6,7 @@ from app.database.mongo import prescription_collection, patient_collection,medic
 from app.database.mongo import prescription_collection, patient_collection,medicine_collection,psychiatrist_collection,counselor_collection,admin_collection
 from app.models.prescription_schema import PrescriptionCreate, PrescriptionUpdate
 from app.utils.dependencies import get_current_user  
+from app.utils.approval_middleware import check_professional_approval
 from app.utils.error_response import error_response
 from typing import Optional
 from datetime import datetime, time, timedelta
@@ -324,7 +325,7 @@ async def list_prescriptions(
 @router.post("", response_model=dict)
 async def create_prescription(
     prescription: PrescriptionCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     # Only Psychiatrist can create prescriptions
     if current_user["role"] != "psychiatrist":
@@ -383,7 +384,7 @@ async def get_prescriptions(current_user: dict = Depends(get_current_user)):
 async def update_prescription(
     id: str,
     update: PrescriptionUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     try:
         oid = ObjectId(id)
@@ -421,7 +422,7 @@ async def update_prescription(
 @router.delete("/{id}", response_model=dict)
 async def delete_prescription(
     id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     try:
         oid = ObjectId(id)

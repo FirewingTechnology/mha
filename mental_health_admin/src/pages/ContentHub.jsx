@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { FileText, Eye, BrainCircuit, BookOpen } from 'lucide-react';
 
 export default function ContentHub() {
-  const { data: blogs, isLoading } = useQuery({
+  const { data: blogs, isLoading, isError, refetch } = useQuery({
     queryKey: ['cmsBlogs'],
     queryFn: async () => {
       const res = await API.get('/api/admin/cms/blogs');
@@ -13,6 +13,14 @@ export default function ContentHub() {
   });
 
   if (isLoading) return <div className="flex h-[50vh] items-center justify-center text-muted-foreground">Loading Content Hub...</div>;
+  if (isError) return (
+    <div className="flex h-[50vh] flex-col items-center justify-center gap-3 text-destructive">
+      <p>Failed to load CMS content.</p>
+      <button onClick={() => refetch()} className="px-4 py-2 rounded-md border text-sm text-foreground">Retry</button>
+    </div>
+  );
+
+  const totalViews = Array.isArray(blogs) ? blogs.reduce((sum, b) => sum + (Number(b.views) || 0), 0) : 0;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -21,7 +29,7 @@ export default function ContentHub() {
           <h1 className="text-3xl font-bold tracking-tight">Content CMS</h1>
           <p className="text-muted-foreground mt-1">Manage Blogs, Articles, FAQs, and Assessments.</p>
         </div>
-        <button className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium">Create New</button>
+        <button disabled title="CMS write endpoints pending" className="bg-primary/50 text-primary-foreground px-4 py-2 rounded-md text-sm font-medium cursor-not-allowed opacity-70">Read-Only View</button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -37,21 +45,21 @@ export default function ContentHub() {
             <CardTitle className="text-sm font-medium">Total Views</CardTitle>
             <Eye className="h-4 w-4 text-emerald-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">12,450</div></CardContent>
+          <CardContent><div className="text-2xl font-bold">{totalViews.toLocaleString()}</div></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Resources</CardTitle>
             <BookOpen className="h-4 w-4 text-amber-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">24</div></CardContent>
+          <CardContent><div className="text-2xl font-bold">—</div></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Assessments</CardTitle>
             <BrainCircuit className="h-4 w-4 text-violet-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">8</div></CardContent>
+          <CardContent><div className="text-2xl font-bold">—</div></CardContent>
         </Card>
       </div>
 
@@ -83,7 +91,7 @@ export default function ContentHub() {
                     </td>
                     <td className="p-4 align-middle">{b.views}</td>
                     <td className="p-4 align-middle">
-                      <button className="text-primary hover:underline text-xs">Edit</button>
+                      <span className="text-muted-foreground text-xs">View Only</span>
                     </td>
                   </tr>
                 ))}

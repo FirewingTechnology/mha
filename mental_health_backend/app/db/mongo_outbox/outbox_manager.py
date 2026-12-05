@@ -9,7 +9,7 @@ the crash-divergence failure window in MongoDB-primary operation.
 import uuid
 import logging
 from enum import Enum
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone, timedelta
 from typing import Optional, Dict, Any, List
 
 logger = logging.getLogger("nivara.mongo_outbox.manager")
@@ -121,12 +121,17 @@ class MongoOutboxManager:
             return []
 
         now = datetime.now(timezone.utc)
+        stale_cutoff = now - timedelta(minutes=5)
         query = {
             "$or": [
                 {"status": "PENDING"},
                 {
                     "status": "FAILED",
                     "next_retry_at": {"$lte": now}
+                },
+                {
+                    "status": "PROCESSING",
+                    "claimed_at": {"$lte": stale_cutoff}
                 }
             ]
         }
@@ -142,7 +147,12 @@ class MongoOutboxManager:
             for item in col:
                 status = item.get("status")
                 retry_at = item.get("next_retry_at")
-                if status == "PENDING" or (status == "FAILED" and retry_at and retry_at <= now):
+                claimed_at = item.get("claimed_at")
+                if (
+                    status == "PENDING"
+                    or (status == "FAILED" and retry_at and retry_at <= now)
+                    or (status == "PROCESSING" and claimed_at and claimed_at <= stale_cutoff)
+                ):
                     results.append(item)
                     if len(results) >= batch_size:
                         break
@@ -150,15 +160,19 @@ class MongoOutboxManager:
         return []
 
     async def claim_event(self, event_id: str) -> bool:
-        """Atomically claims an event for processing by setting status to PROCESSING."""
+        """Atomically claims an event for processing by setting status to PROCESSING (including stale crash recovery)."""
         col = self._get_collection()
         if col is None:
             return False
 
         now = datetime.now(timezone.utc)
+        stale_cutoff = now - timedelta(minutes=5)
         filter_query = {
             "event_id": event_id,
-            "status": {"$in": ["PENDING", "FAILED"]}
+            "$or": [
+                {"status": {"$in": ["PENDING", "FAILED"]}},
+                {"status": "PROCESSING", "claimed_at": {"$lte": stale_cutoff}},
+            ],
         }
         update_doc = {
             "$set": {
@@ -172,10 +186,15 @@ class MongoOutboxManager:
             return getattr(res, "modified_count", 0) > 0
         elif isinstance(col, list):
             for item in col:
-                if item.get("event_id") == event_id and item.get("status") in ("PENDING", "FAILED"):
-                    item["status"] = "PROCESSING"
-                    item["claimed_at"] = now
-                    return True
+                if item.get("event_id") == event_id:
+                    status = item.get("status")
+                    claimed_at = item.get("claimed_at")
+                    if status in ("PENDING", "FAILED") or (
+                        status == "PROCESSING" and claimed_at and claimed_at <= stale_cutoff
+                    ):
+                        item["status"] = "PROCESSING"
+                        item["claimed_at"] = now
+                        return True
         return False
 
     async def mark_processed(self, event_id: str) -> bool:

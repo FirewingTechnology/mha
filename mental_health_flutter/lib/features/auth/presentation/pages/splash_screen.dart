@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/controllers/launch_controller.dart';
+import '../../../../screens/provider/provider_shell.dart';
 import '../controllers/auth_controller.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -36,8 +37,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         final role = ref.read(authControllerProvider).user?.role.toLowerCase() ?? 'patient';
         if (role == 'patient' || role == 'user') {
           Navigator.of(context).pushReplacementNamed(AppRouter.shell);
+        } else if (role == 'admin' || role == 'super_admin' || role == 'founder') {
+          Navigator.of(context).pushReplacementNamed(AppRouter.admin);
         } else {
-          Navigator.of(context).pushReplacementNamed(AppRouter.admin); // Or expert
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => ProviderShell(role: role)),
+          );
         }
       }
     });

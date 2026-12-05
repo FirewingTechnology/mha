@@ -29,7 +29,7 @@ const AnimatedText = ({ text, className, gradient = false }: { text: string, cla
     }),
   };
   
-  const child: any = {
+  const child: import('framer-motion').Variants = {
     visible: {
       opacity: 1,
       y: 0,
@@ -68,7 +68,7 @@ const AnimatedText = ({ text, className, gradient = false }: { text: string, cla
   );
 };
 
-const ProblemCard = ({ problem, index }: { problem: any, index: number }) => {
+const ProblemCard = ({ problem, index }: { problem: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string; color: string; iconColor: string; bgIcon: string; border: string }, index: number }) => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   function handleMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
@@ -183,7 +183,7 @@ export function ProblemSection() {
             viewport={{ once: false }}
             className="text-xl md:text-2xl text-secondary-foreground max-w-3xl mx-auto leading-relaxed font-medium"
           >
-            No matter what you're carrying, you don't have to carry it alone. Connect instantly with someone who truly gets it.
+            No matter what you&apos;re carrying, you don&apos;t have to carry it alone. Connect instantly with someone who truly gets it.
           </motion.p>
         </div>
 

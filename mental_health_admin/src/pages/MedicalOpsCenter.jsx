@@ -3,16 +3,23 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Calendar, Clock, Video, XCircle } from 'lucide-react';
 import io from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
 export default function MedicalOpsCenter() {
   const [liveSessions, setLiveSessions] = useState([]);
-  const [stats] = useState({ today: 45, missed: 2, cancelled: 4 });
+  const [socketConnected, setSocketConnected] = useState(false);
 
   useEffect(() => {
     const socket = io(SOCKET_URL, { path: '/socket.io' });
-    
-    socket.emit('admin_join', { adminId: 'founder' });
+
+    socket.on('connect', () => {
+      setSocketConnected(true);
+      socket.emit('admin_join', { adminId: 'founder' });
+    });
+
+    socket.on('disconnect', () => {
+      setSocketConnected(false);
+    });
     
     socket.on('live_session_started', (data) => {
       setLiveSessions(prev => [data, ...prev]);
@@ -32,9 +39,9 @@ export default function MedicalOpsCenter() {
           <h1 className="text-3xl font-bold tracking-tight">Medical Operations Center</h1>
           <p className="text-muted-foreground mt-1">Real-time Socket.IO Live Telemetry</p>
         </div>
-        <div className="flex items-center gap-2 text-sm bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-medium">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Live Stream Active
+        <div className={`flex items-center gap-2 text-sm px-3 py-1 rounded-full font-medium ${socketConnected ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+          <span className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+          {socketConnected ? 'Live Stream Active' : 'Connecting Telemetry...'}
         </div>
       </div>
 
@@ -44,7 +51,7 @@ export default function MedicalOpsCenter() {
             <CardTitle className="text-sm font-medium">Today's Appointments</CardTitle>
             <Calendar className="h-4 w-4 text-blue-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.today}</div></CardContent>
+          <CardContent><div className="text-2xl font-bold text-muted-foreground">—</div></CardContent>
         </Card>
         <Card className="border-emerald-200 bg-emerald-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -58,14 +65,14 @@ export default function MedicalOpsCenter() {
             <CardTitle className="text-sm font-medium text-amber-700">Missed Sessions</CardTitle>
             <Clock className="h-4 w-4 text-amber-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-amber-700">{stats.missed}</div></CardContent>
+          <CardContent><div className="text-2xl font-bold text-muted-foreground">—</div></CardContent>
         </Card>
         <Card className="border-rose-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-rose-700">Cancelled Today</CardTitle>
             <XCircle className="h-4 w-4 text-rose-500" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-rose-700">{stats.cancelled}</div></CardContent>
+          <CardContent><div className="text-2xl font-bold text-muted-foreground">—</div></CardContent>
         </Card>
       </div>
       

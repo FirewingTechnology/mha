@@ -1,19 +1,56 @@
 "use client";
 
-import React, { useState } from 'react';
-import { notFound } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Star, MessageSquare, Phone, Video, Share2, Heart, ShieldCheck, Clock, Award, GraduationCap, Languages, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { expertsData } from '@/lib/data';
+import { fetchPublicExperts, PublicExpert } from '@/lib/api';
 import Link from 'next/link';
 
-export default function ExpertProfilePage({ params }: { params: { id: string } }) {
-  const expert = expertsData.find(e => e.id === params.id);
+export default function ExpertProfilePage() {
+  const params = useParams<{ id: string }>();
+  const expertId = params?.id ?? '';
+  const fallbackExpert = expertsData.find((e) => e.id === expertId) || null;
+  const [expert, setExpert] = useState<PublicExpert | null>(fallbackExpert);
+  const [loading, setLoading] = useState(!fallbackExpert);
   const [activeTab, setActiveTab] = useState("about");
 
+  useEffect(() => {
+    let active = true;
+    fetchPublicExperts()
+      .then((res) => {
+        if (!active) return;
+        const matched = res.experts.find((e) => e.id === expertId);
+        if (matched) setExpert(matched);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [expertId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-36 pb-24 px-6 flex items-center justify-center text-muted-foreground">
+        Loading expert profile...
+      </div>
+    );
+  }
+
   if (!expert) {
-    notFound();
+    return (
+      <div className="min-h-screen pt-36 pb-24 px-6 flex flex-col items-center justify-center text-center gap-4">
+        <h1 className="text-3xl font-bold text-foreground">Expert not found</h1>
+        <p className="text-muted-foreground">This profile may have been updated or is currently unavailable.</p>
+        <Link href="/experts">
+          <Button variant="primary">Browse Experts</Button>
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -161,7 +198,7 @@ export default function ExpertProfilePage({ params }: { params: { id: string } }
                       <div className="flex items-center gap-1 mb-3">
                         {[1,2,3,4,5].map(star => <Star key={star} className="w-4 h-4 text-yellow-400 fill-yellow-400" />)}
                       </div>
-                      <p className="text-secondary-foreground mb-4 text-sm leading-relaxed">"Absolutely life-changing. I was struggling for months and within just a few sessions I gained so much clarity. Highly recommend!"</p>
+                      <p className="text-secondary-foreground mb-4 text-sm leading-relaxed">&ldquo;Absolutely life-changing. I was struggling for months and within just a few sessions I gained so much clarity. Highly recommend!&rdquo;</p>
                       <div className="text-xs text-muted-foreground font-medium">— Anonymous User • 2 weeks ago</div>
                     </div>
                   ))}

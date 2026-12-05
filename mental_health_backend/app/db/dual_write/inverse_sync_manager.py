@@ -124,7 +124,7 @@ class InverseSyncManager:
                 return False
 
             tx_col = db["wallet_transactions"] if hasattr(db, "__getitem__") else None
-            wallet_col = db["wallets"] if hasattr(db, "__getitem__") else None
+            wallet_col = db["wallet"] if hasattr(db, "__getitem__") else None
 
             amount_inr = (amount_paise / 100.0) * (1 if direction.upper() == "CREDIT" else -1)
             balance_after_inr = running_balance_paise / 100.0

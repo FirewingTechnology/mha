@@ -63,8 +63,11 @@ async def get_counselor_earnings(id: str):
             date = payment.get("date", datetime.utcnow())
             status = payment.get("status", "Pending")
 
-            commission = round(amount * 0.2)
-            net_payout = amount - commission
+            amount_paise = int(round(float(amount) * 100))
+            commission_paise = (amount_paise * 15) // 100
+            net_paise = amount_paise - commission_paise
+            commission = commission_paise / 100.0
+            net_payout = net_paise / 100.0
 
             earnings.append({
                 "date": date.date() if isinstance(date, datetime) else date,
@@ -72,7 +75,7 @@ async def get_counselor_earnings(id: str):
                 "duration": "N/A",  # optional
                 "rate": "N/A",      # optional
                 "total": f"₹{amount}",
-                "commission": f"₹{commission} (20%)",
+                "commission": f"₹{commission} (15%)",
                 "net_payout": f"₹{net_payout}",
                 "status": status
             })

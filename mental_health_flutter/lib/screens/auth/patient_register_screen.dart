@@ -96,6 +96,9 @@ class _PatientRegisterScreenState extends ConsumerState<PatientRegisterScreen> {
       fullName: _fullNameCtrl.text.trim(),
       role: 'user',
       phoneNumber: _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
+      gender: _selectedGender,
+      dob: _dobCtrl.text.trim().isNotEmpty ? _dobCtrl.text.trim() : null,
+      city: _cityCtrl.text.trim().isNotEmpty ? _cityCtrl.text.trim() : null,
     );
     
     if (!mounted) return;

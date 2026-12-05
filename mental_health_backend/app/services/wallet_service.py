@@ -15,6 +15,9 @@ DO NOT add wallet logic anywhere else.
 """
 
 import asyncio
+import logging
+import math
+import os
 import uuid
 from datetime import datetime
 from typing import Optional, List, Set
@@ -22,6 +25,40 @@ from bson import ObjectId
 
 from app.database.mongo import wallet_collection, db as mongo_db
 from app.database.redis_client import redis_manager
+
+logger = logging.getLogger("mha-backend")
+_LOCAL_WALLET_LOCKS: dict[str, asyncio.Lock] = {}
+MAX_WALLET_TX_INR = 10_000_000.0
+
+
+def _get_local_wallet_lock(user_id: str) -> asyncio.Lock:
+    lock = _LOCAL_WALLET_LOCKS.get(user_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _LOCAL_WALLET_LOCKS[user_id] = lock
+    return lock
+
+
+def validate_monetary_amount(amount: float, *, allow_zero: bool = False) -> int:
+    """Validate an INR amount and return exact integer paise."""
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+        raise ValueError("Monetary amount must be a valid number")
+    if math.isnan(amount) or math.isinf(amount):
+        raise ValueError("Monetary amount must be finite")
+    if allow_zero:
+        if amount < 0:
+            raise ValueError("Monetary amount cannot be negative")
+    else:
+        if amount <= 0:
+            raise ValueError("Monetary amount must be greater than zero")
+    if amount > MAX_WALLET_TX_INR:
+        raise ValueError("Monetary amount exceeds maximum allowed limit")
+    paise = int(round(amount * 100))
+    if abs(amount * 100 - paise) > 1e-4:
+        raise ValueError("Monetary amount cannot have sub-paise precision")
+    if not allow_zero and paise <= 0:
+        raise ValueError("Monetary amount must be at least 1 paisa")
+    return paise
 
 
 # =============================================================
@@ -129,120 +166,134 @@ async def update_wallet_balance(
 
     Raises ValueError if the debit would cause a negative balance.
     """
+    amount_paise = validate_monetary_amount(abs(amount), allow_zero=False)
+    normalized_abs_inr = amount_paise / 100.0
+    signed_amount = -normalized_abs_inr if amount < 0 else normalized_abs_inr
+
     redis = await redis_manager.get_client()
     lock_key = f"wallet:{user_id}"
     lock = None
+    env = os.getenv("ENVIRONMENT", "development").lower()
 
     if redis:
         try:
             lock = redis.lock(lock_key, timeout=10, blocking_timeout=5)
-            await lock.acquire()
-        except Exception:
-            lock = None
+            acquired = await lock.acquire()
+            if not acquired:
+                raise RuntimeError("Wallet lock acquisition timed out")
+        except RuntimeError:
+            raise
+        except Exception as lock_err:
+            raise RuntimeError(f"Wallet distributed lock failure: {lock_err}") from lock_err
+    elif env in ("production", "prod", "staging"):
+        raise RuntimeError("Redis distributed lock unavailable in non-development environment")
 
-    try:
-        if amount < 0:
-            current_balance = await get_wallet_balance(user_id)
-            if current_balance < abs(amount):
-                raise ValueError("Insufficient wallet balance")
-
-        if amount < 0:
-            sender_id = user_id
-            receiver_id = to_user_id or from_user_id or "platform"
-            transaction_type = tx_type or "CONSULTATION_DEBIT"
-        else:
-            sender_id = from_user_id or "platform"
-            receiver_id = user_id
-            transaction_type = tx_type or "TOPUP"
-
-        tx_doc = {
-            "fromUserId": sender_id,
-            "toUserId":   receiver_id,
-            "amount":     abs(amount),
-            "type":       transaction_type,
-            "reason":     reason or ("Wallet recharge" if amount > 0 else "Wallet deduction"),
-            "timestamp":  datetime.utcnow(),
-        }
-        await mongo_db["wallet_transactions"].insert_one(tx_doc)
-        new_balance = await get_wallet_balance(user_id)
-        outbox_tx_ref = str(tx_doc.get("_id", uuid.uuid4()))
-        amount_paise = int(round(abs(amount) * 100))
-
-        # Update cached snapshot across all user aliases
-        aliases = await get_user_id_aliases(user_id)
-        for alias in aliases:
-            await wallet_collection.update_one(
-                {"userId": alias},
-                {"$set": {"balance": new_balance, "updatedAt": datetime.utcnow()}},
-                upsert=True,
-            )
-
-        # Durably record event in MongoDB Outbox to eliminate crash divergence
-        outbox_event_id = None
+    local_lock = _get_local_wallet_lock(user_id)
+    async with local_lock:
         try:
-            from app.db.mongo_outbox.outbox_manager import mongo_outbox_manager
-            outbox_event_id = await mongo_outbox_manager.enqueue_event(
-                event_type="wallet.credit" if amount > 0 else "wallet.debit",
-                aggregate_type="wallet",
-                aggregate_id=user_id,
-                payload={
-                    "user_id": user_id,
-                    "amount_paise": amount_paise,
-                    "reference_id": outbox_tx_ref,
-                    "transaction_type": transaction_type,
-                    "reason": reason or ("Wallet recharge" if amount > 0 else "Wallet deduction"),
-                },
-                idempotency_key=outbox_tx_ref
-            )
-        except Exception as outbox_err:
-            logger.warning(f"[WalletService] MongoDB outbox enqueue warning: {outbox_err}")
+            if signed_amount < 0:
+                current_balance = await get_wallet_balance(user_id)
+                current_paise = int(round(current_balance * 100))
+                if current_paise < amount_paise:
+                    raise ValueError("Insufficient wallet balance")
 
-        # Shadow sync to PostgreSQL wallet ledger
-        try:
-            from app.db.dual_write.sync_manager import dual_write_manager
-            if amount > 0:
-                synced = await dual_write_manager.sync_wallet_credit(
-                    user_custom_id=user_id,
-                    amount_paise=amount_paise,
-                    reference_id=outbox_tx_ref,
-                    reason=reason or "TOPUP"
-                )
+            if signed_amount < 0:
+                sender_id = user_id
+                receiver_id = to_user_id or from_user_id or "platform"
+                transaction_type = tx_type or "CONSULTATION_DEBIT"
             else:
-                from app.db.postgres import session as pg_session
-                from app.db.postgres.repositories.user_repository import UserRepository
-                from app.db.postgres.repositories.wallet_repository import WalletRepository
-                async with pg_session.AsyncSessionLocal() as pg_s:
-                    u_repo = UserRepository(pg_s)
-                    w_repo = WalletRepository(pg_s)
-                    u = await u_repo.resolve_user_flexible(user_id)
-                    synced = False
-                    if u:
-                        await w_repo.debit_wallet_atomic(
-                            user_id=u.id,
-                            amount_paise=amount_paise,
-                            reference_id=outbox_tx_ref,
-                            transaction_type=transaction_type,
-                            reason=reason or "DEBIT"
-                        )
-                        await pg_s.commit()
-                        synced = True
+                sender_id = from_user_id or "platform"
+                receiver_id = user_id
+                transaction_type = tx_type or "TOPUP"
 
-            # If immediate sync succeeded, acknowledge the MongoDB outbox record
-            if synced and outbox_event_id:
+            tx_doc = {
+                "fromUserId": sender_id,
+                "toUserId":   receiver_id,
+                "amount":     normalized_abs_inr,
+                "amountPaise": amount_paise,
+                "type":       transaction_type,
+                "reason":     reason or ("Wallet recharge" if signed_amount > 0 else "Wallet deduction"),
+                "timestamp":  datetime.utcnow(),
+            }
+            await mongo_db["wallet_transactions"].insert_one(tx_doc)
+            new_balance = await get_wallet_balance(user_id)
+            outbox_tx_ref = str(tx_doc.get("_id", uuid.uuid4()))
+
+            # Update cached snapshot across all user aliases
+            aliases = await get_user_id_aliases(user_id)
+            for alias in aliases:
+                await wallet_collection.update_one(
+                    {"userId": alias},
+                    {"$set": {"balance": new_balance, "updatedAt": datetime.utcnow()}},
+                    upsert=True,
+                )
+
+            # Durably record event in MongoDB Outbox to eliminate crash divergence
+            outbox_event_id = None
+            try:
+                from app.db.mongo_outbox.outbox_manager import mongo_outbox_manager
+                outbox_event_id = await mongo_outbox_manager.enqueue_event(
+                    event_type="wallet.credit" if signed_amount > 0 else "wallet.debit",
+                    aggregate_type="wallet",
+                    aggregate_id=user_id,
+                    payload={
+                        "user_id": user_id,
+                        "amount_paise": amount_paise,
+                        "reference_id": outbox_tx_ref,
+                        "transaction_type": transaction_type,
+                        "reason": reason or ("Wallet recharge" if signed_amount > 0 else "Wallet deduction"),
+                    },
+                    idempotency_key=outbox_tx_ref
+                )
+            except Exception as outbox_err:
+                logger.warning(f"[WalletService] MongoDB outbox enqueue warning: {outbox_err}")
+
+            # Shadow sync to PostgreSQL wallet ledger
+            try:
+                from app.db.dual_write.sync_manager import dual_write_manager
+                if signed_amount > 0:
+                    synced = await dual_write_manager.sync_wallet_credit(
+                        user_custom_id=user_id,
+                        amount_paise=amount_paise,
+                        reference_id=outbox_tx_ref,
+                        reason=reason or "TOPUP"
+                    )
+                else:
+                    from app.db.postgres import session as pg_session
+                    from app.db.postgres.repositories.user_repository import UserRepository
+                    from app.db.postgres.repositories.wallet_repository import WalletRepository
+                    async with pg_session.AsyncSessionLocal() as pg_s:
+                        u_repo = UserRepository(pg_s)
+                        w_repo = WalletRepository(pg_s)
+                        u = await u_repo.resolve_user_flexible(user_id)
+                        synced = False
+                        if u:
+                            await w_repo.debit_wallet_atomic(
+                                user_id=u.id,
+                                amount_paise=amount_paise,
+                                reference_id=outbox_tx_ref,
+                                transaction_type=transaction_type,
+                                reason=reason or "DEBIT"
+                            )
+                            await pg_s.commit()
+                            synced = True
+
+                # If immediate sync succeeded, acknowledge the MongoDB outbox record
+                if synced and outbox_event_id:
+                    try:
+                        from app.db.mongo_outbox.outbox_manager import mongo_outbox_manager
+                        await mongo_outbox_manager.mark_processed(outbox_event_id)
+                    except Exception:
+                        pass
+            except Exception as pg_sync_err:
+                logger.warning(f"[WalletService] Shadow sync to PostgreSQL ledger: {pg_sync_err}")
+        finally:
+            if lock:
                 try:
-                    from app.db.mongo_outbox.outbox_manager import mongo_outbox_manager
-                    await mongo_outbox_manager.mark_processed(outbox_event_id)
+                    if await lock.owned():
+                        await lock.release()
                 except Exception:
                     pass
-        except Exception as pg_sync_err:
-            logger.warning(f"[WalletService] Shadow sync to PostgreSQL ledger: {pg_sync_err}")
-    finally:
-        if lock:
-            try:
-                if await lock.owned():
-                    await lock.release()
-            except Exception:
-                pass
 
     # Emit Socket.IO events so frontend balance updates in real-time.
     # Import sio lazily to avoid circular import (chat_routes imports this module).
@@ -326,38 +377,32 @@ async def create_wallet_hold(user_id: str, amount: float, reason: str = "Session
     return hold_id
 
 async def release_wallet_hold(hold_id: str, reason: str = "Hold Released"):
-    """Releases the entire hold back to the user."""
-    hold = await mongo_db["wallet_holds"].find_one({"holdId": hold_id, "status": "active"})
+    """Atomically releases the entire hold back to the user."""
+    hold = await mongo_db["wallet_holds"].find_one_and_update(
+        {"holdId": hold_id, "status": "active"},
+        {"$set": {"status": "released", "updatedAt": datetime.utcnow()}},
+    )
     if not hold:
         return
-        
-    await mongo_db["wallet_holds"].update_one(
-        {"holdId": hold_id},
-        {"$set": {"status": "released", "updatedAt": datetime.utcnow()}}
-    )
     await update_wallet_balance(hold["userId"], hold["amount"], reason=reason, emit_socket_event=True)
 
 async def commit_wallet_hold(hold_id: str, actual_cost: float, reason: str = "Session completed"):
-    """Commits a hold, reconciling the actual cost versus reserved amount."""
-    hold = await mongo_db["wallet_holds"].find_one({"holdId": hold_id, "status": "active"})
+    """Atomically commits a hold, reconciling the actual cost versus reserved amount."""
+    actual_paise = validate_monetary_amount(actual_cost, allow_zero=True)
+    actual_inr = actual_paise / 100.0
+    hold = await mongo_db["wallet_holds"].find_one_and_update(
+        {"holdId": hold_id, "status": "active"},
+        {"$set": {"status": "committed", "actualCost": actual_inr, "updatedAt": datetime.utcnow()}},
+    )
     if not hold:
         return
-        
-    await mongo_db["wallet_holds"].update_one(
-        {"holdId": hold_id},
-        {"$set": {"status": "committed", "actualCost": actual_cost, "updatedAt": datetime.utcnow()}}
-    )
-    
-    diff = hold["amount"] - actual_cost
-    if diff > 0:
-        # Refund unused
-        await update_wallet_balance(hold["userId"], diff, reason=f"{reason} (Refund)", emit_socket_event=True)
-    elif diff < 0:
-        # Deduct extra
+    reserved_paise = int(round(float(hold["amount"]) * 100))
+    diff_paise = reserved_paise - actual_paise
+    if diff_paise > 0:
+        await update_wallet_balance(hold["userId"], diff_paise / 100.0, reason=f"{reason} (Refund)", emit_socket_event=True)
+    elif diff_paise < 0:
         try:
-            await update_wallet_balance(hold["userId"], diff, reason=f"{reason} (Extra)", emit_socket_event=True)
-        except ValueError:
-            # If insufficient balance, we force the deduction to track the negative debt
-            # by bypassing the check, but for now we just attempt it.
-            pass
+            await update_wallet_balance(hold["userId"], diff_paise / 100.0, reason=f"{reason} (Extra)", emit_socket_event=True)
+        except ValueError as err:
+            logger.warning(f"[WalletService] Shortfall on commit_wallet_hold hold={hold_id}: {err}")
 

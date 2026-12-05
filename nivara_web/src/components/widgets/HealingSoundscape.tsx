@@ -26,7 +26,8 @@ export function HealingSoundscape() {
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    const t = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(t);
   }, []);
   
   // Ref for audio element (mocking the actual play for now)

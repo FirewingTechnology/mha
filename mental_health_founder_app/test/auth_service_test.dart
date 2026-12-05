@@ -77,6 +77,7 @@ void main() {
       await mockStorage.write(key: 'founder_access_token', value: 'restored_access_token');
       await mockStorage.write(key: 'founder_refresh_token', value: 'restored_refresh_token');
       await mockStorage.write(key: 'founder_admin_id', value: 'admin_restored');
+      await mockStorage.write(key: 'founder_admin_role', value: 'founder');
 
       final auth = AuthService(storage: mockStorage);
       final restored = await auth.init();
@@ -122,6 +123,7 @@ void main() {
     test('5. Logout calls backend /api/logout and wipes all secure storage', () async {
       await mockStorage.write(key: 'founder_access_token', value: 'token_to_purge');
       await mockStorage.write(key: 'founder_refresh_token', value: 'refresh_to_purge');
+      await mockStorage.write(key: 'founder_admin_role', value: 'founder');
 
       bool logoutEndpointHit = false;
       final mockClient = MockClient((request) async {
@@ -205,6 +207,82 @@ void main() {
       expect(results, [true, true, true]);
       expect(refreshCallCount, 1); // Exactly 1 network call made!
       expect(auth.token, 'deduplicated_access_token');
+    });
+
+    test('8. Non-founder/patient role login is denied and session stays cleared', () async {
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'status': 200,
+            'data': {
+              'accessToken': 'patient_jwt',
+              'refreshToken': 'patient_refresh',
+              'userId': 'patient_1',
+              'role': 'user',
+            }
+          }),
+          200,
+        );
+      });
+
+      final auth = AuthService(storage: mockStorage, client: mockClient);
+      await auth.clearSession();
+      final res = await auth.login('patient@nivara.in', 'Pass@123');
+      expect(res['success'], false);
+      expect(auth.isAuthenticated, false);
+      expect(await mockStorage.read(key: 'founder_access_token'), isNull);
+    });
+
+    test('9. Network failure on login returns safe error without throwing', () async {
+      final mockClient = MockClient((request) async {
+        throw Exception('SocketException: Network unreachable');
+      });
+      final auth = AuthService(storage: mockStorage, client: mockClient);
+      await auth.clearSession();
+      final res = await auth.login('founder@nivara.in', 'Pass@123');
+      expect(res['success'], false);
+      expect(res['message'], contains('Network error'));
+    });
+
+    test('10. authenticatedGet calls /api/founder-os/metrics and refreshes on 401', () async {
+      await mockStorage.write(key: 'founder_access_token', value: 'expired_tok');
+      await mockStorage.write(key: 'founder_refresh_token', value: 'valid_ref');
+      await mockStorage.write(key: 'founder_admin_role', value: 'founder');
+
+      int metricsCalls = 0;
+      final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/founder-os/metrics') {
+          metricsCalls++;
+          if (metricsCalls == 1) {
+            return http.Response('Unauthorized', 401);
+          }
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'metrics': {'totalActiveTenants': 4, 'globalMRR': 125000.0},
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/token/refresh') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {'access_token': 'fresh_tok'},
+            }),
+            200,
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final auth = AuthService(storage: mockStorage, client: mockClient);
+      await auth.init();
+      final resp = await auth.authenticatedGet('/api/founder-os/metrics');
+      expect(resp.statusCode, 200);
+      expect(metricsCalls, 2);
+      expect(jsonDecode(resp.body)['metrics']['totalActiveTenants'], 4);
     });
   });
 }

@@ -798,7 +798,7 @@ async def finalize_consultation_session(
         # Rounding Policy: Partial minute rounded up if > 0 seconds
         billable_min = max(1, (duration_sec + 59) // 60) if duration_sec > 0 else 0
         
-        rate_paise = session.get("rateSnapshotPaise") or int(float(session.get("ratePerMinute", 15.0)) * 100)
+        rate_paise = session.get("rateSnapshotPaise") or int(round(float(session.get("ratePerMinute", 15.0)) * 100))
         comm_percent = int(session.get("platformCommissionPercent") or int(os.getenv("PLATFORM_COMMISSION_PERCENT", "15")))
         
         gross_paise = billable_min * rate_paise

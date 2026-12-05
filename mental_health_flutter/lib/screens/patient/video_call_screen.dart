@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../config/theme_config.dart';
+import '../../core/services/zego_call_service.dart';
+import '../../core/storage/secure_storage.dart';
 import '../../services/call_service.dart';
 
 class VideoCallScreen extends StatefulWidget {
@@ -22,271 +23,156 @@ class VideoCallScreen extends StatefulWidget {
 
 class _VideoCallScreenState extends State<VideoCallScreen> {
   final CallService _callService = CallService();
+  final SecureStorage _storage = SecureStorage();
 
-  bool _isMicEnabled = true;
-  bool _isCameraEnabled = true;
-  bool _isSpeakerEnabled = true;
-  int _callDurationSeconds = 0;
+  bool _isLoading = true;
+  bool _permissionDenied = false;
+  String? _errorMessage;
+  String? _callId;
+  String? _userId;
+  String? _userName;
+  String? _zegoToken;
   late DateTime _callStartTime;
 
   @override
   void initState() {
     super.initState();
-    _initiateCall();
-    _startCallTimer();
-  }
-
-  void _startCallTimer() {
     _callStartTime = DateTime.now();
-    Future.doWhile(() async {
-      if (!mounted) return false;
-      await Future.delayed(Duration(seconds: 1));
-      setState(() {
-        _callDurationSeconds =
-            DateTime.now().difference(_callStartTime).inSeconds;
-      });
-      return mounted;
-    });
+    _setupCall();
   }
 
-  Future<void> _initiateCall() async {
+  Future<void> _setupCall() async {
+    setState(() {
+      _isLoading = true;
+      _permissionDenied = false;
+      _errorMessage = null;
+    });
+
+    final granted = await ZegoCallService.requestCallPermissions(isVideo: true);
+    if (!granted) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _permissionDenied = true;
+        });
+      }
+      return;
+    }
+
     try {
+      final user = await _storage.getUser();
+      final currentUserId = user?['userId']?.toString() ?? user?['id']?.toString() ?? 'patient';
+      final currentUserName = user?['name']?.toString() ?? 'NIVARA User';
+
       final result = await _callService.initiateCall(
         receiverId: widget.recipientId,
         appointmentId: widget.appointmentId,
         callType: 'video',
       );
 
-      if (result == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to initiate call')),
-        );
-        Navigator.pop(context);
+      if (result == null) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _errorMessage = 'Unable to start video consultation.';
+          });
+        }
+        return;
       }
-    } catch (e) {
-      debugPrint('Error initiating call: $e');
+
+      final data = (result['data'] as Map<String, dynamic>?) ?? result;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Call error: $e')),
-        );
-        Navigator.pop(context);
-      }
-    }
-  }
-
-  Future<void> _endCall() async {
-    try {
-      // In a real app, you'd have a callId from the initiated call
-      final result = await _callService.endCall('temp-call-id', _callDurationSeconds);
-      if (result && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Call ended')),
-        );
-        Navigator.pop(context);
+        setState(() {
+          _userId = currentUserId;
+          _userName = currentUserName;
+          _callId = (data['roomId'] ?? data['sessionId'] ?? data['callId'] ?? widget.appointmentId ?? 'nivara_${widget.recipientId}').toString();
+          _zegoToken = (data['zegoToken'] ?? data['callerToken'] ?? data['token'])?.toString();
+          _callStartTime = DateTime.now();
+          _isLoading = false;
+        });
       }
     } catch (e) {
-      debugPrint('Error ending call: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Call connection error: $e';
+        });
+      }
     }
   }
 
-  String _formatDuration(int seconds) {
-    int minutes = seconds ~/ 60;
-    int secs = seconds % 60;
-    return '${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  Future<void> _handleCallEnded() async {
+    final duration = DateTime.now().difference(_callStartTime).inSeconds;
+    if (_callId != null) {
+      try {
+        await _callService.endCall(_callId!, duration);
+      } catch (_) {}
+    }
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Background - Remote video
-          Container(
-            color: Colors.black,
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.recipientImage != null)
-                    CircleAvatar(
-                      radius: 60,
-                      backgroundImage: NetworkImage(widget.recipientImage!),
-                    )
-                  else
-                    CircleAvatar(
-                      radius: 60,
-                      backgroundColor: ThemeConfig.primaryColor.withValues(alpha: 0.3),
-                      child: Icon(Icons.person, size: 60, color: Colors.white),
-                    ),
-                  SizedBox(height: 20),
-                  Text(
-                    widget.recipientName,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Video Call',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+      );
+    }
 
-          // Local video (small corner)
-          Positioned(
-            top: 40,
-            right: 16,
-            child: Container(
-              width: 100,
-              height: 150,
-              decoration: BoxDecoration(
-                color: Colors.grey[800],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-              child: Center(
-                child: Icon(Icons.videocam, color: Colors.white54, size: 40),
-              ),
-            ),
-          ),
-
-          // Call duration
-          Positioned(
-            top: 60,
-            left: 16,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                _formatDuration(_callDurationSeconds),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+    if (_permissionDenied) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Permissions Required')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.videocam_off, size: 56, color: Colors.redAccent),
+                const SizedBox(height: 16),
+                const Text(
+                  'Camera and microphone permissions are required for video consultations.',
+                  textAlign: TextAlign.center,
                 ),
-              ),
+                const SizedBox(height: 16),
+                ElevatedButton(onPressed: _setupCall, child: const Text('Grant Permissions')),
+              ],
             ),
           ),
+        ),
+      );
+    }
 
-          // Call controls at bottom
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Colors.black87],
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Microphone toggle
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _isMicEnabled = !_isMicEnabled);
-                    },
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _isMicEnabled
-                            ? Colors.grey[600]
-                            : Colors.red.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _isMicEnabled ? Icons.mic : Icons.mic_off,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-
-                  // Camera toggle
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _isCameraEnabled = !_isCameraEnabled);
-                    },
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _isCameraEnabled
-                            ? Colors.grey[600]
-                            : Colors.red.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _isCameraEnabled ? Icons.videocam : Icons.videocam_off,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-
-                  // Speaker toggle
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _isSpeakerEnabled = !_isSpeakerEnabled);
-                    },
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _isSpeakerEnabled
-                            ? Colors.grey[600]
-                            : Colors.red.withValues(alpha: 0.7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _isSpeakerEnabled
-                            ? Icons.speaker_phone
-                            : Icons.volume_off,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-
-                  // End call button
-                  GestureDetector(
-                    onTap: _endCall,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.call_end,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    if (_errorMessage != null || _callId == null || _userId == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Video Call')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_errorMessage ?? 'Unable to join call', textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back')),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      );
+    }
+
+    return ZegoCallService.buildCallWidget(
+      callId: _callId!,
+      userId: _userId!,
+      userName: _userName ?? 'NIVARA User',
+      isVideo: true,
+      zegoToken: _zegoToken,
+      maxDuration: const Duration(minutes: 60),
+      onCallEnded: _handleCallEnded,
     );
   }
 }

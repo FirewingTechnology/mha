@@ -31,8 +31,20 @@ export default function DiscoverExpertsPage() {
   }, []);
 
   useEffect(() => {
-    loadExperts();
-  }, [loadExperts]);
+    let cancelled = false;
+    fetchPublicExperts().then((res) => {
+      if (cancelled) return;
+      setExperts(res.experts);
+      setDataSource(res.source);
+      if (res.source === 'fallback' && res.errorMessage) {
+        setApiError(res.errorMessage);
+      }
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Filtering logic
   const filteredExperts = useMemo(() => {
@@ -304,7 +316,7 @@ export default function DiscoverExpertsPage() {
                 <Search className="w-8 h-8 text-muted-foreground" />
               </div>
               <h3 className="text-xl font-bold text-foreground mb-2">No experts found</h3>
-              <p className="text-muted-foreground mb-6">We couldn't find any experts matching your criteria.</p>
+              <p className="text-muted-foreground mb-6">We couldn&apos;t find any experts matching your criteria.</p>
               <Button variant="outline" onClick={() => { setSearchTerm(""); setActiveCategory(null); }}>
                 Clear Filters
               </Button>

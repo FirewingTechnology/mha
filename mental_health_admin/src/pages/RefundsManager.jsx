@@ -21,7 +21,7 @@ export default function RefundsManager() {
   const [refundType, setRefundType] = useState('WALLET_CREDIT');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['refunds', statusFilter, page],
     queryFn: async () => {
       const res = await API.get('/api/admin/refunds', {
@@ -148,6 +148,12 @@ export default function RefundsManager() {
                     No refunds recorded.
                   </td>
                 </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-medium">
+                    Failed to load refunds. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
+                  </td>
+                </tr>
               ) : (
                 refunds.map((r) => (
                   <tr key={r.id || r.refundId} className="hover:bg-muted/30 transition-colors">
@@ -188,6 +194,27 @@ export default function RefundsManager() {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>Page {page}{data?.totalPages ? ` of ${data.totalPages}` : ''}</span>
+        <div className="flex items-center gap-2">
+          <button
+            disabled={page <= 1 || isFetching}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Previous
+          </button>
+          <button
+            disabled={refunds.length < 15 || isFetching}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Next
+          </button>
         </div>
       </div>
 

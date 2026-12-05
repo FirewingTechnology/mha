@@ -81,6 +81,9 @@ class AuthProvider with ChangeNotifier {
     required String fullName,
     required String role,
     String? phoneNumber,
+    String? gender,
+    String? dob,
+    String? city,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -93,6 +96,9 @@ class AuthProvider with ChangeNotifier {
         fullName: fullName,
         role: role,
         phoneNumber: phoneNumber,
+        gender: gender,
+        dob: dob,
+        city: city,
       );
       
       if (result['success']) {

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 
 // Mock content for mental health pages
-const contentData: Record<string, any> = {
+const contentData: Record<string, { title: string; desc: string; img: string; solutions: string[]; symptoms: string[] }> = {
   stress: {
     title: "Understanding Stress",
     desc: "Stress is a natural physical and mental reaction to life experiences. Learn how to manage it effectively.",
@@ -104,7 +104,7 @@ export default function MentalHealthPage({ params }: { params: { slug: string } 
             <div className="glass-panel p-8 rounded-3xl border border-foreground/10 sticky top-32">
               <h3 className="text-xl font-bold text-foreground mb-4">Need professional help?</h3>
               <p className="text-muted-foreground text-sm mb-6">
-                Don't struggle alone. Connect with an expert on NIVARA right now to discuss your specific situation.
+                Don&apos;t struggle alone. Connect with an expert on NIVARA right now to discuss your specific situation.
               </p>
               <Link href="/experts" className="block w-full">
                 <Button variant="primary" className="w-full justify-between group">

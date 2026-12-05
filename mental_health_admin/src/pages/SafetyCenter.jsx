@@ -18,7 +18,7 @@ export default function SafetyCenter() {
   const [newStatus, setNewStatus] = useState('REVIEWING');
   const [actionNote, setActionNote] = useState('');
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['safetyEvents', riskFilter, statusFilter, page],
     queryFn: async () => {
       const res = await API.get('/api/admin/safety/events', {
@@ -155,6 +155,12 @@ export default function SafetyCenter() {
                     No active crisis or safety events detected. All systems calm.
                   </td>
                 </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-medium">
+                    Failed to load safety events. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
+                  </td>
+                </tr>
               ) : (
                 events.map((ev) => (
                   <tr key={ev.id} className="hover:bg-muted/30 transition-colors">
@@ -168,7 +174,13 @@ export default function SafetyCenter() {
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                           MEDIUM RISK ({ev.riskScore})
                         </span>
-                      ) : (
+                      ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-medium">
+                    Failed to load safety events. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
+                  </td>
+                </tr>
+              ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600">
                           LOW RISK
                         </span>
@@ -192,7 +204,13 @@ export default function SafetyCenter() {
                             </span>
                           ))}
                         </div>
-                      ) : (
+                      ) : isError ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-medium">
+                    Failed to load safety events. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
+                  </td>
+                </tr>
+              ) : (
                         <span className="text-muted-foreground">General screening</span>
                       )}
                     </td>
@@ -229,6 +247,27 @@ export default function SafetyCenter() {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>Page {page}{data?.totalPages ? ` of ${data.totalPages}` : ''}</span>
+        <div className="flex items-center gap-2">
+          <button
+            disabled={page <= 1 || isFetching}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Previous
+          </button>
+          <button
+            disabled={events.length < 15 || isFetching}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Next
+          </button>
         </div>
       </div>
 

@@ -81,13 +81,37 @@ async def trigger_post_session_summary(
     }
 
 @router.get("/summary/{session_id}")
-async def get_session_summary(session_id: str):
+async def get_session_summary(
+    session_id: str,
+    current_user: dict = Depends(get_current_user),
+):
     """
-    Fetches the generated session summary.
+    Fetches the generated session summary for the session participants or admin.
     """
     summary = await session_summaries_collection.find_one({"sessionId": session_id})
     if not summary:
         raise HTTPException(status_code=404, detail="Summary not found or still generating.")
-        
+
+    role = (current_user.get("role") or "").lower()
+    if role != "admin":
+        db_user = current_user.get("db_user") or {}
+        caller_ids = {
+            str(v)
+            for v in (
+                current_user.get("userId"),
+                current_user.get("roleUserId"),
+                current_user.get("_id"),
+                db_user.get("userId"),
+                db_user.get("patientId"),
+                db_user.get("doctorId"),
+                db_user.get("counselorId"),
+                db_user.get("_id"),
+            )
+            if v
+        }
+        participants = {str(summary.get("userId")), str(summary.get("expertId"))}
+        if not (caller_ids & participants):
+            raise HTTPException(status_code=403, detail="Not authorized to access this consultation summary")
+
     summary["_id"] = str(summary["_id"])
     return {"success": True, "data": summary}

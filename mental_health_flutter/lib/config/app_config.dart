@@ -16,7 +16,7 @@ class AppConfig {
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String googleAuthEndpoint = '/google';
-  static const String refreshTokenEndpoint = '/refresh-token';
+  static const String refreshTokenEndpoint = '/token/refresh';
   
   // User Endpoints
   static const String getUserEndpoint = '/user/profile';

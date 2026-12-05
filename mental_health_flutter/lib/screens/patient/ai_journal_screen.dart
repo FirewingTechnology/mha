@@ -52,6 +52,13 @@ class _AIJournalScreenState extends State<AIJournalScreen> {
   }
 
   @override
+  void dispose() {
+    _journalController.dispose();
+    _gratitudeInput.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF9F6),

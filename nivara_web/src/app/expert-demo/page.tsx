@@ -24,7 +24,7 @@ export default function ExpertDashboardDemo() {
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-10">
           <div>
             <h1 className="text-3xl font-heading font-bold text-foreground mb-2">Expert Dashboard</h1>
-            <p className="text-muted-foreground">Welcome back, Dr. Sharma. Here's your practice overview.</p>
+            <p className="text-muted-foreground">Welcome back, Dr. Sharma. Here&apos;s your practice overview.</p>
           </div>
           <div className="mt-4 md:mt-0 flex items-center gap-4">
             <div className="flex items-center gap-2 bg-emerald-500/10 text-emerald-400 px-4 py-2 rounded-full border border-emerald-500/20">
@@ -57,7 +57,7 @@ export default function ExpertDashboardDemo() {
           <div className="lg:col-span-2 space-y-8">
             <GlassCard className="p-6">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-bold text-foreground">Today's Sessions</h2>
+                <h2 className="text-lg font-bold text-foreground">Today&apos;s Sessions</h2>
                 <button className="text-sm text-brand-accent hover:underline">View All</button>
               </div>
               <div className="overflow-x-auto">
@@ -149,7 +149,7 @@ export default function ExpertDashboardDemo() {
                 </div>
                 <div>
                   <h3 className="text-foreground font-bold mb-1">Weekly Goal</h3>
-                  <p className="text-sm text-secondary-foreground mb-3">You're 85% towards your weekly earnings goal.</p>
+                  <p className="text-sm text-secondary-foreground mb-3">You&apos;re 85% towards your weekly earnings goal.</p>
                   <div className="w-full h-2 bg-background/50 rounded-full overflow-hidden">
                     <div className="h-full bg-brand-accent w-[85%] rounded-full"></div>
                   </div>

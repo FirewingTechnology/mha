@@ -479,8 +479,13 @@ async def verify_wallet_payment_callback(
         )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Razorpay signature.")
 
-    # 2. Idempotency Check
-    existing = await db["payments"].find_one({"idempotency_key": body.idempotency_key})
+    # 2. Idempotency Check (both idempotency_key AND razorpay_payment_id)
+    existing = await db["payments"].find_one({
+        "$or": [
+            {"idempotency_key": body.idempotency_key},
+            {"razorpay_payment_id": body.razorpay_payment_id},
+        ]
+    })
     if existing:
         existing["_id"] = str(existing["_id"])
         return {"success": True, "message": "Wallet top-up already processed.", "data": existing}
@@ -492,6 +497,18 @@ async def verify_wallet_payment_callback(
         
     if order_record.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="Order does not belong to this user.")
+
+    if order_record.get("status") == "paid":
+        return {"success": True, "message": "Wallet top-up already processed.", "data": order_record}
+
+    # Atomic claim on order to prevent concurrent callback/webhook double credit
+    claim_res = await db["razorpay_orders"].update_one(
+        {"razorpay_order_id": body.razorpay_order_id, "status": {"$nin": ["paid", "processing_payment"]}},
+        {"$set": {"status": "processing_payment", "razorpay_payment_id": body.razorpay_payment_id}},
+    )
+    mod_count = getattr(claim_res, "modified_count", 1)
+    if isinstance(mod_count, int) and mod_count == 0:
+        raise HTTPException(status_code=409, detail="Order payment is already being processed or completed.")
 
     # 4. Amount Validation
     expected_paise = order_record["amount_paise"]
@@ -628,13 +645,29 @@ async def initiate_refund(
     if not payment_record:
         raise HTTPException(status_code=404, detail="Original payment not found.")
 
-    role = current_user.get("role", "")
-    if role == "user" and payment_record.get("user_id") != user_id:
+    role = (current_user.get("role") or "").lower()
+    if role not in ("admin", "super_admin", "founder"):
         await log_security_event(
             OWNERSHIP_MISMATCH, user_id=user_id, ip_address=ip,
-            details={"razorpay_payment_id": body.razorpay_payment_id},
+            details={"razorpay_payment_id": body.razorpay_payment_id, "role": role},
         )
-        raise HTTPException(status_code=403, detail="Payment does not belong to this user.")
+        raise HTTPException(status_code=403, detail="Only authorized administrators can initiate refunds.")
+
+    if payment_record.get("status") in ("refunded", "refund_pending") or payment_record.get("refund_id"):
+        raise HTTPException(status_code=409, detail="Payment has already been refunded or is being refunded.")
+
+    paid_paise = int(payment_record.get("amount_paise") or 0)
+    if body.amount is not None:
+        if body.amount <= 0 or (paid_paise > 0 and body.amount > paid_paise):
+            raise HTTPException(status_code=400, detail="Invalid refund amount.")
+
+    refund_claim = await db["payments"].update_one(
+        {"razorpay_payment_id": body.razorpay_payment_id, "status": {"$nin": ["refunded", "refund_pending"]}},
+        {"$set": {"status": "refund_pending"}},
+    )
+    refund_mod = getattr(refund_claim, "modified_count", 1)
+    if isinstance(refund_mod, int) and refund_mod == 0:
+        raise HTTPException(status_code=409, detail="Refund already in progress or completed.")
 
     # ── Call Razorpay Refunds API ───────────────────────────────────────────
     refund_payload = {"speed": "normal"}
@@ -644,6 +677,10 @@ async def initiate_refund(
     try:
         rzp_refund = rzp.payment.refund(body.razorpay_payment_id, refund_payload)
     except Exception as exc:
+        await db["payments"].update_one(
+            {"razorpay_payment_id": body.razorpay_payment_id, "status": "refund_pending"},
+            {"$set": {"status": payment_record.get("status", "captured")}},
+        )
         raise HTTPException(status_code=502, detail=f"Razorpay refund failed: {exc}")
 
     now = datetime.now(timezone.utc)
@@ -737,7 +774,10 @@ async def handle_razorpay_webhook(
             detail="Missing X-Razorpay-Signature header.",
         )
 
-    webhook_secret = os.getenv("RAZORPAY_WEBHOOK_SECRET") or os.getenv("RAZORPAY_KEY_SECRET", "")
+    env = os.getenv("ENVIRONMENT", "development").lower()
+    webhook_secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+    if not webhook_secret and env not in ("production", "prod", "staging"):
+        webhook_secret = os.getenv("RAZORPAY_KEY_SECRET", "")
     if not webhook_secret:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -823,34 +863,47 @@ async def handle_razorpay_webhook(
                     "payment_id": payment_id
                 }
 
-            # If order exists, check order type
+            # If order exists, check order type and claim atomically
             if order_id:
                 order_doc = await db["razorpay_orders"].find_one({"razorpay_order_id": order_id})
                 if order_doc and order_doc.get("type") == "wallet_topup":
+                    expected_paise = order_doc.get("amount_paise")
+                    if expected_paise is not None and int(amount_paise) != int(expected_paise):
+                        await log_security_event(
+                            "WEBHOOK_AMOUNT_MISMATCH", ip_address=ip,
+                            details={"order_id": order_id, "expected_paise": expected_paise, "actual_paise": amount_paise}
+                        )
+                        raise HTTPException(status_code=400, detail="Webhook payment amount mismatch.")
                     user_id = order_doc.get("user_id")
-                    if user_id:
-                        await update_wallet_balance(
-                            user_id=user_id,
-                            amount=amount_inr,
-                            from_user_id="external",
-                            reason=f"Wallet Top-up via Razorpay Webhook {payment_id}"
+                    if user_id and order_doc.get("status") != "paid":
+                        claim_res = await db["razorpay_orders"].update_one(
+                            {"razorpay_order_id": order_id, "status": {"$nin": ["paid", "processing_payment"]}},
+                            {"$set": {"status": "processing_payment", "razorpay_payment_id": payment_id, "updated_at": datetime.now(timezone.utc)}}
                         )
-                        await db["razorpay_orders"].update_one(
-                            {"razorpay_order_id": order_id},
-                            {"$set": {"status": "paid", "razorpay_payment_id": payment_id, "updated_at": datetime.now(timezone.utc)}}
-                        )
-                        await db["payments"].insert_one({
-                            "razorpay_payment_id": payment_id,
-                            "razorpay_order_id": order_id,
-                            "user_id": user_id,
-                            "type": "wallet_topup",
-                            "amount_paise": amount_paise,
-                            "amount_inr": amount_inr,
-                            "currency": payment_entity.get("currency", "INR"),
-                            "status": "captured",
-                            "source": "razorpay_webhook",
-                            "created_at": datetime.now(timezone.utc)
-                        })
+                        claim_mod = getattr(claim_res, "modified_count", 1)
+                        if not isinstance(claim_mod, int) or claim_mod > 0:
+                            await db["payments"].insert_one({
+                                "razorpay_payment_id": payment_id,
+                                "razorpay_order_id": order_id,
+                                "user_id": user_id,
+                                "type": "wallet_topup",
+                                "amount_paise": amount_paise,
+                                "amount_inr": amount_inr,
+                                "currency": payment_entity.get("currency", "INR"),
+                                "status": "captured",
+                                "source": "razorpay_webhook",
+                                "created_at": datetime.now(timezone.utc)
+                            })
+                            await update_wallet_balance(
+                                user_id=user_id,
+                                amount=amount_inr,
+                                from_user_id="external",
+                                reason=f"Wallet Top-up via Razorpay Webhook {payment_id}"
+                            )
+                            await db["razorpay_orders"].update_one(
+                                {"razorpay_order_id": order_id},
+                                {"$set": {"status": "paid", "razorpay_payment_id": payment_id, "updated_at": datetime.now(timezone.utc)}}
+                            )
 
     # Record event in processed_webhooks collection for audit and idempotency
     if event_id:

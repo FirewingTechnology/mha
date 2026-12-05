@@ -3,11 +3,11 @@ import { Shield, UserCheck } from 'lucide-react';
 
 export default function RoleManagement() {
   const roles = [
-    { name: "Super Admin", users: 2, desc: "Full access to all systems including AI Command Center." },
-    { name: "Operations Admin", users: 5, desc: "Access to User Analytics, Ops Intelligence, and Broadcasts." },
-    { name: "Finance Admin", users: 3, desc: "Access to Finance Explorer and Refund Management." },
-    { name: "Support Admin", users: 8, desc: "Access to Support Tickets and Patient CRM." },
-    { name: "Content Admin", users: 4, desc: "Access to CMS Blogs, FAQs, and Assessments." }
+    { name: "Super Admin", desc: "Full access to all systems including AI Command Center." },
+    { name: "Operations Admin", desc: "Access to User Analytics, Ops Intelligence, and Broadcasts." },
+    { name: "Finance Admin", desc: "Access to Finance Explorer and Refund Management." },
+    { name: "Support Admin", desc: "Access to Support Tickets and Patient CRM." },
+    { name: "Content Admin", desc: "Access to CMS Blogs, FAQs, and Assessments." }
   ];
 
   return (
@@ -15,9 +15,15 @@ export default function RoleManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Role Management</h1>
-          <p className="text-muted-foreground mt-1">Enterprise Role-Based Access Control (RBAC)</p>
+          <p className="text-muted-foreground mt-1">Enterprise Role-Based Access Control (RBAC Policy Reference — Read-Only)</p>
         </div>
-        <button className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium">Add Admin</button>
+        <button
+          disabled
+          title="Admin provisioning is managed via backend CLI"
+          className="bg-primary/50 text-primary-foreground px-4 py-2 rounded-md text-sm font-medium cursor-not-allowed opacity-70"
+        >
+          Provision via Backend
+        </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -32,8 +38,8 @@ export default function RoleManagement() {
             <CardContent>
               <p className="text-sm text-muted-foreground mb-4 h-10">{r.desc}</p>
               <div className="flex items-center justify-between border-t pt-4">
-                <div className="flex items-center gap-2 text-sm font-medium"><UserCheck className="w-4 h-4"/> {r.users} Assigned</div>
-                <button className="text-primary text-sm hover:underline font-medium">Manage</button>
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><UserCheck className="w-4 h-4"/> Backend-enforced role</div>
+                <span className="text-xs font-medium text-muted-foreground">Read-only</span>
               </div>
             </CardContent>
           </Card>

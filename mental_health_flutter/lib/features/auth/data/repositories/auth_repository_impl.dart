@@ -22,6 +22,9 @@ class AuthRepositoryImpl {
     required String fullName,
     required String role,
     String? phoneNumber,
+    String? gender,
+    String? dob,
+    String? city,
   }) async {
     final names = fullName.trim().split(' ');
     final firstName = names.isNotEmpty ? names.first : '';
@@ -35,6 +38,9 @@ class AuthRepositoryImpl {
       'lastName': lastName,
       'role': role,
       if (phoneNumber != null) 'phoneNumber': phoneNumber,
+      if (gender != null && gender.isNotEmpty) 'gender': gender,
+      if (dob != null && dob.isNotEmpty) 'dob': dob,
+      if (city != null && city.isNotEmpty) 'city': city,
     });
     
     final res = await _dio.post('/register', data: formData);

@@ -29,7 +29,7 @@ const AnimatedText = ({ text, className, gradient = false }: { text: string, cla
     }),
   };
   
-  const child: any = {
+  const child: import('framer-motion').Variants = {
     visible: {
       opacity: 1,
       y: 0,
@@ -68,7 +68,7 @@ const AnimatedText = ({ text, className, gradient = false }: { text: string, cla
   );
 };
 
-const FeatureCard = ({ feature, index }: { feature: any, index: number }) => {
+const FeatureCard = ({ feature, index }: { feature: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string; glowColor: string; bgIcon: string; iconColor: string; borderHover: string; colSpan?: string }, index: number }) => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   function handleMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
@@ -206,7 +206,7 @@ export function WhyNivara() {
             viewport={{ once: false }}
             className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium"
           >
-            We didn't just build an app. We engineered a lifeline. Experience a revolutionary way to access professional mental health support.
+            We didn&apos;t just build an app. We engineered a lifeline. Experience a revolutionary way to access professional mental health support.
           </motion.p>
         </div>
 
@@ -236,7 +236,7 @@ export function WhyNivara() {
                 Ready to take the first step?
               </h3>
               <p className="text-xl text-muted-foreground mb-10 max-w-2xl">
-                Download NIVARA today. It's completely free to join. Your pocket sanctuary is waiting.
+                Download NIVARA today. It&apos;s completely free to join. Your pocket sanctuary is waiting.
               </p>
               
               <Button variant="primary" size="lg" className="rounded-full px-12 py-7 text-xl font-bold shadow-[0_0_40px_rgba(88,59,191,0.4)] hover:shadow-[0_0_80px_rgba(88,59,191,0.8)] transition-all duration-500 hover:scale-110">

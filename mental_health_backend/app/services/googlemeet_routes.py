@@ -1,6 +1,7 @@
 # app/services/googlemeet_routes.py (repurposed for ZEGOCLOUD)
 from fastapi import APIRouter, HTTPException, Depends, Path
 from app.utils.auth_guard import require_roles
+from app.utils.approval_middleware import check_professional_approval
 from app.database.mongo import appointment_collection, psychiatrist_collection, patient_collection
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -15,7 +16,8 @@ router = APIRouter(prefix="/api", tags=["ZegoMeet"])
 @router.post("/appointments/{appointment_id}/zego-meet")
 async def create_zego_meet_for_appointment(
     appointment_id: str = Path(...),
-    current_user: dict = Depends(require_roles(["admin", "psychiatrist"]))
+    current_user: dict = Depends(require_roles(["admin", "psychiatrist"])),
+    _: dict = Depends(check_professional_approval),
 ):
     appt = await appointment_collection.find_one({"appointment_id": appointment_id})
     if not appt:

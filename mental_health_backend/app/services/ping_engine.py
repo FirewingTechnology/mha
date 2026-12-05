@@ -93,8 +93,11 @@ async def terminate_session(session_id: str, reason: str):
         else:
             await release_wallet_hold(doc["walletHoldId"], f"Session ended without charge: {reason}")
         
-    # Credit expert
-    expert_credit = total_cost * 0.8
+    # Credit expert using canonical 85/15 integer-paise split
+    gross_paise = int(round(max(0.0, float(total_cost)) * 100))
+    platform_paise = (gross_paise * 15) // 100
+    expert_paise = gross_paise - platform_paise
+    expert_credit = expert_paise / 100.0
     if expert_credit > 0:
         await update_wallet_balance(expert_id, expert_credit, reason="Session Earnings", emit_socket_event=True)
 

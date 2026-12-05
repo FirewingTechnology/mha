@@ -13,7 +13,7 @@ const solutions = [
   { id: 'government', name: 'Government & NGOs', icon: Landmark },
 ];
 
-const contentMap: Record<string, any> = {
+const contentMap: Record<string, { title: string; desc: string; features: string[]; image: string }> = {
   corporate: {
     title: "Supercharge your workforce.",
     desc: "Reduce burnout, decrease absenteeism, and boost productivity with instant mental health support for your employees.",

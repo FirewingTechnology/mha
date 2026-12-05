@@ -5,6 +5,11 @@ import { useFrame } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
+function seededValue(seed: number) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 function BrainParticles({ count = 200 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   
@@ -13,14 +18,14 @@ function BrainParticles({ count = 200 }) {
   const particles = useMemo(() => {
     const temp = [];
     for (let i = 0; i < count; i++) {
-      const t = Math.random() * 100;
-      const factor = 20 + Math.random() * 50;
+      const t = seededValue(i * 6 + 1) * 100;
+      const factor = 20 + seededValue(i * 6 + 2) * 50;
       // Extremely slow speed for a calming, "breathing" effect
-      const speed = 0.001 + Math.random() / 2000;
+      const speed = 0.001 + seededValue(i * 6 + 3) / 2000;
       
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos((Math.random() * 2) - 1);
-      const r = 10 + Math.random() * 4;
+      const theta = seededValue(i * 6 + 4) * Math.PI * 2;
+      const phi = Math.acos((seededValue(i * 6 + 5) * 2) - 1);
+      const r = 10 + seededValue(i * 6 + 6) * 4;
       
       const xFactor = r * Math.sin(phi) * Math.cos(theta);
       const yFactor = r * Math.sin(phi) * Math.sin(theta);
@@ -33,8 +38,8 @@ function BrainParticles({ count = 200 }) {
 
   useFrame((state) => {
     particles.forEach((particle, i) => {
-      let { t, factor, speed, xFactor, yFactor, zFactor } = particle;
-      t = particle.t += speed;
+      const { factor, speed, xFactor, yFactor, zFactor } = particle;
+      const t = (particle.t += speed);
       
       // Soft, very slow pulsating size
       const s = 0.2 + (Math.cos(t * 0.5) * 0.1); 

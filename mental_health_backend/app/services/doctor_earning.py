@@ -53,8 +53,11 @@ async def get_doctor_earnings(id: str):
             payment_date = payment.get("date", datetime.utcnow())
             status = payment.get("status", "Pending")
 
-            commission = round(amount * 0.2)
-            net_payout = amount - commission
+            amount_paise = int(round(float(amount) * 100))
+            commission_paise = (amount_paise * 15) // 100
+            net_paise = amount_paise - commission_paise
+            commission = commission_paise / 100.0
+            net_payout = net_paise / 100.0
 
             earnings.append({
                 "date": payment_date.date().isoformat() if isinstance(payment_date, datetime) else payment_date,
@@ -62,7 +65,7 @@ async def get_doctor_earnings(id: str):
                 "duration": "N/A",  # Placeholder until session tracking is implemented
                 "rate": f"N/A",     # Placeholder unless stored in session
                 "total": f"₹{amount}",
-                "commission": f"₹{commission} (20%)",
+                "commission": f"₹{commission} (15%)",
                 "netPayout": f"₹{net_payout}",
                 "status": status
             })

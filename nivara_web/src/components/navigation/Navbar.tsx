@@ -43,7 +43,8 @@ export function Navbar() {
   const [language, setLanguage] = useState('English (US)');
 
   useEffect(() => {
-    setMounted(true);
+    const t = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(t);
   }, []);
 
   useMotionValueEvent(scrollY, "change", (latest) => {

@@ -35,7 +35,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
             Consult a top <span className="text-gradient">{category.name}</span> online.
           </h1>
           <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
-            Connect instantly with India's best {category.name.toLowerCase()}s. No appointments required. Discuss your challenges in a safe, confidential environment via chat, voice, or video.
+            Connect instantly with India&apos;s best {category.name.toLowerCase()}s. No appointments required. Discuss your challenges in a safe, confidential environment via chat, voice, or video.
           </p>
           <div className="flex items-center gap-6">
             <Link href="/experts">

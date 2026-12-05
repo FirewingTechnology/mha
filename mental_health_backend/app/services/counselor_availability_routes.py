@@ -10,6 +10,7 @@ from app.models.counselor_availability_schema import (
 from pymongo import ReturnDocument
 from app.database.mongo import counselor_availability_collection
 from app.utils.auth_guard import get_current_user
+from app.utils.approval_middleware import check_professional_approval
 
 router = APIRouter(prefix="/api/counselor_availability", tags=["Counselor Availability"])
 
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/counselor_availability", tags=["Counselor Availa
 @router.post("/", response_model=AvailabilityResponse)
 async def create_availability(
     payload: AvailabilityCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     if current_user["role"].lower() != "counselor":
         raise HTTPException(status_code=403, detail="Only counselors can create availability")
@@ -58,7 +59,7 @@ async def get_availability(counselor_id: str):
 async def update_availability(
     counselor_id: str,
     payload: AvailabilityUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     if current_user["role"].lower() != "counselor":
         raise HTTPException(status_code=403, detail="Only counselors can update availability")
@@ -90,7 +91,7 @@ async def update_availability(
 @router.delete("/{counselor_id}")
 async def delete_availability(
     counselor_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     if current_user["role"].lower() != "counselor":
         raise HTTPException(status_code=403, detail="Only counselors can delete availability")

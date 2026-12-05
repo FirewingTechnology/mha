@@ -7,15 +7,13 @@ import { Calendar } from "lucide-react";
 export function MoodCalendar() {
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
   
-  const [days, setDays] = useState<{day: number, mood: number}[]>([]);
-
-  useEffect(() => {
-    setDays(Array.from({ length: 30 }).map((_, i) => {
+  const [days] = useState<{ day: number; mood: number }[]>(() =>
+    Array.from({ length: 30 }).map((_, i) => {
       // 0 = bad, 1 = neutral, 2 = good
-      const mood = Math.random() > 0.7 ? 0 : Math.random() > 0.5 ? 1 : 2;
+      const mood = (i * 7 + 3) % 10 > 7 ? 0 : (i * 5 + 1) % 10 > 5 ? 1 : 2;
       return { day: i + 1, mood };
-    }));
-  }, []);
+    })
+  );
 
   const getMoodColor = (mood: number) => {
     if (mood === 0) return "bg-brand-warning/40";

@@ -107,7 +107,7 @@ export default function UsersPage() {
       <div className="max-w-5xl mx-auto glass-panel p-10 md:p-16 rounded-[3rem] border border-brand-secondary/30 relative overflow-hidden text-center">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-secondary/20 to-transparent" />
         <div className="relative z-10">
-          <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground mb-6">The "Pay Per Minute" Advantage</h2>
+          <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground mb-6">The &ldquo;Pay Per Minute&rdquo; Advantage</h2>
           <p className="text-lg text-secondary-foreground max-w-2xl mx-auto mb-10">
             Why pay ₹2000 for a 1-hour session when you only need to talk for 15 minutes? 
             On NIVARA, if an expert charges ₹20/min and you talk for 15 mins, you only pay ₹300.

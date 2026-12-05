@@ -9,6 +9,7 @@ from app.models.psychiatrist_availability_schema import (
 from pymongo import ReturnDocument
 from app.database.mongo import psychiatrist_availability_collection
 from app.utils.auth_guard import get_current_user
+from app.utils.approval_middleware import check_professional_approval
 
 router = APIRouter(prefix="/api/psychiatrist_availability", tags=["Psychiatrist Availability"])
 
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/api/psychiatrist_availability", tags=["Psychiatrist 
 @router.post("/", response_model=AvailabilityResponse)
 async def create_availability(
     payload: AvailabilityCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     # ✅ Allow only the logged-in psychiatrist
     print(current_user)
@@ -65,7 +66,7 @@ async def get_availability(doctor_id: str):
 async def update_availability(
     doctor_id: str,
     payload: AvailabilityUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     # ✅ Only the owner psychiatrist can update
     if current_user["role"].lower() != "psychiatrist":
@@ -97,7 +98,7 @@ async def update_availability(
 @router.delete("/{doctor_id}")
 async def delete_availability(
     doctor_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(check_professional_approval)
 ):
     print(doctor_id, current_user["userId"])
     # ✅ Only the owner psychiatrist can delete

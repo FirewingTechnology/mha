@@ -85,40 +85,49 @@ async def admin_approve_settlement(
     """
     try:
         obj_id = ObjectId(settlement_id)
-    except:
+    except Exception:
         raise HTTPException(status_code=400, detail="Invalid settlement ID")
-        
-    settlement = await settlements_collection.find_one({"_id": obj_id})
-    if not settlement:
-        raise HTTPException(status_code=404, detail="Settlement not found")
-        
-    if settlement["status"] != "pending":
-        raise HTTPException(status_code=400, detail="Settlement is not in pending state")
-        
-    # Start transaction-like behavior to deduct from wallet (ideally using Mongo Transactions)
-    # Deduct wallet
-    wallet = await db["wallet"].find_one({"userId": settlement["professionalId"]})
-    if not wallet or float(wallet.get("balance", 0)) < settlement["amount"]:
-        raise HTTPException(status_code=400, detail="Professional does not have enough balance to approve this settlement.")
-    
-    # Update wallet
-    await db["wallet"].update_one(
-        {"userId": settlement["professionalId"]},
-        {"$inc": {"balance": -settlement["amount"]}}
+
+    # Atomically claim pending settlement so concurrent approvals cannot double-payout
+    settlement = await settlements_collection.find_one_and_update(
+        {"_id": obj_id, "status": "pending"},
+        {"$set": {"status": "processing", "updatedAt": datetime.utcnow()}},
     )
-    
-    # Log transaction
+    if not settlement:
+        existing = await settlements_collection.find_one({"_id": obj_id})
+        if not existing:
+            raise HTTPException(status_code=404, detail="Settlement not found")
+        raise HTTPException(status_code=400, detail="Settlement is not in pending state")
+
+    amount_paise = int(round(float(settlement["amount"]) * 100))
+    if amount_paise <= 0:
+        await settlements_collection.update_one({"_id": obj_id}, {"$set": {"status": "pending"}})
+        raise HTTPException(status_code=400, detail="Invalid settlement amount")
+    amount_inr = amount_paise / 100.0
+
+    # Atomic conditional wallet debit (prevents negative balance)
+    debited_wallet = await db["wallet"].find_one_and_update(
+        {"userId": settlement["professionalId"], "balance": {"$gte": amount_inr}},
+        {"$inc": {"balance": -amount_inr}, "$set": {"updatedAt": datetime.utcnow()}},
+    )
+    if not debited_wallet:
+        await settlements_collection.update_one({"_id": obj_id}, {"$set": {"status": "pending"}})
+        raise HTTPException(status_code=400, detail="Professional does not have enough balance to approve this settlement.")
+
+    # Log payout as a DEBIT from professionalId -> ADMIN_SYSTEM so get_wallet_balance() subtracts it
     await db["wallet_transactions"].insert_one({
         "userId": settlement["professionalId"],
-        "fromUserId": "ADMIN_SYSTEM",
-        "toUserId": settlement["professionalId"],
-        "amount": settlement["amount"],
-        "type": "debit",
+        "fromUserId": settlement["professionalId"],
+        "toUserId": "ADMIN_SYSTEM",
+        "amount": amount_inr,
+        "amountPaise": amount_paise,
+        "type": "SETTLEMENT_PAYOUT",
+        "direction": "DEBIT",
         "reason": "Settlement Payout",
         "transactionId": transaction_id,
         "timestamp": datetime.utcnow()
     })
-        
+
     # Mark completed
     await settlements_collection.update_one(
         {"_id": obj_id},
@@ -129,5 +138,5 @@ async def admin_approve_settlement(
             "adminNotes": f"Approved by {admin_user.get('email')}"
         }}
     )
-    
+
     return {"success": True, "message": "Settlement approved and wallet deducted."}

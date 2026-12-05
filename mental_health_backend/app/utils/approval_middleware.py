@@ -7,7 +7,7 @@ async def check_professional_approval(current_user: dict = Depends(get_current_u
     Middleware to ensure a professional (psychiatrist or counselor) is approved
     before they can perform professional actions (e.g. manage availability, start calls).
     """
-    role = current_user.get("role")
+    role = (current_user.get("role") or "").lower()
     
     # Professional roles requiring administrative and clinical verification
     professional_roles = ["psychiatrist", "doctor", "counselor", "mentor", "business_coach", "buddy"]
@@ -39,8 +39,8 @@ async def check_professional_approval(current_user: dict = Depends(get_current_u
             detail="Professional record not found."
         )
         
-    # Check both isApproved and isActive flags
-    if not doc.get("isApproved"):
+    # Check both isApproved (strictly True) and isActive flags
+    if doc.get("isApproved") is not True:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, 
             detail="Account pending admin approval. You cannot perform this action yet."

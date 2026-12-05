@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mental Health Flutter</string>
+	<string>NIVARA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>NIVARA requires camera access for video telehealth consultations.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NIVARA requires microphone access for audio and video telehealth consultations.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NIVARA requires photo library access to upload profile and verification documents.</string>
 </dict>
 </plist>

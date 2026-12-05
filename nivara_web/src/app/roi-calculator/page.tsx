@@ -47,7 +47,7 @@ export default function ROICalculatorPage() {
           Calculate your <span className="text-gradient">ROI.</span>
         </h1>
         <p className="text-xl text-muted-foreground">
-          See how investing in your employees' mental health with NIVARA directly impacts your bottom line.
+          See how investing in your employees&apos; mental health with NIVARA directly impacts your bottom line.
         </p>
       </div>
 

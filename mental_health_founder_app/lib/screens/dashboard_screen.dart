@@ -11,6 +11,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? aiData;
+  Map<String, dynamic>? founderMetrics;
   bool isLoading = true;
   String? errorMessage;
 
@@ -48,28 +49,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     try {
-      final uri = Uri.parse('${AuthService.baseUrl}/api/admin/ai/business-health');
-      http.Response response = await http.get(uri, headers: _auth.authHeaders);
-
-      // Handle 401/403 with automatic refresh attempt via POST /api/token/refresh
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        final refreshed = await _auth.refreshSession();
-        if (refreshed) {
-          // Retry the request with the newly refreshed access token
-          response = await http.get(uri, headers: _auth.authHeaders);
-        } else {
-          _redirectToLogin('Session expired or unauthorized. Please re-authenticate.');
-          return;
-        }
-      }
+      final results = await Future.wait([
+        _auth.authenticatedGet('/api/admin/ai/business-health'),
+        _auth.authenticatedGet('/api/founder-os/metrics'),
+      ]);
+      final http.Response response = results[0];
+      final http.Response metricsResp = results[1];
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
+        Map<String, dynamic>? parsedMetrics;
+        if (metricsResp.statusCode == 200) {
+          final metricsJson = jsonDecode(metricsResp.body);
+          parsedMetrics = metricsJson['metrics'] as Map<String, dynamic>?;
+        }
         setState(() {
           aiData = json['data'];
+          founderMetrics = parsedMetrics;
           isLoading = false;
         });
-      } else if (response.statusCode == 401 || response.statusCode == 403) {
+      } else if (response.statusCode == 401 || response.statusCode == 403 || metricsResp.statusCode == 401 || metricsResp.statusCode == 403) {
         _redirectToLogin('Session expired or unauthorized. Please re-authenticate.');
       } else {
         setState(() {
@@ -244,10 +243,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          const Icon(Icons.warning_amber, color: Colors.orange),
+                          const Icon(Icons.apartment, color: Colors.indigo),
                           const SizedBox(height: 8),
-                          const Text('System Alerts', style: TextStyle(color: Colors.grey)),
-                          const Text('0 Critical', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const Text('Active Tenants', style: TextStyle(color: Colors.grey)),
+                          Text(
+                            founderMetrics != null
+                                ? '${founderMetrics!['totalActiveTenants'] ?? 0}'
+                                : 'N/A',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                     ),

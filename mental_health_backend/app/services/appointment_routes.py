@@ -13,6 +13,7 @@ from pytz import timezone
 from app.database.mongo import appointment_collection, patient_collection, psychiatrist_collection,counselor_collection,admin_collection
 from app.utils.dependencies import get_current_user,get_admin_user
 from app.utils.auth_guard import require_roles
+from app.utils.approval_middleware import check_professional_approval
 from bson import ObjectId
 from app.utils.error_response import error_response  
 from app.models.appointment_schemas import AppointmentCreation,AppointmentCreationCounsolor
@@ -249,7 +250,9 @@ async def create_counselor_appointment(
 
 # from app.database.mongo import patient_collection, counsellor_collection, appointment_collection
 # from app.models.appointment_schemas import AppointmentCreationCounselor
-# from app.utils.auth_guard import require_roles, error_response
+# from app.utils.auth_guard import require_roles
+from app.utils.approval_middleware import check_professional_approval
+from app.utils.error_response import error_response
 
 
 # # ✅ Helper for structured error response
@@ -384,6 +387,33 @@ async def create_counselor_appointment(
 #         return error_response(500, "Unexpected error", str(e), [])
 
 
+def _caller_identity_set(current_user: dict) -> set[str]:
+    """Collect all canonical IDs belonging to the authenticated caller."""
+    ids: set[str] = set()
+    for source in (current_user, current_user.get("db_user") or {}):
+        if not isinstance(source, dict):
+            continue
+        for key in ("userId", "roleUserId", "patientId", "doctorId", "counselorId", "psychiatristId", "mentorId", "buddyId", "_id"):
+            val = source.get(key)
+            if val:
+                ids.add(str(val))
+    return ids
+
+
+def _ensure_appointment_access(appointment: dict, current_user: dict, *, allow_patient: bool = True) -> None:
+    """Enforce appointment participant ownership or admin authorization."""
+    role = (current_user.get("role") or "").lower()
+    if role == "admin":
+        return
+    caller_ids = _caller_identity_set(current_user)
+    allowed_fields = ["doctorId", "counselorId", "psychiatristId", "mentorId", "buddyId", "professionalId"]
+    if allow_patient:
+        allowed_fields.append("patientId")
+    participant_ids = {str(appointment.get(f)) for f in allowed_fields if appointment.get(f)}
+    if not (caller_ids & participant_ids):
+        raise HTTPException(status_code=403, detail="Not authorized to access or modify this appointment")
+
+
 @router.get("/appointment/{appointment_id}")
 async def get_appointment_by_id(
     appointment_id: str,
@@ -393,6 +423,8 @@ async def get_appointment_by_id(
         appointment = await appointment_collection.find_one({"appointment_id": appointment_id})
         if not appointment:
             return error_response(404, "Appointment not found.", "Not Found", [])
+
+        _ensure_appointment_access(appointment, current_user, allow_patient=True)
 
         patient = await patient_collection.find_one({"patientId": appointment.get("patientId")})
         print(f"Patient data: {patient}")
@@ -417,7 +449,8 @@ async def get_appointment_by_id(
             "status": appointment.get("status")
         }
 
-
+    except HTTPException:
+        raise
     except PyMongoError as e:
         return error_response(500, "Database error", str(e), [])
     except Exception as e:
@@ -790,14 +823,20 @@ async def list_appointments(
 async def update_status(
     appointment_id: str,
     status: str = Query(..., description="Status must be one of 'pending', 'cancelled', 'completed'"),
-    current_user: dict = Depends(require_roles(['admin', "counselor", "psychiatrist"]))
+    current_user: dict = Depends(require_roles(['admin', "counselor", "psychiatrist"])),
+    _: dict = Depends(check_professional_approval),
 ):
     try:
         normalized_status = status.upper() 
         
         if normalized_status not in ['PENDING', 'CANCELLED', 'COMPLETED']:
             return error_response(400, "Invalid status", "Status must be one of 'pending', 'cancelled', 'completed'", [])
-          
+
+        existing_appt = await appointment_collection.find_one({"appointment_id": appointment_id})
+        if not existing_appt:
+            return error_response(404, "Appointment not found", "Not Found", [])
+        _ensure_appointment_access(existing_appt, current_user, allow_patient=False)
+
         result = await appointment_collection.update_one(
             {"appointment_id": appointment_id},
             {"$set": {
@@ -830,6 +869,8 @@ async def update_status(
             }
         }
 
+    except HTTPException:
+        raise
     except PyMongoError as e:
         return error_response(500, "Database error", str(e), [])
     except Exception as e:
@@ -838,22 +879,36 @@ async def update_status(
 @router.put("/appointments/{appointment_id}/reschedule")
 async def reschedule_appointment(
     appointment_id: str,
-    req: RescheduleRequest
-    # current_user: dict = Depends(require_roles(['admin', "counselor", "doctor"]))
+    req: RescheduleRequest,
+    current_user: dict = Depends(require_roles(['admin', "counselor", "psychiatrist", "doctor", "user"]))
 ):
     try:
         appointment = await appointment_collection.find_one({"appointment_id": appointment_id})
         if not appointment:
             return error_response(404, "Appointment not found", "Not Found", [])
 
+        _ensure_appointment_access(appointment, current_user, allow_patient=True)
+
         new_datetime = datetime.combine(req.newDate, time.min)
+
+        prof_id = appointment.get("doctorId") or appointment.get("counselorId")
+        if prof_id:
+            conflict = await appointment_collection.find_one({
+                "appointment_id": {"$ne": appointment_id},
+                "$or": [{"doctorId": prof_id}, {"counselorId": prof_id}],
+                "date": new_datetime,
+                "startTime": req.newStartTime,
+                "status": {"$nin": ["CANCELLED", "COMPLETED"]},
+            })
+            if conflict:
+                return error_response(409, "Slot already booked", "Conflict", [])
 
         updated_fields = {
             "date": new_datetime,
-            #"timeSlot": req.newTimeSlot,
             "startTime": req.newStartTime,
             "endTime": req.newEndTime,
-            "status": "RESCHEDULED"
+            "status": "RESCHEDULED",
+            "updatedAt": datetime.now(timezone("Asia/Kolkata")),
         }
 
         result = await appointment_collection.update_one(
@@ -864,15 +919,22 @@ async def reschedule_appointment(
         if result.modified_count == 0:
             return error_response(400, "Appointment not updated.", "Update Failed", [])
 
+        try:
+            from app.db.dual_write.sync_manager import dual_write_manager
+            await dual_write_manager.sync_appointment_status(appointment_id, "RESCHEDULED")
+        except Exception as sync_err:
+            logger.warning(f"[AppointmentAPI] Reschedule shadow sync warning for {appointment_id}: {sync_err}")
+
         return {
             "message": "Appointment rescheduled successfully",
             "appointment_id": appointment_id,
             "new_date": new_datetime.strftime("%Y-%m-%d"),
-            #"new_timeSlot": req.newTimeSlot
             "new_startTime": req.newStartTime,
             "new_endTime": req.newEndTime
         }
 
+    except HTTPException:
+        raise
     except PyMongoError as e:
         return error_response(500, "Database error", str(e), [])
     except Exception as e:
@@ -881,16 +943,24 @@ async def reschedule_appointment(
 
 @router.delete("/appointments/{appointment_id}")
 async def delete_appointment(
-    appointment_id: str
-    # current_user: dict = Depends(require_roles(['admin', "counselor", "doctor"]))
+    appointment_id: str,
+    current_user: dict = Depends(require_roles(['admin', "counselor", "psychiatrist", "doctor", "user"]))
 ):
     try:
+        appointment = await appointment_collection.find_one({"appointment_id": appointment_id})
+        if not appointment:
+            return error_response(404, "Appointment not found", "Not Found", [])
+
+        _ensure_appointment_access(appointment, current_user, allow_patient=True)
+
         result = await appointment_collection.delete_one({"appointment_id": appointment_id})
         if result.deleted_count == 0:
             return error_response(404, "Appointment not found", "Not Found", [])
 
         return {"message": "Appointment deleted"}
 
+    except HTTPException:
+        raise
     except PyMongoError as e:
         return error_response(500, "Database error", str(e), [])
     except Exception as e:
