@@ -21,9 +21,14 @@ class PaymentsRepositoryImpl {
   }
 
   Future<bool> verifyCallback(Map<String, dynamic> paymentData) async {
+    final payload = Map<String, dynamic>.from(paymentData);
+    payload.putIfAbsent(
+      'idempotency_key',
+      () => 'rzp_${payload['razorpay_order_id'] ?? ''}_${payload['razorpay_payment_id'] ?? ''}',
+    );
     final res = await _dio.post(
       '/payments/wallet/verify-callback',
-      data: paymentData,
+      data: payload,
     );
     return res.statusCode == 200 || (res.data is Map && res.data['success'] == true);
   }

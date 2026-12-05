@@ -8,6 +8,7 @@ from app.database.mongo import db
 from app.database.redis_client import redis_manager
 from app.services.wallet_service import get_wallet_balance, create_wallet_hold, get_user_id_aliases
 from app.utils.auth_guard import require_roles
+from app.utils.dependencies import get_current_user
 import uuid
 import time
 import os
@@ -293,28 +294,52 @@ async def start_session(payload: dict, current_user: dict = Depends(require_role
 
 
 @router.get("/my-session")
-async def get_my_active_session(current_user: dict = Depends(require_roles(["user"]))):
-    """Returns the current user's active/initiated session so the Flutter app can resume it."""
+async def get_my_active_session(
+    current_user: dict = Depends(require_roles(["user", "patient", "counselor", "psychiatrist", "doctor", "mentor", "business_coach", "buddy"]))
+):
+    """Returns the current user's active/connecting session with participant-scoped Zego token."""
     user_id = current_user.get("userId")
     doc = await db["live_sessions"].find_one(
-        {"userId": user_id, "status": {"$in": ["initiated", "active", "reconnecting"]}},
-        sort=[("startTime", -1)]
+        {
+            "$or": [{"userId": user_id}, {"expertId": user_id}],
+            "status": {
+                "$in": [
+                    "initiated", "waiting_for_expert", "queued",
+                    "CONNECTING", "connecting",
+                    "ACTIVE", "active",
+                    "RECONNECTING", "reconnecting",
+                ]
+            },
+        },
+        sort=[("createdAt", -1), ("startTime", -1)],
     )
     if not doc:
         raise HTTPException(status_code=404, detail="No active session found")
 
-    session_id = str(doc["_id"])
-    del doc["_id"]
-    doc["sessionId"] = session_id
+    session_id = doc.get("sessionId") or str(doc["_id"])
+    participant_token = None
+    if doc.get("userId") == user_id:
+        participant_token = doc.get("zegoCallerToken")
+    elif doc.get("expertId") == user_id:
+        participant_token = doc.get("zegoCalleeToken")
 
     return {
         "success": True,
         "sessionId": session_id,
+        "requestId": doc.get("requestId"),
         "room": session_id,
-        "status": doc.get("status", "initiated"),
-        "sessionType": doc.get("sessionType"),
+        "status": doc.get("status", "CONNECTING"),
+        "mode": doc.get("mode") or doc.get("sessionType") or "chat",
+        "sessionType": doc.get("sessionType") or doc.get("mode") or "chat",
+        "userId": doc.get("userId"),
+        "userName": doc.get("userName"),
         "expertId": doc.get("expertId"),
+        "expertName": doc.get("expertName"),
+        "expertRole": doc.get("expertRole"),
         "ratePerMinute": doc.get("ratePerMinute", 0),
+        "zegoAppId": doc.get("zegoAppId"),
+        "zegoToken": participant_token,
+        "zegoJoinUrl": doc.get("zegoJoinUrl"),
         "queueStatus": {
             "inQueue": doc.get("inQueue", False),
             "position": doc.get("queuePosition", 0),
@@ -824,15 +849,40 @@ async def finalize_consultation_session(
         deductible_inr = min(user_balance, gross_inr)
         shortfall_inr = max(0.0, round(gross_inr - deductible_inr, 2))
 
-        if deductible_inr > 0:
-            await update_wallet_balance(
-                user_id,
-                -deductible_inr,
-                to_user_id="PLATFORM_ESCROW",
-                reason=f"{session.get('mode', 'Chat')} consultation with {session.get('expertName', 'Professional')} ({billable_min} mins)",
-                tx_type="CONSULTATION_DEBIT",
-                emit_socket_event=False
-            )
+        # Reconcile wallet hold vs direct debit without double-debiting upfront holds
+        hold_id = session.get("walletHoldId")
+        hold_doc = await db["wallet_holds"].find_one({"holdId": hold_id}) if hold_id else None
+
+        if hold_doc and hold_doc.get("debitedUpfront") is True:
+            if gross_inr > 0:
+                await commit_wallet_hold(
+                    hold_id,
+                    gross_inr,
+                    reason=f"{session.get('mode', 'Chat')} consultation with {session.get('expertName', 'Professional')} ({billable_min} mins)",
+                )
+            else:
+                await release_wallet_hold(
+                    hold_id,
+                    reason=f"Consultation {reason or 'cancelled'} ({session_id})",
+                )
+            reserved_inr = float(hold_doc.get("amount", 0.0))
+            deductible_inr = min(gross_inr, round(reserved_inr + user_balance, 2))
+            shortfall_inr = max(0.0, round(gross_inr - deductible_inr, 2))
+        else:
+            if hold_id:
+                await db["wallet_holds"].find_one_and_update(
+                    {"holdId": hold_id, "status": "active"},
+                    {"$set": {"status": "settled", "actualCost": gross_inr, "updatedAt": datetime.utcnow()}},
+                )
+            if deductible_inr > 0:
+                await update_wallet_balance(
+                    user_id,
+                    -deductible_inr,
+                    to_user_id="PLATFORM_ESCROW",
+                    reason=f"{session.get('mode', 'Chat')} consultation with {session.get('expertName', 'Professional')} ({billable_min} mins)",
+                    tx_type="CONSULTATION_DEBIT",
+                    emit_socket_event=False
+                )
 
         if gross_inr > 0:
             # Record Expert Earning in Ledger
@@ -861,13 +911,6 @@ async def finalize_consultation_session(
                 reason=f"Consultation Earnings ({session_id})",
                 tx_type="PROFESSIONAL_EARNING",
                 emit_socket_event=False
-            )
-
-        # Settle wallet authorization record if present
-        if session.get("walletHoldId"):
-            await db["wallet_holds"].update_one(
-                {"holdId": session["walletHoldId"]},
-                {"$set": {"status": "settled", "actualCost": gross_inr, "updatedAt": datetime.utcnow()}}
             )
 
         # Final Status
@@ -1262,6 +1305,44 @@ async def get_pending_requests_for_expert(
     return {"hasPending": False, "request": None}
 
 
+@router.post("/cancel")
+async def cancel_consultation_request(
+    payload: dict,
+    current_user: dict = Depends(get_current_user)
+):
+    """Patient cancels a pending consultation request before expert acceptance."""
+    request_id = (payload or {}).get("requestId") or (payload or {}).get("sessionId")
+    if not request_id:
+        raise HTTPException(status_code=400, detail="requestId is required")
+
+    user_id = current_user.get("userId")
+    now_utc = datetime.now(timezone.utc)
+    req = await db["consultation_requests"].find_one_and_update(
+        {
+            "requestId": request_id,
+            "userId": user_id,
+            "status": {"$in": ["PENDING", "pending", "initiated", "queued", "waiting_for_expert"]},
+        },
+        {"$set": {"status": "CANCELLED", "cancelledAt": now_utc}},
+    )
+    if not req:
+        raise HTTPException(status_code=404, detail="Pending consultation request not found or already handled")
+
+    if req.get("walletHoldId"):
+        from app.services.wallet_service import release_wallet_hold
+        await release_wallet_hold(req["walletHoldId"], "Patient Cancelled Request")
+
+    try:
+        from app.services.chat_routes import sio
+        expert_id = req.get("expertId")
+        if expert_id:
+            await sio.emit("session.ended", {"requestId": request_id, "reason": "cancelled"}, room=f"user:{expert_id}")
+    except Exception:
+        pass
+
+    return {"success": True, "requestId": request_id, "status": "CANCELLED"}
+
+
 @router.post("/accept")
 async def accept_consultation_request(
     payload: dict,
@@ -1332,6 +1413,21 @@ async def accept_consultation_request(
 
         # Create consultation session in CONNECTING state with rate snapshot
         session_id = f"SES-{uuid.uuid4().hex[:10].upper()}"
+        req_mode = req.get("mode", "chat")
+        is_call_mode = req_mode in ("voice", "video", "call", "audio")
+        zego_app_id = os.getenv("ZEGO_APP_ID") if is_call_mode else None
+        zego_caller_token = None
+        zego_callee_token = None
+        zego_join_url = None
+        if is_call_mode:
+            try:
+                from app.utils.zego_utils import generate_zego_token, get_zego_join_url
+                zego_caller_token = generate_zego_token(user_id, room_id=session_id)
+                zego_callee_token = generate_zego_token(expert_id, room_id=session_id)
+                zego_join_url = get_zego_join_url(session_id)
+            except Exception as zego_err:
+                logger.warning(f"Zego token generation skipped: {type(zego_err).__name__}")
+
         session_doc = {
             "_id": ObjectId(),
             "sessionId": session_id,
@@ -1342,8 +1438,12 @@ async def accept_consultation_request(
             "expertId": expert_id,
             "expertName": req.get("expertName", "Professional"),
             "expertRole": req.get("expertRole", "counselor"),
-            "mode": req.get("mode", "chat"),
-            "sessionType": req.get("mode", "chat"),
+            "mode": req_mode,
+            "sessionType": req_mode,
+            "zegoAppId": zego_app_id,
+            "zegoCallerToken": zego_caller_token,
+            "zegoCalleeToken": zego_callee_token,
+            "zegoJoinUrl": zego_join_url,
             "ratePerMinute": rate,
             "rateSnapshotPaise": rate_paise,
             "platformCommissionPercent": comm_percent,
@@ -1373,8 +1473,8 @@ async def accept_consultation_request(
         except Exception:
             pass
 
-        # Emit Socket.IO acceptance event to all user and expert aliases
-        acc_payload = {
+        # Emit participant-scoped Socket.IO acceptance events (never leak caller token to callee or vice versa)
+        base_acc_payload = {
             "requestId": request_id,
             "sessionId": session_id,
             "session_id": session_id,
@@ -1390,6 +1490,11 @@ async def accept_consultation_request(
             "sessionType": req.get("mode", "chat"),
             "startedAt": now_utc.isoformat(),
         }
+        caller_acc_payload = {**base_acc_payload}
+        callee_acc_payload = {**base_acc_payload}
+        if is_call_mode:
+            caller_acc_payload.update({"zegoAppId": zego_app_id, "zegoToken": zego_caller_token, "zegoJoinUrl": zego_join_url})
+            callee_acc_payload.update({"zegoAppId": zego_app_id, "zegoToken": zego_callee_token, "zegoJoinUrl": zego_join_url})
 
         user_aliases = await get_user_id_aliases(user_id)
         if user_id not in user_aliases:
@@ -1402,14 +1507,14 @@ async def accept_consultation_request(
         for u_a in set(user_aliases):
             if u_a:
                 for ev in events:
-                    safe_emit(ev, acc_payload, room=f"user:{u_a}")
-                    safe_emit(ev, acc_payload, room=u_a)
+                    safe_emit(ev, caller_acc_payload, room=f"user:{u_a}")
+                    safe_emit(ev, caller_acc_payload, room=u_a)
 
         for e_a in set(expert_aliases):
             if e_a:
                 for ev in events:
-                    safe_emit(ev, acc_payload, room=f"user:{e_a}")
-                    safe_emit(ev, acc_payload, room=e_a)
+                    safe_emit(ev, callee_acc_payload, room=f"user:{e_a}")
+                    safe_emit(ev, callee_acc_payload, room=e_a)
 
         return {
             "success": True,
@@ -1418,6 +1523,9 @@ async def accept_consultation_request(
             "status": "CONNECTING",
             "ratePerMinute": rate,
             "rateSnapshotPaise": rate_paise,
+            "zegoAppId": zego_app_id,
+            "zegoToken": zego_callee_token,
+            "zegoJoinUrl": zego_join_url,
             "message": "Consultation accepted. Establishing connection."
         }
     finally:
@@ -1437,12 +1545,27 @@ async def get_consultation_request_status(
     req = await db["consultation_requests"].find_one({"requestId": request_id})
     if not req:
         raise HTTPException(status_code=404, detail="Request not found")
-    
+
+    actor_id = current_user.get("userId")
+    actor_role = (current_user.get("role") or "").lower()
+    is_caller = actor_id == req.get("userId")
+    is_callee = actor_id == req.get("expertId")
+    if not is_caller and not is_callee and actor_role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized to view this consultation request")
+
     session = None
     if req.get("status") == "ACCEPTED":
         session = await db["live_sessions"].find_one({"requestId": request_id})
         if session:
             session["_id"] = str(session["_id"])
+            caller_tok = session.pop("zegoCallerToken", None)
+            callee_tok = session.pop("zegoCalleeToken", None)
+            if is_caller:
+                session["zegoToken"] = caller_tok
+            elif is_callee:
+                session["zegoToken"] = callee_tok
+            else:
+                session["zegoToken"] = None
             if session.get("createdAt") and hasattr(session["createdAt"], "isoformat"):
                 session["createdAt"] = session["createdAt"].isoformat()
             if session.get("startTime") and hasattr(session["startTime"], "isoformat"):

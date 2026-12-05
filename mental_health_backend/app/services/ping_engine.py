@@ -19,8 +19,9 @@ ROLE_COLLECTION_MAP = {
 
 async def terminate_session(session_id: str, reason: str):
     """Terminates a session, triggers settlement and socket events."""
-    doc = await db["live_sessions"].find_one({"_id": ObjectId(session_id)})
-    if not doc or doc.get("status") in ("completed", "ended", "rejected", "expired", "terminated"):
+    query = {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+    doc = await db["live_sessions"].find_one(query)
+    if not doc or doc.get("status") in ("completed", "ended", "rejected", "expired", "terminated", "COMPLETED", "TERMINATED", "CANCELLED", "FAILED"):
         return
 
     from app.services.chat_routes import sio, presence
@@ -36,7 +37,7 @@ async def terminate_session(session_id: str, reason: str):
     total_cost = round(duration_min * rate, 2) if doc.get("status") in ("active", "reconnecting") else 0.0
     
     await db["live_sessions"].update_one(
-        {"_id": ObjectId(session_id)},
+        {"_id": doc["_id"]},
         {"$set": {
             "status": "completed",
             "terminationReason": reason,
@@ -104,7 +105,7 @@ async def terminate_session(session_id: str, reason: str):
     # Settlement Record for AI Summary
     settlement_id = ObjectId()
     await db["live_sessions"].update_one(
-        {"_id": ObjectId(session_id)},
+        {"_id": doc["_id"]},
         {"$set": {"settlementId": str(settlement_id)}}
     )
     
@@ -124,7 +125,8 @@ async def check_sessions():
     
     cursor = db["live_sessions"].find({"status": {"$in": ["initiated", "waiting_for_expert", "active", "reconnecting"]}})
     async for session in cursor:
-        session_id = str(session["_id"])
+        session_id = session.get("sessionId") or str(session["_id"])
+        raw_oid_str = str(session["_id"])
         user_id = session.get("userId")
         expert_id = session.get("expertId")
         
@@ -136,7 +138,7 @@ async def check_sessions():
             if (now_dt - start_time).total_seconds() > 35:
                 # Expire session request & refund hold
                 await db["live_sessions"].update_one(
-                    {"_id": ObjectId(session_id)},
+                    {"_id": session["_id"]},
                     {"$set": {"status": "expired", "endTime": now_dt}}
                 )
                 if session.get("walletHoldId"):
@@ -145,14 +147,14 @@ async def check_sessions():
                 await sio.emit("session.expired", {"sessionId": session_id, "reason": "Expert could not respond in time."}, room=f"user:{user_id}")
             continue
         
-        # Check heartbeats
+        # Check heartbeats (prefer canonical sessionId, fall back to _id string)
         now_ts = datetime.now(timezone.utc).timestamp()
         user_hb = now_ts
         expert_hb = now_ts
         if redis:
             try:
-                user_hb_str = await redis.hget(f"heartbeat:{session_id}", user_id)
-                expert_hb_str = await redis.hget(f"heartbeat:{session_id}", expert_id)
+                user_hb_str = await redis.hget(f"heartbeat:{session_id}", user_id) or await redis.hget(f"heartbeat:{raw_oid_str}", user_id)
+                expert_hb_str = await redis.hget(f"heartbeat:{session_id}", expert_id) or await redis.hget(f"heartbeat:{raw_oid_str}", expert_id)
                 user_hb = float(user_hb_str) if user_hb_str else now_ts
                 expert_hb = float(expert_hb_str) if expert_hb_str else now_ts
             except Exception:

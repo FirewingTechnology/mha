@@ -73,6 +73,7 @@ class WalletRepositoryImpl {
     required String razorpayPaymentId,
     required String razorpaySignature,
     required double amountInr,
+    String? idempotencyKey,
   }) async {
     final res = await _dio.post(
       '/payments/wallet/verify-callback',
@@ -81,6 +82,7 @@ class WalletRepositoryImpl {
         'razorpay_payment_id': razorpayPaymentId,
         'razorpay_signature': razorpaySignature,
         'amount_inr': amountInr,
+        'idempotency_key': idempotencyKey ?? 'rzp_${razorpayOrderId}_${razorpayPaymentId}',
       },
     );
     return res.data['success'] == true;

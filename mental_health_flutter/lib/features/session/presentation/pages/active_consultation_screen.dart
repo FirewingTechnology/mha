@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/socket/socket_manager.dart';
+import '../../../../core/services/zego_call_service.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../wallet/presentation/controllers/wallet_controller.dart';
 import '../controllers/consultation_controller.dart';
@@ -795,69 +796,32 @@ class _ActiveConsultationScreenState extends ConsumerState<ActiveConsultationScr
   }
 
   Widget _buildVoiceBody(ConsultationSessionModel session, ConsultationState state) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-            ),
-            child: Center(
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppTheme.primaryColor,
-                ),
-                child: const Icon(Icons.mic_rounded, color: Colors.white, size: 48),
-              ),
-            ),
-          ).animate(onPlay: (c) => c.repeat(reverse: true)).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.1, 1.1)),
-          const SizedBox(height: 24),
-          Text(
-            session.expertName,
-            style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            "Voice Consultation in Progress",
-            style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
-          ),
-        ],
-      ),
+    final user = ref.watch(authControllerProvider).user;
+    return ZegoPermissionCallGate(
+      callId: session.sessionId,
+      userId: user?.id ?? session.userId,
+      userName: user?.fullName ?? 'NIVARA User',
+      isVideo: false,
+      zegoToken: session.zegoToken,
+      maxDuration: state.remainingAffordableSeconds > 0
+          ? Duration(seconds: state.remainingAffordableSeconds)
+          : null,
+      onCallEnded: () => ref.read(consultationControllerProvider.notifier).endConsultation(),
     );
   }
 
   Widget _buildVideoBody(ConsultationSessionModel session, ConsultationState state) {
-    return Container(
-      color: Colors.black87,
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircleAvatar(
-              radius: 48,
-              backgroundColor: Colors.white24,
-              child: Icon(Icons.videocam_rounded, color: Colors.white, size: 48),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              session.expertName,
-              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Video Stream Connected",
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.white70),
-            ),
-          ],
-        ),
-      ),
+    final user = ref.watch(authControllerProvider).user;
+    return ZegoPermissionCallGate(
+      callId: session.sessionId,
+      userId: user?.id ?? session.userId,
+      userName: user?.fullName ?? 'NIVARA User',
+      isVideo: true,
+      zegoToken: session.zegoToken,
+      maxDuration: state.remainingAffordableSeconds > 0
+          ? Duration(seconds: state.remainingAffordableSeconds)
+          : null,
+      onCallEnded: () => ref.read(consultationControllerProvider.notifier).endConsultation(),
     );
   }
 

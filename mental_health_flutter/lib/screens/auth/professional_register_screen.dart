@@ -132,6 +132,10 @@ class _ProfessionalRegisterScreenState
       fullName: _fullNameCtrl.text.trim(),
       role: _selectedRole ?? 'counselor',
       phoneNumber: _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
+      specialization: _specCtrl.text.trim().isNotEmpty ? _specCtrl.text.trim() : null,
+      experienceYears: _expCtrl.text.trim().isNotEmpty ? _expCtrl.text.trim() : null,
+      licenseNumber: _licCtrl.text.trim().isNotEmpty ? _licCtrl.text.trim() : null,
+      shortBio: _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
     );
     if (!mounted) return;
     setState(() => _isLoading = false);

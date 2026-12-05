@@ -52,28 +52,25 @@ class WalletController extends StateNotifier<WalletState> {
 
   void _initSocketListeners() {
     final socketManager = SocketManager();
-    final socket = socketManager.socket;
-    
-    if (socket != null) {
-      void handleBalanceUpdate(dynamic data) {
-        if (data is Map) {
-          final newBalance = (data['newBalance'] as num?)?.toDouble() ?? (data['balance'] as num?)?.toDouble();
-          if (newBalance != null) {
-            state = state.copyWith(balance: newBalance, isLoaded: true);
-          }
-          fetchTransactions();
-        }
-      }
 
-      socket.on('wallet_recharged', handleBalanceUpdate);
-      socket.on('balance_deducted', handleBalanceUpdate);
-      socket.on('wallet.updated', handleBalanceUpdate);
-      socket.on('wallet_updated', handleBalanceUpdate);
-      socket.on('professional_wallet_updated', handleBalanceUpdate);
-      socket.on('chat_message_charged', handleBalanceUpdate);
-      socket.on('consultation_ended', (_) => fetchAll());
-      socket.on('connect', (_) => fetchAll());
+    void handleBalanceUpdate(dynamic data) {
+      if (data is Map) {
+        final newBalance = (data['newBalance'] as num?)?.toDouble() ?? (data['balance'] as num?)?.toDouble();
+        if (newBalance != null) {
+          state = state.copyWith(balance: newBalance, isLoaded: true);
+        }
+        fetchTransactions();
+      }
     }
+
+    socketManager.on('wallet_recharged', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('balance_deducted', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('wallet.updated', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('wallet_updated', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('professional_wallet_updated', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('chat_message_charged', handleBalanceUpdate, autoConnect: false);
+    socketManager.on('consultation_ended', (_) => fetchAll(), autoConnect: false);
+    socketManager.on('connect', (_) => fetchAll(), autoConnect: false);
   }
 
   void updateBalance(double newBalance) {

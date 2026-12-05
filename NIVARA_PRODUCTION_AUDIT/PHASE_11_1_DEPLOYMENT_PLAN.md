@@ -1,51 +1,43 @@
 # PHASE 11.1 — STAGING DEPLOYMENT PLAN
 
-*(For execution only AFTER explicit owner approval and interactive SSH verification of `187.126.121.78`.)*
+*(Verified against live systemd/Nginx layout on `187.126.121.78`. Execute only after explicit owner staging deployment approval.)*
 
-## 1. Pre-Deploy VPS Verification & Backup
+## 1. Backup Current Staging Deployment
 ```bash
-ssh root@187.126.121.78
-hostname && free -m && df -h /
-ss -tulpn
-pm2 list
-ls -la /etc/nginx/sites-enabled/
-# Snapshot current staging checkout/build before updating:
-git rev-parse HEAD > /root/nivara_pre_phase11_commit.txt
-tar -czf /root/nivara_staging_backup_$(date +%F_%H%M).tar.gz /path/to/nivara/staging
+mkdir -p /root/nivara_backups
+tar -czf /root/nivara_backups/opt_nivara_app_$(date +%F_%H%M).tar.gz -C /opt/nivara app
+tar -czf /root/nivara_backups/var_www_nivara_admin_$(date +%F_%H%M).tar.gz -C /var/www nivara-admin
 ```
 
-## 2. Service & Port Mapping (Internal `127.0.0.1` Only)
-| Service | Internal Bind | Public Exposure |
-| --- | --- | --- |
-| `nivara-backend` (FastAPI + Socket.IO) | `127.0.0.1:8000` | Proxied via Nginx `/api/` & `/socket.io/` |
-| `nivara-web` (`nivara_web` Next.js) | `127.0.0.1:3000` | Proxied via Nginx `/` |
-| `nivara-admin` (`mental_health_admin` static `dist/`) | Nginx root / `/admin` | Served over HTTPS via Nginx |
+## 2. Service & Port Mapping (Existing Isolated Loopback Layout)
+| Service | Systemd Unit / Root | Internal Bind | Nginx Public Vhost |
+| --- | --- | --- | --- |
+| Backend API + Socket.IO | `nivara-backend.service` | `127.0.0.1:8001` | `https://nivara-api.187.126.121.78.nip.io` |
+| Outbox Worker | `nivara-outbox-worker.service` | background | — |
+| Marketing Website | `nivara-web.service` | `127.0.0.1:3001` | `https://nivara.187.126.121.78.nip.io` |
+| Admin Dashboard | `/var/www/nivara-admin` | static | `https://nivara-admin.187.126.121.78.nip.io` |
 
-## 3. Required Environment Variables (Staging Isolated Only)
-From `mental_health_backend/.env.example`:
-- **Runtime**: `ENVIRONMENT=staging`, `DEBUG=False`, `HOST=127.0.0.1`, `PORT=8000`, `DATABASE_AUTHORITY=MONGODB_PRIMARY`
-- **Database/Cache (Staging Isolated)**: `MONGODB_URI`, `REDIS_URL`, `REDIS_SOCKETIO_URL`, `ENABLE_REDIS_SOCKETIO=true`
-- **Crypto**: `JWE_SECRET_KEY`, `FERNET_SECRET`, `SECRET_KEY`, `SESSION_SECRET`
-- **CORS & Policy**: `ALLOWED_ORIGINS`, `PLATFORM_COMMISSION_PERCENT=15`, `MIN_SESSION_RESERVE_MINUTES=5`
-- **Sandbox/Staging Providers**: `RAZORPAY_KEY_ID` (`rzp_test_*`), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ZEGO_APP_ID`, `ZEGO_SERVER_SECRET`, `GROQ_API_KEY`, `CLOUDINARY_*`
+## 3. Staging Update Procedure
+1. Preserve existing `/opt/nivara/app/mental_health_backend/.env` and `/opt/nivara/app/nivara_web/.env.local` (verify `DATABASE_AUTHORITY=MONGODB_PRIMARY`, `DEBUG=False`, sandbox Razorpay keys).
+2. Sync verified `staging/phase-11-verified` (`bd19005`) code for `mental_health_backend/`, `nivara_web/`, and `mental_health_admin/dist/` into `/opt/nivara/app/` and `/var/www/nivara-admin/` without overwriting `.env*` files.
+3. Install any updated Python dependencies in the backend venv and build `nivara_web` (`npm ci && npm run build`).
+4. Restart systemd units:
+   ```bash
+   systemctl restart nivara-backend.service nivara-outbox-worker.service nivara-web.service
+   systemctl is-active nivara-backend.service nivara-outbox-worker.service nivara-web.service
+   ```
 
-## 4. PM2 & Nginx Routing
-- **PM2**:
-  - `pm2 start "uvicorn app.main:app --host 127.0.0.1 --port 8000" --name nivara-backend`
-  - `pm2 start "npm run start -- -H 127.0.0.1 -p 3000" --name nivara-web`
-  - `pm2 save`
-- **Nginx**: Route staging vhost over HTTPS (443) to `127.0.0.1:3000` (`/`), `127.0.0.1:8000` (`/api/`, `/socket.io/`), and `mental_health_admin/dist` with WebSocket upgrade headers (`Upgrade`, `Connection "upgrade"`).
-
-## 5. Health Checks
+## 4. Health Checks
 ```bash
-curl -sf http://127.0.0.1:8000/health
-curl -sf http://127.0.0.1:3000/ | head -n 5
-curl -sf http://127.0.0.1:3000/sitemap.xml
+curl -sf http://127.0.0.1:8001/health
+curl -sf https://nivara-api.187.126.121.78.nip.io/health
+curl -sf -o /dev/null -w "%{http_code}\n" https://nivara.187.126.121.78.nip.io/
+curl -sf -o /dev/null -w "%{http_code}\n" https://nivara-admin.187.126.121.78.nip.io/
 ```
 
-## 6. Rollback Commands
+## 5. Rollback Commands
 ```bash
-cd /path/to/nivara/staging
-git checkout $(cat /root/nivara_pre_phase11_commit.txt)
-pm2 restart nivara-backend nivara-web
+rm -rf /opt/nivara/app && tar -xzf /root/nivara_backups/opt_nivara_app_<TIMESTAMP>.tar.gz -C /opt/nivara
+rm -rf /var/www/nivara-admin && tar -xzf /root/nivara_backups/var_www_nivara_admin_<TIMESTAMP>.tar.gz -C /var/www
+systemctl restart nivara-backend.service nivara-outbox-worker.service nivara-web.service
 ```

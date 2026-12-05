@@ -9,6 +9,7 @@ import '../../../../core/socket/socket_manager.dart';
 import 'package:mental_health_flutter/features/chat/data/models/chat_model.dart';
 import 'package:mental_health_flutter/features/session/presentation/controllers/consultation_controller.dart';
 import 'package:mental_health_flutter/features/wallet/presentation/controllers/wallet_controller.dart';
+import 'package:mental_health_flutter/features/payments/presentation/controllers/payments_controller.dart';
 import 'package:mental_health_flutter/features/auth/data/models/user_model.dart';
 import 'package:mental_health_flutter/features/session/presentation/widgets/live_session_wallet_tracker.dart';
 
@@ -191,8 +192,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       final availBal = (data['availableBalance'] as num?)?.toDouble();
 
       setState(() {
-        if (remSec > 0) _remainingAffordableSeconds = remSec;
-        if (elapSec != null && elapSec > 0) _elapsedSeconds = elapSec;
+        if (remSec >= 0) _remainingAffordableSeconds = remSec;
+        if (elapSec != null && elapSec >= 0) _elapsedSeconds = elapSec;
       });
 
       if (availBal != null) {
@@ -585,10 +586,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       ),
                       onPressed: () async {
                         Navigator.of(ctx).pop();
-                        final res = await ref.read(walletControllerProvider.notifier).createTopUpOrder(amt);
-                        if (res != null) {
-                          await ref.read(walletControllerProvider.notifier).fetchAll();
-                        }
+                        await ref.read(paymentsControllerProvider.notifier).initiateTopup(amt);
                       },
                       child: Text(
                         "+ ₹${amt.toStringAsFixed(0)}",

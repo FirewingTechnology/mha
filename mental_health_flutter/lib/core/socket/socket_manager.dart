@@ -132,11 +132,12 @@ class SocketManager {
 
   void disconnect() {
     socket?.disconnect();
+    socket?.dispose();
     socket = null;
   }
 
   // Subscribe to a specific event
-  void on(String event, Function(dynamic) callback) {
+  void on(String event, Function(dynamic) callback, {bool autoConnect = true}) {
     _listeners.putIfAbsent(event, () => []);
     if (!_listeners[event]!.contains(callback)) {
       _listeners[event]!.add(callback);
@@ -154,7 +155,9 @@ class SocketManager {
         }
       });
     }
-    connect();
+    if (autoConnect) {
+      connect();
+    }
   }
 
   // Unsubscribe

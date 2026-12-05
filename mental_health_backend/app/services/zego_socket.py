@@ -102,8 +102,10 @@ async def handle_session_accept(sid, data: Dict[str, Any]):
             raise ValueError("Unauthorized")
         expert_id = session_socket["userId"]
 
-        doc = await db["live_sessions"].find_one({"_id": ObjectId(session_id)})
-        if not doc or doc.get("status") not in ("initiated", "waiting_for_expert", "queued"):
+        doc = await db["live_sessions"].find_one(
+            {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+        )
+        if not doc or doc.get("status") not in ("initiated", "waiting_for_expert", "queued", "CONNECTING"):
             raise ValueError("Session cannot be accepted or is not in a waiting state")
 
         if doc.get("expertId") != expert_id:
@@ -125,7 +127,7 @@ async def handle_session_accept(sid, data: Dict[str, Any]):
 
         # Update Session
         await db["live_sessions"].update_one(
-            {"_id": ObjectId(session_id)},
+            {"_id": doc["_id"]},
             {
                 "$set": {
                     "status": "active",
@@ -220,8 +222,10 @@ async def handle_session_end(sid, data: Dict[str, Any]):
             return
         user_id = session_socket["userId"]
 
-        doc = await db["live_sessions"].find_one({"_id": ObjectId(session_id)})
-        if not doc or doc.get("status") not in ("active", "reconnecting", "initiated", "waiting_for_expert"):
+        doc = await db["live_sessions"].find_one(
+            {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+        )
+        if not doc or doc.get("status") not in ("active", "ACTIVE", "reconnecting", "RECONNECTING", "initiated", "waiting_for_expert", "CONNECTING"):
             return
 
         # Trigger termination
@@ -242,13 +246,15 @@ async def handle_session_reject(sid, data: Dict[str, Any]):
             return
             
         expert_id = session_socket.get("userId")
-        doc = await db["live_sessions"].find_one({"_id": ObjectId(session_id)})
+        doc = await db["live_sessions"].find_one(
+            {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+        )
         if not doc:
             return
             
-        if doc.get("status") in ("initiated", "waiting_for_expert", "queued"):
+        if doc.get("status") in ("initiated", "waiting_for_expert", "queued", "CONNECTING"):
             await db["live_sessions"].update_one(
-                {"_id": ObjectId(session_id)},
+                {"_id": doc["_id"]},
                 {"$set": {"status": "rejected", "endTime": datetime.now(timezone.utc)}}
             )
             
@@ -282,10 +288,12 @@ async def handle_session_expired(sid, data: Dict[str, Any]):
         session_id = (data or {}).get("sessionId")
         if not session_id:
             return
-        doc = await db["live_sessions"].find_one({"_id": ObjectId(session_id)})
-        if doc and doc.get("status") in ("initiated", "waiting_for_expert", "queued"):
+        doc = await db["live_sessions"].find_one(
+            {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+        )
+        if doc and doc.get("status") in ("initiated", "waiting_for_expert", "queued", "CONNECTING"):
             await db["live_sessions"].update_one(
-                {"_id": ObjectId(session_id)},
+                {"_id": doc["_id"]},
                 {"$set": {"status": "expired", "endTime": datetime.now(timezone.utc)}}
             )
             if doc.get("walletHoldId"):

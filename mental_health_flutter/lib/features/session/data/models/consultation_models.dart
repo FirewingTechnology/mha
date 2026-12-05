@@ -96,6 +96,7 @@ class ConsultationSessionModel {
   final String reconciliationStatus;
   final String? transactionId;
   final String? terminationReason;
+  final String? zegoToken;
 
   ConsultationSessionModel({
     required this.sessionId,
@@ -121,6 +122,7 @@ class ConsultationSessionModel {
     this.reconciliationStatus = 'MATCHED',
     this.transactionId,
     this.terminationReason,
+    this.zegoToken,
   });
 
   factory ConsultationSessionModel.fromJson(Map<String, dynamic> json) {
@@ -169,6 +171,7 @@ class ConsultationSessionModel {
       expertName: (json['expertName'] ?? json['expert_name'] ?? 'Professional').toString(),
       expertPhoto: json['expertPhoto']?.toString() ?? json['profilePhoto']?.toString(),
       expertRole: (json['expertRole'] ?? json['expert_role'] ?? 'Counselor').toString(),
+      zegoToken: (json['zegoCallerToken'] ?? json['zegoToken'] ?? json['token'])?.toString(),
       mode: parseMode(json['mode'] ?? json['sessionType']),
       status: parseStatus(json['status'] ?? json['sessionStatus']),
       ratePerMinute: (json['ratePerMinute'] as num?)?.toDouble() ??

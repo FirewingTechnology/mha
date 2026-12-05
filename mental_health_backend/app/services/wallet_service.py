@@ -371,6 +371,7 @@ async def create_wallet_hold(user_id: str, amount: float, reason: str = "Session
         "userId": user_id,
         "amount": amount,
         "status": "active",
+        "debitedUpfront": True,
         "createdAt": datetime.utcnow()
     }
     await mongo_db["wallet_holds"].insert_one(hold_doc)

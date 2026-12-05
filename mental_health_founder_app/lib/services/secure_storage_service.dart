@@ -38,7 +38,8 @@ class InMemorySecureStorage implements ISecureStorage {
 
 /// Persistent Secure Storage Manager backed by Android Keystore / iOS Keychain.
 class SecureStorageService implements ISecureStorage {
-  static final SecureStorageService _instance = SecureStorageService._internal();
+  static final SecureStorageService _instance =
+      SecureStorageService._internal();
   factory SecureStorageService() => _instance;
   SecureStorageService._internal();
 

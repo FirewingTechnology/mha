@@ -67,7 +67,7 @@ class PaymentsController extends StateNotifier<PaymentsState> {
 
       var options = {
         'key': keyId,
-        'amount': (amount * 100).toInt(),
+        'amount': orderData['amount'] ?? (amount * 100).round(),
         'name': 'Mental Health Marketplace',
         'description': 'Wallet Topup',
         'order_id': orderId,
@@ -94,6 +94,7 @@ class PaymentsController extends StateNotifier<PaymentsState> {
         'razorpay_payment_id': response.paymentId,
         'razorpay_order_id': response.orderId,
         'razorpay_signature': response.signature,
+        'idempotency_key': 'rzp_${response.orderId ?? ''}_${response.paymentId ?? ''}',
       });
 
       // Fetch wallet balance to update UI after successful payment

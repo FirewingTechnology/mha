@@ -25,6 +25,10 @@ class AuthRepositoryImpl {
     String? gender,
     String? dob,
     String? city,
+    String? specialization,
+    String? experienceYears,
+    String? licenseNumber,
+    String? shortBio,
   }) async {
     final names = fullName.trim().split(' ');
     final firstName = names.isNotEmpty ? names.first : '';
@@ -39,8 +43,11 @@ class AuthRepositoryImpl {
       'role': role,
       if (phoneNumber != null) 'phoneNumber': phoneNumber,
       if (gender != null && gender.isNotEmpty) 'gender': gender,
-      if (dob != null && dob.isNotEmpty) 'dob': dob,
-      if (city != null && city.isNotEmpty) 'city': city,
+      if (dob != null && dob.isNotEmpty) 'dateOfBirth': dob,
+      if (specialization != null && specialization.isNotEmpty) 'specialization': specialization,
+      if (experienceYears != null && experienceYears.isNotEmpty) 'experienceYears': experienceYears,
+      if (licenseNumber != null && licenseNumber.isNotEmpty) 'licenseNumber': licenseNumber,
+      if (shortBio != null && shortBio.isNotEmpty) 'shortBio': shortBio,
     });
     
     final res = await _dio.post('/register', data: formData);

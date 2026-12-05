@@ -56,7 +56,7 @@ export default function ExpertProfilePage() {
   return (
     <div className="min-h-screen pt-32 pb-24 px-6 lg:px-12">
       <div className="max-w-6xl mx-auto">
-        
+
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
           <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
@@ -67,10 +67,10 @@ export default function ExpertProfilePage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-          
+
           {/* Main Content (Left 2/3) */}
           <div className="lg:col-span-2 space-y-8">
-            
+
             {/* Hero Profile Card */}
             <div className="glass-panel p-8 rounded-3xl relative overflow-hidden">
               <div className="absolute top-0 right-0 p-6 flex gap-3 z-10">
@@ -98,7 +98,7 @@ export default function ExpertProfilePage() {
                     <ShieldCheck className="w-6 h-6 text-brand-accent" />
                   </div>
                   <p className="text-xl text-secondary-foreground mb-4">{expert.role}</p>
-                  
+
                   <div className="flex flex-wrap gap-4 mb-6">
                     <div className="flex items-center gap-1.5 bg-yellow-500/10 px-3 py-1 rounded-full border border-yellow-500/20">
                       <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
@@ -131,11 +131,10 @@ export default function ExpertProfilePage() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-6 py-4 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-                    activeTab === tab 
-                      ? 'border-brand-secondary text-brand-secondary' 
-                      : 'border-transparent text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`px-6 py-4 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${activeTab === tab
+                    ? 'border-brand-secondary text-brand-secondary'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
                 >
                   {tab.charAt(0).toUpperCase() + tab.slice(1)}
                 </button>
@@ -149,7 +148,7 @@ export default function ExpertProfilePage() {
                   <h3 className="text-xl font-bold text-foreground mb-4">About Me</h3>
                   <p>{expert.about}</p>
                   <p>I believe in creating a safe, non-judgmental space where my clients can explore their thoughts and feelings. My approach is highly personalized, drawing from evidence-based practices to suit your unique needs.</p>
-                  
+
                   <h3 className="text-xl font-bold text-foreground mt-8 mb-4">Specialties</h3>
                   <div className="flex flex-wrap gap-2">
                     {["Anxiety", "Depression", "Stress Management", "Relationship Issues", "Career Growth"].map(s => (
@@ -162,14 +161,14 @@ export default function ExpertProfilePage() {
               {activeTab === 'education' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
                   <div>
-                    <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-brand-accent"/> Education</h3>
+                    <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-brand-accent" /> Education</h3>
                     <div className="glass-panel p-5 rounded-2xl border border-foreground/5">
                       <p className="font-bold text-foreground">{expert.education}</p>
                       <p className="text-sm text-muted-foreground mt-1">Completed with Honors</p>
                     </div>
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2"><Award className="w-5 h-5 text-brand-accent"/> Certifications</h3>
+                    <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2"><Award className="w-5 h-5 text-brand-accent" /> Certifications</h3>
                     <div className="space-y-3">
                       <div className="glass-panel p-5 rounded-2xl border border-foreground/5">
                         <p className="font-bold text-foreground">Certified Cognitive Behavioral Therapist (CBT)</p>
@@ -183,7 +182,7 @@ export default function ExpertProfilePage() {
                   </div>
                 </motion.div>
               )}
-              
+
               {activeTab === 'reviews' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                   <div className="flex items-center justify-between mb-6">
@@ -196,9 +195,9 @@ export default function ExpertProfilePage() {
                   {[1, 2, 3].map((_, i) => (
                     <div key={i} className="glass-panel p-6 rounded-2xl border border-foreground/5">
                       <div className="flex items-center gap-1 mb-3">
-                        {[1,2,3,4,5].map(star => <Star key={star} className="w-4 h-4 text-yellow-400 fill-yellow-400" />)}
+                        {[1, 2, 3, 4, 5].map(star => <Star key={star} className="w-4 h-4 text-yellow-400 fill-yellow-400" />)}
                       </div>
-                      <p className="text-secondary-foreground mb-4 text-sm leading-relaxed">&ldquo;Absolutely life-changing. I was struggling for months and within just a few sessions I gained so much clarity. Highly recommend!&rdquo;</p>
+                      <p className="text-secondary-foreground mb-4 text-sm leading-relaxed">"Absolutely life-changing. I was struggling for months and within just a few sessions I gained so much clarity. Highly recommend!"</p>
                       <div className="text-xs text-muted-foreground font-medium">— Anonymous User • 2 weeks ago</div>
                     </div>
                   ))}
@@ -212,7 +211,7 @@ export default function ExpertProfilePage() {
           <div className="lg:col-span-1">
             <div className="glass-panel p-6 rounded-3xl sticky top-32 border border-foreground/10">
               <h3 className="text-lg font-bold text-foreground mb-6">Connect with {expert.name.split(' ')[0]}</h3>
-              
+
               <div className="p-4 rounded-2xl bg-foreground/5 border border-foreground/10 mb-6 flex justify-between items-center">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-1">Session Rate</p>
@@ -238,7 +237,7 @@ export default function ExpertProfilePage() {
                   <span className="bg-background/20 px-2 py-1 rounded text-xs">Wait 5m</span>
                 </Button>
               </div>
-              
+
               <p className="text-xs text-muted-foreground text-center mb-6">
                 You will only be charged for the exact minutes you talk. Wallet balance required.
               </p>

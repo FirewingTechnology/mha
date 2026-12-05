@@ -459,7 +459,7 @@ class AppointmentService {
       if (problemType != null) queryParams['problem_type'] = problemType;
       
       final response = await _apiService.get(
-        '/api/professionals/all',
+        '/professionals/all',
         queryParameters: queryParams,
       );
       
@@ -490,7 +490,7 @@ class AppointmentService {
       if (role != null) queryParams['role'] = role;
       
       final response = await _apiService.get(
-        '/api/professionals/by-status/$status',
+        '/professionals/by-status/$status',
         queryParameters: queryParams,
       );
       
@@ -523,7 +523,7 @@ class AppointmentService {
       if (status != null) queryParams['status'] = status;
       
       final response = await _apiService.get(
-        '/api/professionals/by-problem/$problemType',
+        '/professionals/by-problem/$problemType',
         queryParameters: queryParams,
       );
       
@@ -542,7 +542,7 @@ class AppointmentService {
   Future<Map<String, dynamic>> getProfessionalsStats() async {
     try {
       final response = await _apiService.get(
-        '/api/professionals/stats/summary',
+        '/professionals/stats/summary',
       );
       
       if (response.statusCode == 200) {

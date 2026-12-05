@@ -38,25 +38,6 @@ class AuthService {
   
   // Login with username, password and role
   Future<Map<String, dynamic>> login(String username, String password, String role) async {
-    // HARDCODED ADMIN BYPASS
-    if (username.toLowerCase() == 'admin@mentalhealth.app' && password == 'Admin@123456') {
-      debugPrint('🔓 USING HARDCODED ADMIN BYPASS');
-      final user = User(
-        id: 'hardcoded_admin_id',
-        email: username,
-        fullName: 'Administrator',
-        role: 'admin',
-      );
-      await _saveUserData(user);
-      await _setLoggedIn(true);
-      
-      return {
-        'success': true,
-        'user': user,
-        'message': 'Login successful (Hardcoded bypass)',
-      };
-    }
-
     try {
       debugPrint('📤 Sending login request with: username=$username, role=$role');
       final response = await _apiService.post(

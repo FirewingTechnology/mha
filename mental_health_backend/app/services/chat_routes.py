@@ -583,8 +583,8 @@ async def connect(sid, environ, auth):
                 pass
 
         if not user_id:
-            # Allow basic connection so client socket does not fail with TransportError
-            return True
+            logger.warning(f"Rejected unauthenticated Socket.IO connection sid={sid}")
+            return False
 
         role = role or "user"
         coll_info = ROLE_COLLECTIONS.get(role)
