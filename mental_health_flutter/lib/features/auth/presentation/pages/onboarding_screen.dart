@@ -1,7 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_ui.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/storage/secure_storage.dart';
 
@@ -22,24 +23,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  final List<Map<String, dynamic>> _pages = [
+  final List<Map<String, dynamic>> _pages = const [
     {
-      'title': 'Find Your Peace',
-      'subtitle': 'Access professional therapists, counselors, and a supportive community.',
-      'icon': Icons.spa,
-      'color': AppTheme.primaryColor,
+      'title': 'Confidential Care, Anytime',
+      'subtitle': 'Connect 1-on-1 with verified psychiatrists, therapists, and counselors in a safe, private space.',
+      'image': 'assets/images/wellness/therapy_connect.jpg',
+      'badge': 'Trusted Specialists',
     },
     {
-      'title': 'Track Your Mood',
-      'subtitle': 'Understand your emotions with daily check-ins and progress charts.',
-      'icon': Icons.mood,
-      'color': AppTheme.secondaryColor,
+      'title': 'Daily Calm & Reflections',
+      'subtitle': 'Check in with your emotions, practice guided breathing, and build steady mental resilience.',
+      'image': 'assets/images/wellness/hero_peace.jpg',
+      'badge': 'Mindful Habits',
     },
     {
-      'title': 'AI Companion',
-      'subtitle': 'Chat securely with our AI for immediate support and guidance.',
-      'icon': Icons.auto_awesome,
-      'color': Colors.purple,
+      'title': 'Someone Who Listens 24/7',
+      'subtitle': 'Start a supportive conversation with your NIVARA AI Companion whenever your mind feels heavy.',
+      'image': 'assets/images/wellness/ai_calm_aurora.jpg',
+      'badge': 'Always Here',
     },
   ];
 
@@ -54,109 +55,122 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _pageController,
-            onPageChanged: (index) => setState(() => _currentPage = index),
-            itemCount: _pages.length,
-            itemBuilder: (context, index) {
-              return _buildPage(_pages[index]);
-            },
-          ),
-          Positioned(
-            bottom: 40,
-            left: 20,
-            right: 20,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton(
-                  onPressed: _completeOnboarding,
-                  child: Text(
-                    'Skip',
-                    style: GoogleFonts.inter(color: AppTheme.textSecondary, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Row(
-                  children: List.generate(
-                    _pages.length,
-                    (index) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: _currentPage == index ? 24 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _currentPage == index ? AppTheme.primaryColor : Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(4),
+      body: NivaraTexturedBackground(
+        textureAsset: 'assets/images/wellness/bg_soft_waves.jpg',
+        textureOpacity: 0.09,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 14, 14, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const NivaraBrandLogo(height: 34),
+                    TextButton(
+                      onPressed: _completeOnboarding,
+                      child: Text(
+                        'Skip',
+                        style: NivaraTypography.label(color: NivaraColors.textSecondary),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (_currentPage < _pages.length - 1) {
-                      _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-                    } else {
-                      _completeOnboarding();
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  ),
-                  child: Text(_currentPage == _pages.length - 1 ? 'Start' : 'Next'),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  onPageChanged: (index) => setState(() => _currentPage = index),
+                  itemCount: _pages.length,
+                  itemBuilder: (context, index) => _buildPage(_pages[index]),
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 22),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        _pages.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 260),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: _currentPage == index ? 26 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _currentPage == index ? NivaraColors.primary : NivaraColors.border,
+                            borderRadius: BorderRadius.circular(NivaraRadii.pill),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    NivaraPrimaryButton(
+                      label: _currentPage == _pages.length - 1 ? 'Get Started' : 'Continue',
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: () {
+                        if (_currentPage < _pages.length - 1) {
+                          _pageController.nextPage(
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOutCubic,
+                          );
+                        } else {
+                          _completeOnboarding();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildPage(Map<String, dynamic> page) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(40.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: page['color'].withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Icon(page['icon'], size: 100, color: page['color']),
-              ),
-            ),
-            const SizedBox(height: 60),
-            Text(
-              page['title'],
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              page['subtitle'],
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                color: AppTheme.textSecondary,
-                height: 1.5,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      child: Column(
+        children: [
+          Nivara3DTiltCard(
+            borderRadius: NivaraRadii.xl,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(NivaraRadii.xl),
+              child: Stack(
+                children: [
+                  SizedBox(
+                    height: 250,
+                    width: double.infinity,
+                    child: Image.asset(
+                      page['image'] as String,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    child: NivaraStatusBadge.teal(page['badge'] as String),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 80),
-          ],
-        ),
+          ).animate().fadeIn(duration: 450.ms).scaleXY(begin: 0.95, end: 1.0),
+          const SizedBox(height: 26),
+          Text(
+            page['title'] as String,
+            textAlign: TextAlign.center,
+            style: NivaraTypography.h1(),
+          ).animate().fadeIn(delay: 120.ms).slideY(begin: 0.1, end: 0),
+          const SizedBox(height: 10),
+          Text(
+            page['subtitle'] as String,
+            textAlign: TextAlign.center,
+            style: NivaraTypography.body(color: NivaraColors.textSecondary),
+          ).animate().fadeIn(delay: 200.ms),
+        ],
       ),
     );
   }

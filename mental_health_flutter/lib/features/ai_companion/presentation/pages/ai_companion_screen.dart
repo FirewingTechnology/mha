@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/ai_chat_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../screens/patient/assessments_screen.dart';
 
 class AICompanionScreen extends ConsumerStatefulWidget {
@@ -64,9 +65,20 @@ class _AICompanionScreenState extends ConsumerState<AICompanionScreen> {
         elevation: 0,
         title: Row(
           children: [
-            const Icon(Icons.auto_awesome, color: AppTheme.primaryColor),
+            const Icon(Icons.auto_awesome_rounded, color: NivaraColors.primary, size: 22),
             const SizedBox(width: 8),
-            Text('Nivara AI Companion', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+            Expanded(
+              child: Text(
+                'Nivara AI Companion',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: NivaraColors.textPrimary,
+                ),
+              ),
+            ),
           ],
         ),
         actions: [

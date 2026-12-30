@@ -7,6 +7,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_ui.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import 'package:mental_health_flutter/features/discover/presentation/controllers/discover_controller.dart';
 import 'package:mental_health_flutter/features/wallet/presentation/controllers/wallet_controller.dart';
 import 'package:mental_health_flutter/features/profile/presentation/controllers/profile_controller.dart';
@@ -44,6 +47,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
+  static bool _shownWelcomePopup = false;
 
   @override
   void initState() {
@@ -53,6 +57,112 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ref.read(discoverControllerProvider.notifier).fetchExperts();
       ref.read(profileControllerProvider.notifier).fetchProfile();
     });
+    if (!_shownWelcomePopup) {
+      _shownWelcomePopup = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted) _showCalmWelcomePopup();
+        });
+      });
+    }
+  }
+
+  void _showCalmWelcomePopup() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFAF9F6),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 28,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF2D6A7E), Color(0xFF4ECDC4)],
+                  ),
+                ),
+                child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 30),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Take a gentle breath',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'You are in a safe, calm space. Want to talk to someone who truly listens right now?',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AICompanionScreen()),
+                    );
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                  label: Text(
+                    'Chat With Someone Who Listens',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF6B35),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  'Explore at my own pace',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -64,7 +174,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F6), // Warm off-white
+      backgroundColor: NivaraColors.background,
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
@@ -80,79 +190,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const _TopGlassBar(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       const _MoodSelector(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 22),
                       const _DailyAffirmation(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 22),
                       const _AIHero(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _ProblemDetectionSection(),
-                      const SizedBox(height: 32),
-                      const _EmotionalV8HubSection(),
-                      const SizedBox(height: 32),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: SpiritCompanionWidget(),
-                      ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _EmotionalV9BrainSection(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _LiveExpertsCarousel(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _WellnessExercises(),
-                      const SizedBox(height: 32),
-                      const _UpcomingSessions(),
-                      const SizedBox(height: 32),
-                      const _TrendingExperts(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _MentalHealthLibrary(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 26),
                       const _CommunityPreview(),
-                      const SizedBox(height: 32),
-                      const _AnimatedCharts(),
                       const SizedBox(height: 120), // Padding for bottom nav
                     ],
                   ),
                 ),
               ),
             ],
-          ),
-          // Emergency SOS Shield Button
-          Positioned(
-            bottom: 100,
-            left: 20,
-            child: FloatingActionButton.extended(
-              heroTag: 'sos_shield_btn',
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => const CrisisSafetyDialog(),
-                );
-              },
-              backgroundColor: Colors.red,
-              elevation: 8,
-              icon: const Icon(Icons.shield_outlined, color: Colors.white),
-              label: Text('SOS Help', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white)),
-            ),
-          ),
-          // Floating AI Button
-          Positioned(
-            bottom: 100, // Above bottom nav
-            right: 20,
-            child: FloatingActionButton(
-              heroTag: 'ai_btn',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AICompanionScreen()),
-                );
-              },
-              backgroundColor: AppTheme.primaryColor,
-              elevation: 8,
-              child: const Icon(Icons.auto_awesome, color: Colors.white),
-            ).animate(onPlay: (controller) => controller.repeat(reverse: true))
-             .scaleXY(begin: 1.0, end: 1.05, duration: 1500.ms, curve: Curves.easeInOut),
           ),
         ],
       ),
@@ -170,18 +231,29 @@ class _AnimatedBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Base gradient (Sunrise)
+        // Base gradient (Soft Aqua to Warm Ivory)
         Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFFFFE8D6), // Soft peach
-                Color(0xFFFAF9F6), // Warm white
-                Color(0xFFFAF9F6),
+                NivaraColors.secondarySoft,
+                NivaraColors.background,
+                NivaraColors.background,
               ],
-              stops: [0.0, 0.4, 1.0],
+              stops: [0.0, 0.38, 1.0],
+            ),
+          ),
+        ),
+        // Subtle natural botanical texture
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.08,
+            child: Image.asset(
+              'assets/images/wellness/bg_botanical_texture.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),
         ),
@@ -189,12 +261,12 @@ class _AnimatedBackground extends StatelessWidget {
         Positioned(
           top: -100,
           right: -50,
-          child: _GlowOrb(color: const Color(0xFFFFB5A7).withValues(alpha: 0.4), size: 300),
+          child: _GlowOrb(color: NivaraColors.primaryLight.withValues(alpha: 0.7), size: 300),
         ).animate(onPlay: (c) => c.repeat(reverse: true)).move(duration: 4.seconds, begin: const Offset(0, 0), end: const Offset(-20, 20)),
         Positioned(
           top: 150,
           left: -100,
-          child: _GlowOrb(color: const Color(0xFFFCD5CE).withValues(alpha: 0.3), size: 250),
+          child: _GlowOrb(color: NivaraColors.accentSoft.withValues(alpha: 0.5), size: 250),
         ).animate(onPlay: (c) => c.repeat(reverse: true)).move(duration: 5.seconds, begin: const Offset(0, 0), end: const Offset(30, -10)),
         // Particles
         ...List.generate(15, (index) {
@@ -266,26 +338,50 @@ class _TopGlassBar extends ConsumerWidget {
               Text(name, style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
             ],
           ).animate().fadeIn(duration: 600.ms).slideX(begin: -0.1, end: 0),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          Row(
+            children: [
+              InkWell(
+                onTap: () => showDialog(
+                  context: context,
+                  builder: (_) => const CrisisSafetyDialog(),
+                ),
+                borderRadius: BorderRadius.circular(NivaraRadii.pill),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: NivaraColors.errorSoft,
+                    borderRadius: BorderRadius.circular(NivaraRadii.pill),
+                    border: Border.all(color: NivaraColors.error.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.shield_outlined, color: NivaraColors.error, size: 16),
+                      const SizedBox(width: 4),
+                      Text('SOS', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.w700, color: NivaraColors.error)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.8), width: 1.5),
+                  color: NivaraColors.surface,
+                  borderRadius: BorderRadius.circular(NivaraRadii.pill),
+                  border: Border.all(color: NivaraColors.border),
+                  boxShadow: NivaraShadows.card,
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primaryColor, size: 20),
-                    const SizedBox(width: 8),
-                    Text('₹${walletState.balance.toStringAsFixed(0)}', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: AppTheme.textPrimary, fontSize: 16)),
+                    const Icon(Icons.account_balance_wallet_rounded, color: NivaraColors.primary, size: 16),
+                    const SizedBox(width: 6),
+                    Text('₹${walletState.balance.toStringAsFixed(0)}', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: NivaraColors.textPrimary, fontSize: 14)),
                   ],
                 ),
               ),
-            ),
+            ],
           ).animate().fadeIn(duration: 600.ms).slideX(begin: 0.1, end: 0),
         ],
       ),
@@ -463,11 +559,11 @@ class _ProblemDetectionSection extends StatelessWidget {
                       color: const Color(0xFFFF6B35).withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.psychology_alt_rounded, color: Color(0xFFFF6B35), size: 22),
+                    child: const Icon(Icons.spa_rounded, color: Color(0xFFFF6B35), size: 22),
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Problem Detection & Score',
+                    'Find Your Calm',
                     style: GoogleFonts.inter(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -480,12 +576,12 @@ class _ProblemDetectionSection extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const AssessmentsScreen()),
+                    MaterialPageRoute(builder: (context) => const SelfHealingScreen()),
                   );
                 },
                 child: Row(
                   children: [
-                    Text('All Tests', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFFFF6B35))),
+                    Text('Explore', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFFFF6B35))),
                     const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFFF6B35)),
                   ],
                 ),
@@ -497,7 +593,7 @@ class _ProblemDetectionSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Clinical scales & problem score calculation for Depression, Anxiety, Stress & Sleep',
+            'Gentle check-ins & soothing activities to ease tension and feel lighter',
             style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary),
           ),
         ),
@@ -515,10 +611,10 @@ class _ProblemDetectionSection extends StatelessWidget {
             children: [
               _buildFeatureCard(
                 context,
-                title: 'Detect Problem & Score',
-                subtitle: 'PHQ-9, GAD-7, DASS-21',
-                emoji: '🩺',
-                gradient: const [Color(0xFF6A11CB), Color(0xFF2575FC)],
+                title: 'Gentle Check-In',
+                subtitle: '2-min mood reflection',
+                emoji: '🌿',
+                gradient: const [Color(0xFF5C6BC0), Color(0xFF7986CB)],
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const AssessmentsScreen()),
@@ -526,10 +622,10 @@ class _ProblemDetectionSection extends StatelessWidget {
               ),
               _buildFeatureCard(
                 context,
-                title: 'Filter by Problem',
-                subtitle: 'Find experts for your issue',
-                emoji: '🎯',
-                gradient: const [Color(0xFFFF6B35), Color(0xFFFF8E53)],
+                title: 'Find a Listener',
+                subtitle: 'Talk to caring experts',
+                emoji: '💬',
+                gradient: const [Color(0xFFFF7E5F), Color(0xFFFEB47B)],
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const ProblemTypeFilterScreen(callType: 'video')),
@@ -537,10 +633,10 @@ class _ProblemDetectionSection extends StatelessWidget {
               ),
               _buildFeatureCard(
                 context,
-                title: 'Mental Health Score',
-                subtitle: 'Progress chart & analytics',
-                emoji: '📊',
-                gradient: const [Color(0xFF11998E), Color(0xFF38EF7D)],
+                title: 'Your Journey',
+                subtitle: 'Calm progress over time',
+                emoji: '✨',
+                gradient: const [Color(0xFF26A69A), Color(0xFF66BB6A)],
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const ProgressChartScreen()),
@@ -548,61 +644,14 @@ class _ProblemDetectionSection extends StatelessWidget {
               ),
               _buildFeatureCard(
                 context,
-                title: 'Self Healing & Relief',
-                subtitle: 'Breathing & exercises',
+                title: 'Breathe & Unwind',
+                subtitle: 'Guided calm & relief',
                 emoji: '🧘',
-                gradient: const [Color(0xFFF7971E), Color(0xFFFFD200)],
+                gradient: const [Color(0xFFF6A623), Color(0xFFFFCA62)],
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const SelfHealingScreen()),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        // Quick Test Chips Carousel
-        SizedBox(
-          height: 95,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            children: [
-              _buildQuickTestCard(
-                context,
-                title: 'PHQ-9 Depression',
-                duration: '5 min test',
-                emoji: '😞',
-                badge: 'Clinical Score',
-                color: const Color(0xFFFF6B35),
-              ),
-              const SizedBox(width: 12),
-              _buildQuickTestCard(
-                context,
-                title: 'GAD-7 Anxiety',
-                duration: '4 min test',
-                emoji: '😰',
-                badge: 'Anxiety Level',
-                color: const Color(0xFF9B59B6),
-              ),
-              const SizedBox(width: 12),
-              _buildQuickTestCard(
-                context,
-                title: 'DASS-21 Stress',
-                duration: '8 min test',
-                emoji: '😤',
-                badge: 'Stress Scale',
-                color: const Color(0xFFE67E22),
-              ),
-              const SizedBox(width: 12),
-              _buildQuickTestCard(
-                context,
-                title: 'PSQI Sleep Quality',
-                duration: '6 min test',
-                emoji: '😴',
-                badge: 'Sleep Score',
-                color: const Color(0xFF2980B9),
               ),
             ],
           ),
@@ -822,55 +871,92 @@ class _AIHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF2E3192), Color(0xFF1BFFFF)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(color: const Color(0xFF1BFFFF).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10)),
-          ],
+      child: Nivara3DTiltCard(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AICompanionScreen()),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Nivara AI Companion', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9))),
-                  const SizedBox(height: 8),
-                  Text('Talk to someone who listens.', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text('Start Chat', style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white)),
-                  )
-                ],
-              ),
-            ),
-            // Abstract graphic representation of AI
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Colors.white.withValues(alpha: 0.9), Colors.white.withValues(alpha: 0.1)],
+        borderRadius: 28,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/wellness/ai_calm_aurora.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(color: NivaraColors.primaryDark),
                 ),
               ),
-              child: const Icon(Icons.graphic_eq_rounded, color: Color(0xFF2E3192), size: 40),
-            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(begin: 0.9, end: 1.1, duration: 2.seconds),
-          ],
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        NivaraColors.primaryDark.withValues(alpha: 0.88),
+                        NivaraColors.primary.withValues(alpha: 0.68),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(22),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          NivaraStatusBadge(
+                            label: 'Nivara AI Companion',
+                            color: Colors.white,
+                            backgroundColor: Colors.white.withValues(alpha: 0.2),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Talk to someone who listens.',
+                            style: NivaraTypography.h2(color: Colors.white),
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: NivaraColors.accent,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: NivaraColors.accent.withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              'Start Chat',
+                              style: GoogleFonts.manrope(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const NivaraBreathing3DOrb(
+                      size: 72,
+                      primaryColor: Color(0xFF176B67),
+                      secondaryColor: Color(0xFF64DFDF),
+                      centerChild: Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 28),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ).animate().fadeIn(duration: 800.ms, delay: 200.ms).slideY(begin: 0.1, end: 0),
+      ).animate().fadeIn(duration: 700.ms, delay: 150.ms).slideY(begin: 0.08, end: 0),
     );
   }
 }
@@ -1089,22 +1175,28 @@ class _WellnessExercises extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(width: 16),
             itemBuilder: (context, index) {
               final e = exercises[index];
-              return Container(
-                width: 90,
-                decoration: BoxDecoration(
-                  color: (e['color'] as Color).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: (e['color'] as Color).withValues(alpha: 0.3)),
+              return GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SelfHealingScreen()),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(e['icon'] as IconData, color: e['color'] as Color, size: 32),
-                    const SizedBox(height: 8),
-                    Text(e['title'] as String, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-                  ],
-                ),
-              ).animate().fadeIn(delay: (100 * index).ms).scaleXY(begin: 0.8, end: 1.0);
+                child: Container(
+                  width: 96,
+                  decoration: BoxDecoration(
+                    color: (e['color'] as Color).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: (e['color'] as Color).withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(e['icon'] as IconData, color: e['color'] as Color, size: 32),
+                      const SizedBox(height: 8),
+                      Text(e['title'] as String, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+                    ],
+                  ),
+                ).animate().fadeIn(delay: (100 * index).ms).scaleXY(begin: 0.8, end: 1.0),
+              );
             },
           ),
         ),
@@ -1323,51 +1415,54 @@ class _MentalHealthLibrary extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Mental Health Library', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-              Text('See All', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+              Text('Calm Reads & Reflections', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+              TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const WellnessFeedScreen()),
+                ),
+                child: Text('See All', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         SizedBox(
-          height: 160,
+          height: 168,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: 3,
-            separatorBuilder: (_, __) => const SizedBox(width: 16),
+            separatorBuilder: (_, __) => const SizedBox(width: 14),
             itemBuilder: (context, index) {
-              final titles = ["Managing Anxiety", "Better Sleep Habits", "Understanding Grief"];
-              final colors = [const Color(0xFFF4A261), const Color(0xFF2A9D8F), const Color(0xFFE76F51)];
-              return Container(
-                width: 240,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  color: colors[index],
-                  image: DecorationImage(
-                    image: NetworkImage('https://picsum.photos/seed/${index + 10}/400/200'), // Premium placeholder
-                    fit: BoxFit.cover,
-                    colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.3), BlendMode.darken),
-                  ),
+              final titles = [
+                'Letting Go of Overthinking',
+                'Deep Rest & Better Sleep',
+                'Gentle Self-Compassion',
+              ];
+              final subtitles = [
+                'Quiet racing thoughts in 3 minutes',
+                'Wind down peacefully before bed',
+                'Be kind to yourself on heavy days',
+              ];
+              final images = [
+                'assets/images/wellness/bg_misty_forest.jpg',
+                'assets/images/wellness/sleep_night.jpg',
+                'assets/images/wellness/mindful_journal.jpg',
+              ];
+              return NivaraPhotoCard(
+                width: 248,
+                height: 168,
+                imageAsset: images[index],
+                badge: '3 min read',
+                title: titles[index],
+                subtitle: subtitles[index],
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const WellnessFeedScreen()),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(12)),
-                        child: const Text('Read', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(titles[index], style: GoogleFonts.inter(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ).animate().fadeIn(delay: (100 * index).ms).scaleXY(begin: 0.9, end: 1.0);
+              ).animate().fadeIn(delay: (100 * index).ms).slideX(begin: 0.06, end: 0);
             },
           ),
         ),
@@ -1705,7 +1800,7 @@ class _EmotionalV9BrainSection extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                'Digital Healing Brain 2.0',
+                'Your Peaceful Space',
                 style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -1719,7 +1814,7 @@ class _EmotionalV9BrainSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Personal Healing Space, Digital Emotional Twin, Daily Coach & 365-Day Heatmaps',
+            'Calming environments, daily gentle guidance & personal reflection',
             style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary),
           ),
         ),

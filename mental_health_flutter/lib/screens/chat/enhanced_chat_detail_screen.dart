@@ -83,11 +83,13 @@ class _EnhancedChatDetailScreenState extends State<EnhancedChatDetailScreen> {
   Future<void> _sendChatRequest() async {
     try {
       await widget.chatService.sendChatRequest(widget.userId, widget.userName);
+      if (!mounted) return;
       setState(() {
         _isRequestPending = true;
       });
       _showSnackBar('Chat request sent to ${widget.userName}');
     } catch (e) {
+      if (!mounted) return;
       _showSnackBar('Failed to send request: $e');
     }
   }

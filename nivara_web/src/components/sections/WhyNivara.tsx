@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Zap, ShieldCheck, Clock, BrainCircuit, ArrowRight, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
 
 // Reusing the beautiful spotlight effect
 const CardSpotlight = ({ mouseX, mouseY, color }: { mouseX: number, mouseY: number, color: string }) => {
@@ -239,12 +240,14 @@ export function WhyNivara() {
                 Download NIVARA today. It&apos;s completely free to join. Your pocket sanctuary is waiting.
               </p>
               
-              <Button variant="primary" size="lg" className="rounded-full px-12 py-7 text-xl font-bold shadow-[0_0_40px_rgba(88,59,191,0.4)] hover:shadow-[0_0_80px_rgba(88,59,191,0.8)] transition-all duration-500 hover:scale-110">
-                <span className="relative z-10 flex items-center">
-                  Get The App Now
-                  <ArrowRight className="w-6 h-6 ml-3" />
-                </span>
-              </Button>
+              <Link href="/download">
+                <Button variant="primary" size="lg" className="rounded-full px-12 py-7 text-xl font-bold shadow-[0_0_40px_rgba(88,59,191,0.4)] hover:shadow-[0_0_80px_rgba(88,59,191,0.8)] transition-all duration-500 hover:scale-110">
+                  <span className="relative z-10 flex items-center">
+                    Get The App Now
+                    <ArrowRight className="w-6 h-6 ml-3" />
+                  </span>
+                </Button>
+              </Link>
             </div>
           </div>
         </motion.div>

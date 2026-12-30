@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/expert_dashboard_controller.dart';
 import 'package:mental_health_flutter/features/chat/presentation/pages/chat_detail_screen.dart';
@@ -37,19 +40,10 @@ class ExpertDashboardScreen extends ConsumerWidget {
     final isOnline = dashState.status == 'online';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFF8FAFC), // Slate 50
-              Color(0xFFEFF6FF), // Blue 50
-              Color(0xFFFDF4FF), // Fuchsia 50
-            ],
-          ),
-        ),
+      backgroundColor: NivaraColors.background,
+      body: NivaraTexturedBackground(
+        textureAsset: 'assets/images/wellness/bg_soft_waves.jpg',
+        textureOpacity: 0.07,
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,8 +75,21 @@ class ExpertDashboardScreen extends ConsumerWidget {
                       const SizedBox(height: 24),
 
                       // Performance Statistics Grid
-                      _buildStatGrid(dashState),
-                      const SizedBox(height: 28),
+                      _buildStatGrid(dashState).animate().fadeIn(duration: 450.ms).slideY(begin: 0.06, end: 0),
+                      const SizedBox(height: 22),
+
+                      // Clinical Care 3D Photo Banner
+                      NivaraPhotoCard(
+                        imageAsset: 'assets/images/wellness/provider_care.jpg',
+                        badge: 'Verified Specialist',
+                        title: 'Care & Consultations',
+                        subtitle: 'Review your schedule, client roster & go live seamlessly.',
+                        height: 148,
+                        onTap: () {
+                          if (onTabSwitch != null) onTabSwitch!(2);
+                        },
+                      ).animate().fadeIn(delay: 120.ms).scaleXY(begin: 0.97, end: 1.0),
+                      const SizedBox(height: 24),
 
                       // Quick Actions Section
                       Row(
@@ -98,7 +105,7 @@ class ExpertDashboardScreen extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            'Astrotalk Live Portal',
+                            'Live Care Portal',
                             style: GoogleFonts.outfit(
                               color: const Color(0xFF64748B),
                               fontSize: 12,
@@ -940,12 +947,16 @@ class ExpertDashboardScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.outfit(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: const Color(0xFF1E293B),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: const Color(0xFF1E2B33),
+                          ),
                         ),
                       ),
                       if (badgeText != null) ...[

@@ -59,7 +59,7 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
       final response = await ApiService().get('/wellness/summary');
       if (response.statusCode == 200 && response.data != null) {
         final data = response.data['data'] ?? response.data;
-        
+        if (!mounted) return;
         setState(() {
           _streak = data['streak'] ?? 0;
           
@@ -133,11 +133,11 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
       final response = await ApiService().post('/wellness/log', data: payload);
       
       if (response.statusCode == 200 || response.statusCode == 201) {
+        if (!mounted) return;
         setState(() {
           _streak = response.data['data'] != null ? response.data['data']['streak'] ?? _streak : _streak;
         });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Wellness data saved successfully!', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
               backgroundColor: _green,
@@ -145,7 +145,6 @@ class _WellnessTrackingScreenState extends State<WellnessTrackingScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           );
-        }
       } else {
         throw Exception("Failed to save");
       }

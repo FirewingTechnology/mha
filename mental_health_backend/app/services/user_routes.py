@@ -12,8 +12,8 @@ def serialize_user(u: dict, role_hint: str = None):
     user_id = str(u.get("_id"))
 
     # Build full name
-    first_name = u.get("firstName", "").strip()
-    last_name = u.get("lastName", "").strip()
+    first_name = (u.get("firstName") or "").strip()
+    last_name = (u.get("lastName") or "").strip()
     full_name = (first_name + " " + last_name).strip() or u.get("username") or u.get("email")
 
     # Base structure

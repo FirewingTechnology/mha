@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_ui.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import '../../../../core/router/app_router.dart';
 import '../controllers/auth_controller.dart';
 import '../../../../screens/provider/provider_shell.dart';
@@ -13,22 +14,17 @@ class UniversalLoginScreen extends ConsumerStatefulWidget {
   ConsumerState<UniversalLoginScreen> createState() => _UniversalLoginScreenState();
 }
 
-class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
-    with SingleTickerProviderStateMixin {
+class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
-  bool _obscurePassword = true;
   bool _isOtpMode = false;
   bool _otpSent = false;
 
-  late AnimationController _animCtrl;
-  late Animation<double> _fadeAnim;
-
   String _selectedRole = 'user';
 
-  final List<Map<String, String>> _roles = [
+  final List<Map<String, String>> _roles = const [
     {'value': 'user', 'label': 'Patient / Client'},
     {'value': 'psychiatrist', 'label': 'Psychiatrist'},
     {'value': 'counselor', 'label': 'Counselor / Therapist'},
@@ -39,21 +35,10 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _animCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    )..forward();
-    _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
-  }
-
-  @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _otpCtrl.dispose();
-    _animCtrl.dispose();
     super.dispose();
   }
 
@@ -65,14 +50,13 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
       Navigator.of(context).pushReplacementNamed(AppRouter.admin);
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => ProviderShell(role: lowerRole),
-        ),
+        MaterialPageRoute(builder: (_) => ProviderShell(role: lowerRole)),
       );
     }
   }
 
   Future<void> _handleLogin() async {
+    if (ref.read(authControllerProvider).isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     final auth = ref.read(authControllerProvider.notifier);
@@ -86,8 +70,8 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
           setState(() => _otpSent = true);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('OTP sent to your mobile number!'),
-              backgroundColor: AppTheme.successColor,
+              content: Text('OTP sent to your mobile number'),
+              backgroundColor: NivaraColors.success,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -96,22 +80,17 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
         }
         return;
       } else {
-        if (_otpCtrl.text.isEmpty) {
+        if (_otpCtrl.text.trim().isEmpty) {
           _showError('Please enter the OTP');
           return;
         }
         success = await auth.verifyMobileOtp(_emailCtrl.text.trim(), _otpCtrl.text.trim(), _selectedRole);
       }
     } else {
-      success = await auth.login(
-        _emailCtrl.text.trim(),
-        _passwordCtrl.text,
-        _selectedRole,
-      );
+      success = await auth.login(_emailCtrl.text.trim(), _passwordCtrl.text, _selectedRole);
     }
 
     if (!mounted) return;
-
     if (success) {
       _routeAfterLogin(_selectedRole);
     } else {
@@ -120,6 +99,7 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
   }
 
   Future<void> _handleGoogleLogin() async {
+    if (ref.read(authControllerProvider).isLoading) return;
     final auth = ref.read(authControllerProvider.notifier);
     final success = await auth.signInWithGoogle();
     if (!mounted) return;
@@ -130,205 +110,372 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
     }
   }
 
+  Future<void> _showForgotPasswordDialog() async {
+    final resetCtrl = TextEditingController(text: _emailCtrl.text.trim());
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: NivaraColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NivaraRadii.lg)),
+        title: Text('Reset Password', style: NivaraTypography.h2()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter your registered email address and we will send reset instructions.',
+              style: NivaraTypography.bodySmall(),
+            ),
+            const SizedBox(height: 14),
+            NivaraTextField(
+              controller: resetCtrl,
+              label: 'Email Address',
+              prefixIcon: Icons.alternate_email_rounded,
+              keyboardType: TextInputType.emailAddress,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: NivaraTypography.label(color: NivaraColors.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final email = resetCtrl.text.trim();
+              if (email.isEmpty) return;
+              Navigator.pop(ctx);
+              try {
+                await ref.read(authRepositoryProvider).forgotPassword(email);
+              } catch (_) {}
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('If an account exists for that email, reset instructions have been sent.'),
+                  backgroundColor: NivaraColors.primary,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            child: const Text('Send Link'),
+          ),
+        ],
+      ),
+    );
+    resetCtrl.dispose();
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: GoogleFonts.inter(fontSize: 13)),
-        backgroundColor: AppTheme.errorColor,
+        content: Text(message, style: NivaraTypography.bodySmall(color: Colors.white)),
+        backgroundColor: NivaraColors.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NivaraRadii.md)),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authControllerProvider);
-    final isLoading = authState.isLoading;
+    final isLoading = ref.watch(authControllerProvider).isLoading;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF334155)),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              Navigator.of(context).pushReplacementNamed(AppRouter.welcome);
-            }
-          },
-        ),
-      ),
-      body: FadeTransition(
-        opacity: _fadeAnim,
+      backgroundColor: NivaraColors.background,
+      body: NivaraTexturedBackground(
+        textureAsset: 'assets/images/wellness/bg_soft_waves.jpg',
+        textureOpacity: 0.12,
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
+              constraints: const BoxConstraints(maxWidth: 460),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header Branding
-                      Center(
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 64,
-                              height: 64,
-                              padding: const EdgeInsets.all(10),
+                      // Compact top navigation + brand
+                      Row(
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.of(context).pushReplacementNamed(AppRouter.welcome);
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 4),
+                                color: Colors.white.withValues(alpha: 0.8),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: NivaraColors.border),
+                              ),
+                              child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: NivaraColors.textPrimary),
+                            ),
+                          ),
+                          const Spacer(),
+                          const NivaraBrandLogo(height: 28),
+                          const Spacer(),
+                          const SizedBox(width: 34),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      // Compact vibrant welcome banner
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [NivaraColors.primaryDark, NivaraColors.primary, Color(0xFF218C85)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(NivaraRadii.lg),
+                          boxShadow: NivaraShadows.elevated,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Welcome Back',
+                                    style: NivaraTypography.h2(color: Colors.white),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Your calm, private wellness space',
+                                    style: NivaraTypography.caption(color: Colors.white.withValues(alpha: 0.88)),
                                   ),
                                 ],
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                              ),
-                              child: Image.asset(
-                                'assets/images/nivara_logo.png',
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.spa_rounded,
-                                  size: 32,
-                                  color: AppTheme.primaryColor,
-                                ),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Welcome Back',
-                              style: GoogleFonts.outfit(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
+                            Container(
+                              padding: const EdgeInsets.all(9),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Sign in to access your consultations & health records',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                color: const Color(0xFF64748B),
-                              ),
-                              textAlign: TextAlign.center,
+                              child: const Icon(Icons.spa_rounded, color: Colors.white, size: 22),
                             ),
                           ],
                         ),
                       ),
-
-                      const SizedBox(height: 28),
-
-                      // Card Container
+                      const SizedBox(height: 12),
+                      // Compact glass form card
                       Container(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          color: Colors.white.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(NivaraRadii.xl),
+                          border: Border.all(color: NivaraColors.border),
+                          boxShadow: NivaraShadows.card,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Role Selector Dropdown
-                            _buildRoleSelector(),
-                            const SizedBox(height: 16),
-
-                            // Email or Phone Field
-                            _buildEmailField(),
-                            const SizedBox(height: 16),
-
-                            // Password / OTP Field
-                            _buildPasswordField(),
+                            // Segmented Password vs Mobile OTP toggle
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: NivaraColors.secondarySoft,
+                                borderRadius: BorderRadius.circular(NivaraRadii.md),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => setState(() {
+                                        _isOtpMode = false;
+                                        _otpSent = false;
+                                        _otpCtrl.clear();
+                                      }),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: !_isOtpMode ? NivaraColors.primary : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(NivaraRadii.sm),
+                                        ),
+                                        child: Text(
+                                          'Password',
+                                          textAlign: TextAlign.center,
+                                          style: NivaraTypography.caption(
+                                            color: !_isOtpMode ? Colors.white : NivaraColors.primaryDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => setState(() {
+                                        _isOtpMode = true;
+                                        _otpSent = false;
+                                        _otpCtrl.clear();
+                                      }),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: _isOtpMode ? NivaraColors.primary : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(NivaraRadii.sm),
+                                        ),
+                                        child: Text(
+                                          'Mobile OTP',
+                                          textAlign: TextAlign.center,
+                                          style: NivaraTypography.caption(
+                                            color: _isOtpMode ? Colors.white : NivaraColors.primaryDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             const SizedBox(height: 12),
-
-                            // Mode Toggle / Forgot Password Row
-                            _buildForgotPasswordRow(),
-                            const SizedBox(height: 24),
-
-                            // Sign In Button
-                            _buildSignInButton(isLoading),
-                            const SizedBox(height: 20),
-
-                            // Divider
+                            DropdownButtonFormField<String>(
+                              initialValue: _selectedRole,
+                              isDense: true,
+                              decoration: InputDecoration(
+                                labelText: 'Account Role',
+                                labelStyle: NivaraTypography.caption(color: NivaraColors.primaryDark),
+                                filled: true,
+                                fillColor: NivaraColors.background,
+                                prefixIcon: const Icon(Icons.badge_outlined, size: 19, color: NivaraColors.primary),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(NivaraRadii.md),
+                                  borderSide: const BorderSide(color: NivaraColors.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(NivaraRadii.md),
+                                  borderSide: const BorderSide(color: NivaraColors.border),
+                                ),
+                              ),
+                              items: _roles.map((role) {
+                                return DropdownMenuItem<String>(
+                                  value: role['value'],
+                                  child: Text(role['label']!, style: NivaraTypography.bodySmall(color: NivaraColors.textPrimary)),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                if (val != null) setState(() => _selectedRole = val);
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            NivaraTextField(
+                              controller: _emailCtrl,
+                              label: _isOtpMode ? 'Mobile Number' : 'Email or Phone',
+                              hint: _isOtpMode ? 'e.g. 9876543210' : 'name@example.com',
+                              prefixIcon: _isOtpMode ? Icons.phone_android_rounded : Icons.alternate_email_rounded,
+                              keyboardType: _isOtpMode ? TextInputType.phone : TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return _isOtpMode ? 'Mobile number is required' : 'Email or phone is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            if (!_isOtpMode) ...[
+                              const SizedBox(height: 10),
+                              NivaraPasswordField(
+                                controller: _passwordCtrl,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _handleLogin(),
+                                validator: (v) => (v == null || v.isEmpty) ? 'Password is required' : null,
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _showForgotPasswordDialog,
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text('Forgot password?', style: NivaraTypography.caption(color: NivaraColors.primary)),
+                                ),
+                              ),
+                            ] else if (_otpSent) ...[
+                              const SizedBox(height: 10),
+                              NivaraTextField(
+                                controller: _otpCtrl,
+                                label: '6-digit OTP',
+                                hint: 'Enter verification code',
+                                prefixIcon: Icons.password_rounded,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _handleLogin(),
+                                validator: (v) => (v == null || v.trim().isEmpty) ? 'OTP is required' : null,
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            NivaraPrimaryButton(
+                              label: _isOtpMode && !_otpSent ? 'Send Verification OTP' : 'Sign In',
+                              icon: Icons.arrow_forward_rounded,
+                              isLoading: isLoading,
+                              onPressed: _handleLogin,
+                            ),
+                            const SizedBox(height: 12),
                             Row(
                               children: [
-                                const Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                                const Expanded(child: Divider(color: NivaraColors.border)),
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text(
-                                    'or continue with',
-                                    style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF94A3B8)),
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  child: Text('or', style: NivaraTypography.caption()),
                                 ),
-                                const Expanded(child: Divider(color: Color(0xFFE2E8F0))),
+                                const Expanded(child: Divider(color: NivaraColors.border)),
                               ],
                             ),
-
-                            const SizedBox(height: 18),
-
-                            // Google Button
-                            _buildGoogleButton(isLoading),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 44,
+                              child: OutlinedButton(
+                                onPressed: isLoading ? null : _handleGoogleLogin,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: NivaraColors.surface,
+                                  side: const BorderSide(color: NivaraColors.border, width: 1.3),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(NivaraRadii.md),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Image.asset('assets/images/google_logo.png', height: 18),
+                                    const SizedBox(width: 10),
+                                    Text('Continue with Google', style: NivaraTypography.label()),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // Register Options Footer
+                      const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            "Don't have an account? ",
-                            style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B)),
-                          ),
+                          Text("New to NIVARA? ", style: NivaraTypography.bodySmall()),
                           GestureDetector(
                             onTap: () => Navigator.of(context).pushNamed(AppRouter.register),
-                            child: Text(
-                              'Sign Up',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
+                            child: Text('Create Account', style: NivaraTypography.label(color: NivaraColors.primary)),
+                          ),
+                          Text('  •  ', style: NivaraTypography.caption()),
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).pushNamed(AppRouter.registerProfessional),
+                            child: Text('Join as Provider', style: NivaraTypography.label(color: NivaraColors.accent)),
                           ),
                         ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.of(context).pushNamed(AppRouter.registerProfessional),
-                          icon: const Icon(Icons.medical_services_outlined, size: 16, color: Color(0xFF0077B6)),
-                          label: Text(
-                            'Are you a doctor or counselor? Join as Expert',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF0077B6),
-                            ),
-                          ),
-                        ),
                       ),
                     ],
                   ),
@@ -337,206 +484,6 @@ class _UniversalLoginScreenState extends ConsumerState<UniversalLoginScreen>
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildRoleSelector() {
-    return DropdownButtonFormField<String>(
-      value: _selectedRole,
-      decoration: InputDecoration(
-        labelText: 'Account Role',
-        labelStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
-        prefixIcon: const Icon(Icons.person_outline_rounded, size: 20, color: Color(0xFF64748B)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      ),
-      items: _roles.map((role) {
-        return DropdownMenuItem<String>(
-          value: role['value'],
-          child: Text(
-            role['label']!,
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: const Color(0xFF1E293B)),
-          ),
-        );
-      }).toList(),
-      onChanged: (val) {
-        if (val != null) setState(() => _selectedRole = val);
-      },
-    );
-  }
-
-  Widget _buildEmailField() {
-    return TextFormField(
-      controller: _emailCtrl,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: _isOtpMode ? 'Mobile Number' : 'Email Address or Phone',
-        hintText: _isOtpMode ? 'e.g. 9876543210' : 'name@example.com',
-        labelStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
-        prefixIcon: Icon(_isOtpMode ? Icons.phone_android_rounded : Icons.alternate_email_rounded, size: 20, color: const Color(0xFF64748B)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      ),
-      validator: (v) {
-        if (v == null || v.trim().isEmpty) {
-          return _isOtpMode ? 'Mobile number is required' : 'Email or phone is required';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildPasswordField() {
-    if (_isOtpMode && !_otpSent) return const SizedBox.shrink();
-
-    if (_isOtpMode && _otpSent) {
-      return TextFormField(
-        controller: _otpCtrl,
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        onFieldSubmitted: (_) => _handleLogin(),
-        decoration: InputDecoration(
-          labelText: '6-digit OTP',
-          labelStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
-          prefixIcon: const Icon(Icons.password_rounded, size: 20, color: Color(0xFF64748B)),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        ),
-        validator: (v) {
-          if (v == null || v.trim().isEmpty) return 'OTP is required';
-          return null;
-        },
-      );
-    }
-
-    return TextFormField(
-      controller: _passwordCtrl,
-      obscureText: _obscurePassword,
-      textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _handleLogin(),
-      decoration: InputDecoration(
-        labelText: 'Password',
-        labelStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
-        prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFF64748B)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        suffixIcon: IconButton(
-          icon: Icon(
-            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            size: 20,
-            color: const Color(0xFF94A3B8),
-          ),
-          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-        ),
-      ),
-      validator: (v) {
-        if (v == null || v.isEmpty) return 'Password is required';
-        return null;
-      },
-    );
-  }
-
-  Widget _buildForgotPasswordRow() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        TextButton(
-          onPressed: () {
-            setState(() {
-              _isOtpMode = !_isOtpMode;
-              _otpSent = false;
-              _otpCtrl.clear();
-            });
-          },
-          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-          child: Text(
-            _isOtpMode ? 'Use Password instead' : 'Login via Mobile OTP',
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.primaryColor,
-            ),
-          ),
-        ),
-        if (!_isOtpMode)
-          TextButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Password reset instructions sent if email exists.'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: Text(
-              'Forgot password?',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF64748B),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildSignInButton(bool isLoading) {
-    return ElevatedButton(
-      onPressed: isLoading ? null : _handleLogin,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        elevation: 0,
-      ),
-      child: isLoading
-          ? const SizedBox(
-              height: 22,
-              width: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  _isOtpMode && !_otpSent ? 'Send Verification OTP' : 'Sign In',
-                  style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_rounded, size: 18),
-              ],
-            ),
-    );
-  }
-
-  Widget _buildGoogleButton(bool isLoading) {
-    return OutlinedButton(
-      onPressed: isLoading ? null : _handleGoogleLogin,
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        side: const BorderSide(color: Color(0xFFCBD5E1)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        backgroundColor: Colors.white,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.network(
-            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/768px-Google_%22G%22_logo.svg.png',
-            height: 18,
-            errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata_rounded, size: 22, color: Color(0xFF4285F4)),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            'Sign in with Google',
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF334155),
-            ),
-          ),
-        ],
       ),
     );
   }

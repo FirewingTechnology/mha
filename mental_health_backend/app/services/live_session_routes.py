@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Dict, Any, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import asyncio
 
 from bson import ObjectId
@@ -1263,7 +1263,7 @@ async def get_pending_requests_for_expert(
     Ensures guaranteed delivery even if WebSocket connection dropped or on separate server worker.
     """
     expert_id = current_user.get("userId")
-    from datetime import datetime, timezone
+    from datetime import datetime, timezone, timedelta
     now_utc = datetime.now(timezone.utc)
     
     db_u = current_user.get("db_user", {}) or {}

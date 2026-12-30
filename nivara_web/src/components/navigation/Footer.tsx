@@ -35,6 +35,7 @@ export function Footer() {
               <li><Link href="/hospitals" className="hover:text-emerald-400 transition-colors">Hospitals</Link></li>
               <li><Link href="/corporate" className="hover:text-emerald-400 transition-colors">Corporate Wellness</Link></li>
               <li><Link href="/pricing" className="hover:text-emerald-400 transition-colors">Pricing</Link></li>
+              <li><Link href="/download" className="hover:text-emerald-400 transition-colors">Download App</Link></li>
             </ul>
           </div>
 

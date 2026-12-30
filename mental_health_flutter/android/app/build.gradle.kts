@@ -66,6 +66,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
@@ -79,6 +85,15 @@ android {
                         "or android/key.properties outside Git."
                     )
                 }
+            }
+        }
+    }
+
+    if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+        packaging {
+            jniLibs {
+                useLegacyPackaging = true
+                excludes += listOf("**/x86_64/**", "**/x86/**")
             }
         }
     }

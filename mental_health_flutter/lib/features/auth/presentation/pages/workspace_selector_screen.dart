@@ -1,7 +1,8 @@
-﻿import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_ui.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/storage/secure_storage.dart';
 
@@ -11,8 +12,6 @@ class WorkspaceSelectorScreen extends StatelessWidget {
   Future<void> _selectWorkspace(BuildContext context, String workspaceId) async {
     final storage = SecureStorage();
     await storage.setHasSelectedWorkspace(true);
-    // Ideally save the selected workspaceId too
-    
     if (context.mounted) {
       Navigator.of(context).pushReplacementNamed(AppRouter.onboarding);
     }
@@ -21,106 +20,53 @@ class WorkspaceSelectorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 40),
-              Text(
-                'Choose your\nWorkspace',
-                style: GoogleFonts.inter(
-                  color: AppTheme.textPrimary,
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
+      body: NivaraTexturedBackground(
+        textureAsset: 'assets/images/wellness/bg_botanical_texture.jpg',
+        textureOpacity: 0.10,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const NivaraBrandLogo(height: 40)
+                        .animate()
+                        .fadeIn(duration: 400.ms)
+                        .slideX(begin: -0.06, end: 0),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Choose your\nworkspace',
+                      style: NivaraTypography.display(context),
+                    ).animate().fadeIn(delay: 100.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Select how you would like to experience NIVARA today.',
+                      style: NivaraTypography.body(color: NivaraColors.textSecondary),
+                    ).animate().fadeIn(delay: 160.ms),
+                    const SizedBox(height: 24),
+                    NivaraPhotoCard(
+                      imageAsset: 'assets/images/wellness/hero_peace.jpg',
+                      badge: 'For Clients & Patients',
+                      title: 'Personal Wellness',
+                      subtitle: 'Book confidential sessions, track your mood & find daily calm.',
+                      height: 174,
+                      onTap: () => _selectWorkspace(context, 'patient'),
+                    ).animate().fadeIn(delay: 220.ms, duration: 500.ms).slideY(begin: 0.08, end: 0),
+                    const SizedBox(height: 16),
+                    NivaraPhotoCard(
+                      imageAsset: 'assets/images/wellness/provider_care.jpg',
+                      badge: 'For Therapists & Doctors',
+                      title: 'Expert / Provider',
+                      subtitle: 'Manage client care, appointments, live consultations & earnings.',
+                      height: 174,
+                      onTap: () => _selectWorkspace(context, 'provider'),
+                    ).animate().fadeIn(delay: 320.ms, duration: 500.ms).slideY(begin: 0.08, end: 0),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Are you here for personal wellness or as a provider?',
-                style: GoogleFonts.inter(
-                  color: AppTheme.textSecondary,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 48),
-              _buildWorkspaceCard(
-                context,
-                title: 'Personal Wellness',
-                subtitle: 'Find therapy, track mood, and heal.',
-                icon: Icons.spa,
-                color: AppTheme.primaryColor,
-                onTap: () => _selectWorkspace(context, 'patient'),
-              ),
-              const SizedBox(height: 24),
-              _buildWorkspaceCard(
-                context,
-                title: 'Expert / Provider',
-                subtitle: 'Provide therapy, manage clients.',
-                icon: Icons.work,
-                color: AppTheme.secondaryColor,
-                onTap: () => _selectWorkspace(context, 'provider'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWorkspaceCard(BuildContext context, {required String title, required String subtitle, required IconData icon, required Color color, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 36, color: color),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 20, color: AppTheme.textPrimary),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.inter(fontSize: 14, color: AppTheme.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: AppTheme.textSecondary),
-              ],
             ),
           ),
         ),

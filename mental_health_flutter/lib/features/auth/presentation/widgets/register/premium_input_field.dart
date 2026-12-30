@@ -87,9 +87,10 @@ class _PremiumInputFieldState extends State<PremiumInputField> {
               floatingLabelStyle: GoogleFonts.outfit(
                 color: NivaraTheme.healingOrange,
                 fontWeight: FontWeight.w600,
+                fontSize: 13,
               ),
               prefixIcon: Padding(
-                padding: const EdgeInsets.only(left: 6, right: 10, top: 6, bottom: 6),
+                padding: const EdgeInsets.only(left: 8, right: 10, top: 8, bottom: 8),
                 child: Container(
                   width: 40,
                   height: 40,
@@ -108,7 +109,7 @@ class _PremiumInputFieldState extends State<PremiumInputField> {
               ),
               suffixIcon: widget.suffixIcon,
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+              contentPadding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
             ),
           ),
         ),

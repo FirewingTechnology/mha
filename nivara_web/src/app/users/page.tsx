@@ -42,7 +42,9 @@ export default function UsersPage() {
             <Link href="/experts">
               <Button variant="primary" size="lg" className="w-full sm:w-auto px-8">Find an Expert</Button>
             </Link>
-            <Button variant="outline" size="lg" className="w-full sm:w-auto px-8">Download App</Button>
+            <Link href="/download">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto px-8">Download App</Button>
+            </Link>
           </div>
         </div>
       </div>

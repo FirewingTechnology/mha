@@ -8,15 +8,15 @@ type Soundscape = {
   id: string;
   name: string;
   icon: LucideIcon;
-  url: string; // we won't actually fetch audio for this MVP unless the user clicks, and we will mock the audio element or use placeholder URLs
+  url: string;
 };
 
 const soundscapes: Soundscape[] = [
-  { id: "rain", name: "Rain", icon: CloudRain, url: "/sounds/rain.mp3" },
-  { id: "forest", name: "Forest", icon: Trees, url: "/sounds/forest.mp3" },
-  { id: "ocean", name: "Ocean", icon: Droplets, url: "/sounds/ocean.mp3" },
-  { id: "wind", name: "Wind", icon: Wind, url: "/sounds/wind.mp3" },
-  { id: "meditation", name: "Meditation", icon: Focus, url: "/sounds/meditation.mp3" },
+  { id: "rain", name: "Rain", icon: CloudRain, url: "/sounds/rain.ogg" },
+  { id: "forest", name: "Forest", icon: Trees, url: "/sounds/forest.ogg" },
+  { id: "ocean", name: "Ocean", icon: Droplets, url: "/sounds/ocean.ogg" },
+  { id: "wind", name: "Wind", icon: Wind, url: "/sounds/wind.ogg" },
+  { id: "meditation", name: "Meditation", icon: Focus, url: "/sounds/meditation.ogg" },
 ];
 
 export function HealingSoundscape() {
@@ -24,31 +24,52 @@ export function HealingSoundscape() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeSound, setActiveSound] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setMounted(true), 0);
     return () => window.clearTimeout(t);
   }, []);
-  
-  // Ref for audio element (mocking the actual play for now)
-  // removed audioRef to fix ESLint unused var warning
 
   useEffect(() => {
-    // In a real app, this would play the selected audio url.
-    // For this UI demo, we will just manage state.
-    if (isPlaying && activeSound) {
-      // audioRef.current?.play();
-    } else {
-      // audioRef.current?.pause();
-    }
-  }, [isPlaying, activeSound]);
+    const audio = audioRef.current;
+    return () => {
+      if (audio) {
+        audio.pause();
+      }
+    };
+  }, []);
 
-  const togglePlay = (id: string) => {
+  const togglePlay = async (id: string) => {
+    const audio = audioRef.current;
+    const selected = soundscapes.find((s) => s.id === id);
+    if (!audio || !selected) return;
+
     if (activeSound === id) {
-      setIsPlaying(!isPlaying);
-    } else {
-      setActiveSound(id);
+      if (isPlaying) {
+        audio.pause();
+        setIsPlaying(false);
+      } else {
+        try {
+          await audio.play();
+          setIsPlaying(true);
+        } catch {
+          setIsPlaying(false);
+        }
+      }
+      return;
+    }
+
+    audio.pause();
+    audio.src = selected.url;
+    audio.volume = 0.5;
+    audio.currentTime = 0;
+    setActiveSound(id);
+    try {
+      await audio.play();
       setIsPlaying(true);
+    } catch {
+      setIsPlaying(false);
     }
   };
 
@@ -56,6 +77,7 @@ export function HealingSoundscape() {
 
   return (
     <div className="fixed bottom-6 left-6 z-50">
+      <audio ref={audioRef} loop preload="none" />
       <AnimatePresence>
         {isOpen && (
           <motion.div

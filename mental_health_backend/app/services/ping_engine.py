@@ -18,14 +18,15 @@ ROLE_COLLECTION_MAP = {
 }
 
 async def terminate_session(session_id: str, reason: str):
-    """Terminates a session, triggers settlement and socket events."""
+    """Terminates a session atomically, triggers settlement and socket events."""
     query = {"_id": ObjectId(session_id)} if ObjectId.is_valid(session_id) else {"$or": [{"sessionId": session_id}, {"requestId": session_id}]}
+    terminal_statuses = ("completed", "ended", "rejected", "expired", "terminated", "COMPLETED", "TERMINATED", "CANCELLED", "FAILED")
     doc = await db["live_sessions"].find_one(query)
-    if not doc or doc.get("status") in ("completed", "ended", "rejected", "expired", "terminated", "COMPLETED", "TERMINATED", "CANCELLED", "FAILED"):
+    if not doc or doc.get("status") in terminal_statuses:
         return
 
     from app.services.chat_routes import sio, presence
-    # Update session status
+    # Calculate duration & cost before atomically claiming terminal transition
     now = datetime.now(timezone.utc)
     start_time = doc.get("billingStartedAt") or doc.get("acceptedAt") or doc.get("startTime") or now
     if start_time.tzinfo is None:
@@ -36,8 +37,9 @@ async def terminate_session(session_id: str, reason: str):
     rate = float(doc.get("ratePerMinute", 0))
     total_cost = round(duration_min * rate, 2) if doc.get("status") in ("active", "reconnecting") else 0.0
     
-    await db["live_sessions"].update_one(
-        {"_id": doc["_id"]},
+    # Atomically claim termination so concurrent callers cannot double-settle or double-credit
+    claimed = await db["live_sessions"].find_one_and_update(
+        {"_id": doc["_id"], "status": {"$nin": list(terminal_statuses)}},
         {"$set": {
             "status": "completed",
             "terminationReason": reason,
@@ -47,6 +49,8 @@ async def terminate_session(session_id: str, reason: str):
             "totalCost": total_cost,
         }}
     )
+    if not claimed:
+        return
 
     # Free expert and reset status to online
     expert_id = str(doc.get("expertId", ""))

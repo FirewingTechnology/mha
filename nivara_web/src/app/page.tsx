@@ -18,6 +18,8 @@ const WellnessZone = dynamic(
 );
 import { AICompanionPreview } from "@/components/widgets/AICompanionPreview";
 import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+import { APP_DOWNLOAD_CONFIG } from "@/lib/appDownloads";
 import { Sparkles } from "lucide-react";
 
 export default function Home() {
@@ -82,17 +84,37 @@ export default function Home() {
       {/* 8. Enterprise */}
       <EnterpriseSection />
       
-      {/* 9. Download App CTA (Placeholder visual) */}
+      {/* 9. Download App CTA */}
       <section className="py-24 bg-muted/20 border-y border-border/50 text-center">
         <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-foreground">
           Take your sanctuary anywhere.
         </h2>
         <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-          Download the NIVARA app for iOS and Android.
+          Download the NIVARA app for Android today. iOS is coming soon.
         </p>
-        <div className="flex justify-center gap-4">
-          <Button size="lg" className="rounded-full px-8 py-6 text-lg">App Store</Button>
-          <Button size="lg" variant="outline" className="rounded-full px-8 py-6 text-lg">Google Play</Button>
+        <div className="flex flex-wrap justify-center gap-4">
+          <a
+            href={APP_DOWNLOAD_CONFIG.androidApkUrl}
+            download={APP_DOWNLOAD_CONFIG.androidFileName}
+          >
+            <Button size="lg" className="rounded-full px-8 py-6 text-lg">
+              Download Android APK
+            </Button>
+          </a>
+          <Button
+            size="lg"
+            variant="outline"
+            disabled
+            aria-disabled="true"
+            className="rounded-full px-8 py-6 text-lg opacity-75 cursor-not-allowed"
+          >
+            App Store (iOS — Coming Soon)
+          </Button>
+          <Link href="/download">
+            <Button size="lg" variant="ghost" className="rounded-full px-6 py-6 text-base">
+              Download Options
+            </Button>
+          </Link>
         </div>
       </section>
 

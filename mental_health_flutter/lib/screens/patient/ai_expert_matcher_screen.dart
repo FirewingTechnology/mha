@@ -12,6 +12,13 @@ class _AIExpertMatcherScreenState extends State<AIExpertMatcherScreen> {
   final TextEditingController _happenedController = TextEditingController();
   final TextEditingController _worryController = TextEditingController();
 
+  @override
+  void dispose() {
+    _happenedController.dispose();
+    _worryController.dispose();
+    super.dispose();
+  }
+
   final List<Map<String, dynamic>> _matchedExperts = [
     {
       "name": "Dr. Ananya Sharma",

@@ -44,6 +44,11 @@ class PaymentsController extends StateNotifier<PaymentsState> {
   }
 
   Future<void> initiateTopup(double amount) async {
+    if (state.isProcessing) return;
+    if (amount <= 0) {
+      state = state.copyWith(errorMessage: "Please enter a valid recharge amount.");
+      return;
+    }
     final user = _ref.read(authControllerProvider).user;
     if (user == null) {
       state = state.copyWith(errorMessage: "Please sign in to add money.");

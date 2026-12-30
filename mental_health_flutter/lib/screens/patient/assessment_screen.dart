@@ -29,12 +29,14 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     try {
       setState(() => isLoading = true);
       final a = await _assessmentService.getAssessmentDetails(widget.assessmentId);
+      if (!mounted) return;
       setState(() {
         assessment = a;
         isLoading = false;
       });
     } catch (e) {
       debugPrint('Error loading assessment: $e');
+      if (!mounted) return;
       setState(() {
         errorMessage = 'Failed to load assessment: $e';
         isLoading = false;
@@ -78,7 +80,9 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
         );
       }
     } finally {
-      setState(() => isSubmitting = false);
+      if (mounted) {
+        setState(() => isSubmitting = false);
+      }
     }
   }
 
@@ -140,6 +144,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
               TextButton(
                 onPressed: () async {
                   await _saveDraft();
+                  if (!context.mounted) return;
                   Navigator.pop(context, true);
                 },
                 child: Text('Save & Exit'),

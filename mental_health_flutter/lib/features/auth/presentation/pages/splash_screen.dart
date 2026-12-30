@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/nivara_ui.dart';
+import '../../../../core/widgets/nivara_motion.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/controllers/launch_controller.dart';
 import '../../../../screens/provider/provider_shell.dart';
@@ -48,8 +48,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     });
 
     final launchState = ref.watch(launchControllerProvider);
-    String statusText = 'Initializing...';
-    
+    String statusText = 'Preparing your calm space...';
+
     switch (launchState) {
       case LaunchState.networkCheck:
         statusText = 'Checking connectivity...';
@@ -58,10 +58,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         statusText = 'No internet connection';
         break;
       case LaunchState.versionCheck:
-        statusText = 'Checking version...';
+        statusText = 'Checking app version...';
         break;
       case LaunchState.authCheck:
-        statusText = 'Authenticating...';
+        statusText = 'Verifying session...';
         break;
       case LaunchState.preloading:
         statusText = 'Loading your profile...';
@@ -71,67 +71,62 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.primaryColor,
-              const Color(0xFFC04C1F), // Darker primary
-            ],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/images/nivara_logo.png',
-                width: 320,
-                height: 320,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.favorite_rounded,
-                  size: 80,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 40),
-              Text(
-                'Feel Better. Connect. Heal.',
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.9),
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 48),
-              if (launchState == LaunchState.networkError)
-                _buildNetworkError(context)
-              else
-                Column(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        strokeWidth: 2.5,
-                      ),
+      body: NivaraTexturedBackground(
+        textureAsset: 'assets/images/wellness/bg_botanical_texture.jpg',
+        textureOpacity: 0.11,
+        showOrbs: false,
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const NivaraBreathing3DOrb(size: 118),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: NivaraColors.surface.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(NivaraRadii.xl),
+                      border: Border.all(color: NivaraColors.border),
+                      boxShadow: NivaraShadows.elevated,
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      statusText,
-                      style: GoogleFonts.inter(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 12,
-                      ),
+                    child: const NivaraBrandLogo(height: 54),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Feel Heard. Connect. Heal.',
+                    textAlign: TextAlign.center,
+                    style: NivaraTypography.h2(color: NivaraColors.primaryDark),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Confidential mental wellness & specialist care',
+                    textAlign: TextAlign.center,
+                    style: NivaraTypography.bodySmall(),
+                  ),
+                  const SizedBox(height: 40),
+                  if (launchState == LaunchState.networkError)
+                    _buildNetworkError(context)
+                  else
+                    Column(
+                      children: [
+                        const SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(
+                            color: NivaraColors.primary,
+                            strokeWidth: 2.6,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(statusText, style: NivaraTypography.caption()),
+                      ],
                     ),
-                  ],
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -139,22 +134,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Widget _buildNetworkError(BuildContext context) {
-    return Column(
-      children: [
-        const Icon(Icons.wifi_off, color: Colors.white, size: 40),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: () {
-            ref.read(launchControllerProvider.notifier).startLaunchSequence();
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppTheme.primaryColor,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    return NivaraCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          const Icon(Icons.wifi_off_rounded, color: NivaraColors.error, size: 36),
+          const SizedBox(height: 10),
+          Text('No Internet Connection', style: NivaraTypography.h3()),
+          const SizedBox(height: 6),
+          Text(
+            'Please check your network and try again.',
+            textAlign: TextAlign.center,
+            style: NivaraTypography.bodySmall(),
           ),
-          child: const Text('Retry'),
-        ),
-      ],
+          const SizedBox(height: 16),
+          NivaraPrimaryButton(
+            label: 'Retry',
+            onPressed: () {
+              ref.read(launchControllerProvider.notifier).startLaunchSequence();
+            },
+          ),
+        ],
+      ),
     );
   }
 }

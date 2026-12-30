@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { CloudRain, Moon, HeartCrack, Compass, Users, Smile, ArrowRight, Sparkles, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
 
 // A beautifully animated glowing orb background for each card
 const CardSpotlight = ({ mouseX, mouseY, color }: { mouseX: number, mouseY: number, color: string }) => {
@@ -205,14 +206,16 @@ export function ProblemSection() {
           {/* Subtle pulse behind the button */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-brand-accent/20 rounded-full blur-[80px] animate-pulse pointer-events-none" />
           
-          <Button variant="primary" size="lg" className="relative z-10 rounded-full px-12 py-7 text-xl font-bold shadow-[0_0_40px_rgba(88,59,191,0.4)] hover:shadow-[0_0_80px_rgba(88,59,191,0.8)] transition-all duration-500 hover:scale-105 group overflow-hidden">
-            <span className="relative z-10 flex items-center">
-              Download NIVARA Free
-              <ArrowRight className="w-6 h-6 ml-3 group-hover:translate-x-2 transition-transform" />
-            </span>
-            {/* Shimmer effect */}
-            <div className="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-          </Button>
+          <Link href="/download" className="inline-block">
+            <Button variant="primary" size="lg" className="relative z-10 rounded-full px-12 py-7 text-xl font-bold shadow-[0_0_40px_rgba(88,59,191,0.4)] hover:shadow-[0_0_80px_rgba(88,59,191,0.8)] transition-all duration-500 hover:scale-105 group overflow-hidden">
+              <span className="relative z-10 flex items-center">
+                Download NIVARA Free
+                <ArrowRight className="w-6 h-6 ml-3 group-hover:translate-x-2 transition-transform" />
+              </span>
+              {/* Shimmer effect */}
+              <div className="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+            </Button>
+          </Link>
           <motion.p 
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}

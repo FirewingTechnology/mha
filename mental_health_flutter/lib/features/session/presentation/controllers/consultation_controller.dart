@@ -87,15 +87,28 @@ class ConsultationController extends StateNotifier<ConsultationState> {
   Timer? _uiTimer;
   Timer? _pingTimer;
 
-  ConsultationController(this._ref) : super(ConsultationState()) {
+  final bool autoConnect;
+
+  ConsultationController(this._ref, {this.autoConnect = true}) : super(ConsultationState()) {
     _initSocketListeners();
   }
 
   String? _connectedSessionId;
+  final List<MapEntry<String, Function(dynamic)>> _boundSocketListeners = [];
+
+  void _bindSocket(SocketManager sm, String event, Function(dynamic) cb) {
+    _boundSocketListeners.add(MapEntry(event, cb));
+    sm.on(event, cb, autoConnect: autoConnect);
+  }
 
   @override
   void dispose() {
     _stopTimers();
+    final sm = SocketManager();
+    for (final entry in _boundSocketListeners) {
+      sm.off(entry.key, entry.value);
+    }
+    _boundSocketListeners.clear();
     super.dispose();
   }
 
@@ -136,16 +149,16 @@ class ConsultationController extends StateNotifier<ConsultationState> {
       }
     }
 
-    sm.on('consultation_accepted', handleAccepted);
-    sm.on('session.accepted', handleAccepted);
-    sm.on('session_accepted', handleAccepted);
-    sm.on('consultation_started', handleAccepted);
-    sm.on('session.started', handleAccepted);
+    _bindSocket(sm, 'consultation_accepted', handleAccepted);
+    _bindSocket(sm, 'session.accepted', handleAccepted);
+    _bindSocket(sm, 'session_accepted', handleAccepted);
+    _bindSocket(sm, 'consultation_started', handleAccepted);
+    _bindSocket(sm, 'session.started', handleAccepted);
 
     // 2. Handle rejection or expiration
     void handleRejected(dynamic data) {
       if (!mounted) return;
-      _countdownTimer?.cancel();
+      _stopTimers();
       String reason = 'The expert could not accept the request at this time.';
       if (data is Map && data['reason'] != null) {
         reason = data['reason'].toString();
@@ -156,12 +169,12 @@ class ConsultationController extends StateNotifier<ConsultationState> {
       );
     }
 
-    sm.on('consultation_rejected', handleRejected);
-    sm.on('session.rejected', handleRejected);
-    sm.on('session.expired', handleRejected);
+    _bindSocket(sm, 'consultation_rejected', handleRejected);
+    _bindSocket(sm, 'session.rejected', handleRejected);
+    _bindSocket(sm, 'session.expired', handleRejected);
 
     // 3. Server-Authoritative Ticker Synchronization
-    sm.on('consultation_tick', (data) {
+    _bindSocket(sm, 'consultation_tick', (data) {
       if (!mounted || data is! Map) return;
       final tickData = Map<String, dynamic>.from(data);
       final tick = ConsultationTickModel.fromJson(tickData);
@@ -182,7 +195,7 @@ class ConsultationController extends StateNotifier<ConsultationState> {
     });
 
     // 4. Low Balance Warnings
-    sm.on('low_balance_warning', (data) {
+    _bindSocket(sm, 'low_balance_warning', (data) {
       if (!mounted || data is! Map) return;
       final msg = data['message']?.toString() ?? 'Low balance — please recharge to continue.';
       state = state.copyWith(
@@ -191,7 +204,7 @@ class ConsultationController extends StateNotifier<ConsultationState> {
       );
     });
 
-    sm.on('critical_balance_warning', (data) {
+    _bindSocket(sm, 'critical_balance_warning', (data) {
       if (!mounted || data is! Map) return;
       final msg = data['message']?.toString() ?? 'Almost out of balance — add money to prevent disconnection.';
       state = state.copyWith(
@@ -201,7 +214,7 @@ class ConsultationController extends StateNotifier<ConsultationState> {
     });
 
     // 5. Auto Termination on Exhausted Wallet
-    sm.on('consultation_auto_terminated', (data) {
+    _bindSocket(sm, 'consultation_auto_terminated', (data) {
       if (!mounted || data is! Map) return;
       _stopTimers();
       final receiptData = data['receipt'] is Map
@@ -218,19 +231,8 @@ class ConsultationController extends StateNotifier<ConsultationState> {
       _ref.read(walletControllerProvider.notifier).fetchAll();
     });
 
-    // 6. Professional Rejected
-    sm.on('consultation_rejected', (data) {
-      if (!mounted || data is! Map) return;
-      _stopTimers();
-      final reason = data['reason']?.toString() ?? 'Professional is unavailable right now.';
-      state = state.copyWith(
-        status: ConsultationStatus.rejected,
-        errorMessage: reason,
-      );
-    });
-
-    // 7. Session Ended (User / Pro / Admin)
-    sm.on('consultation_ended', (data) {
+    // 6. Session Ended (User / Pro / Admin)
+    _bindSocket(sm, 'consultation_ended', (data) {
       if (!mounted || data is! Map) return;
       _stopTimers();
       final receiptData = data['receipt'] is Map

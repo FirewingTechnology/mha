@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:table_calendar/table_calendar.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/widgets/nivara_ui.dart';
+import '../../core/network/api_client.dart';
 import '../../features/expert_dashboard/presentation/pages/expert_dashboard_screen.dart';
 import '../../features/profile/presentation/pages/profile_screen.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'provider_clients_screen.dart';
 import 'provider_earnings_screen.dart';
-
-const _orange = Color(0xFFFF6B35);
-const _green = Color(0xFF27AE60);
 
 class _NavItem {
   final String label;
@@ -80,21 +80,27 @@ class _ProviderShellState extends State<ProviderShell> {
   }
 
   List<Widget> get _screens => [
-    _homeScreen(),
-    ProviderClientsScreen(role: widget.role),
-    ProviderScheduleScreen(role: widget.role),
-    ProviderEarningsScreen(role: widget.role),
-    const ProfileScreen(),
-  ];
+        _homeScreen(),
+        ProviderClientsScreen(role: widget.role),
+        ProviderScheduleScreen(role: widget.role),
+        ProviderEarningsScreen(role: widget.role),
+        const ProfileScreen(),
+      ];
 
   Widget _homeScreen() {
     switch (widget.role) {
-      case 'psychiatrist': return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));
-      case 'counselor':    return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i));
-      case 'mentor':       return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i)); // Use CounselorHome as generic professional home
-      case 'business_coach': return BusinessCoachHome(onTabSwitch: (i) => setState(() => _idx = i));
-      case 'buddy':        return BuddyHome(onTabSwitch: (i) => setState(() => _idx = i));
-      default:             return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'psychiatrist':
+        return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'counselor':
+        return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'mentor':
+        return CounselorHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'business_coach':
+        return BusinessCoachHome(onTabSwitch: (i) => setState(() => _idx = i));
+      case 'buddy':
+        return BuddyHome(onTabSwitch: (i) => setState(() => _idx = i));
+      default:
+        return PsychiatristHome(onTabSwitch: (i) => setState(() => _idx = i));
     }
   }
 
@@ -104,9 +110,9 @@ class _ProviderShellState extends State<ProviderShell> {
     return Scaffold(
       body: IndexedStack(index: _idx, children: _screens),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, -4))],
+        decoration: const BoxDecoration(
+          color: NivaraColors.surface,
+          border: Border(top: BorderSide(color: NivaraColors.border)),
         ),
         child: SafeArea(
           top: false,
@@ -123,7 +129,7 @@ class _ProviderShellState extends State<ProviderShell> {
 
   Widget _buildNavItem(int i, _NavItem item) {
     final active = _idx == i;
-    final color = widget.role == 'buddy' ? _green : _orange;
+    const color = NivaraColors.primary;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _idx = i),
@@ -133,17 +139,28 @@ class _ProviderShellState extends State<ProviderShell> {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: active ? color.withValues(alpha: 0.12) : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
+                color: active ? NivaraColors.primaryLight : Colors.transparent,
+                borderRadius: BorderRadius.circular(NivaraRadii.pill),
               ),
-              child: Icon(active ? item.activeIcon : item.icon, size: 22, color: active ? color : const Color(0xFF9EA8B8)),
+              child: Icon(
+                active ? item.activeIcon : item.icon,
+                size: 22,
+                color: active ? color : NivaraColors.textMuted,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               item.label,
-              style: GoogleFonts.inter(fontSize: 10, fontWeight: active ? FontWeight.w700 : FontWeight.w400, color: active ? color : const Color(0xFF9EA8B8)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NivaraTypography.caption(
+                color: active ? color : NivaraColors.textMuted,
+              ).copyWith(
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ],
         ),
@@ -152,15 +169,167 @@ class _ProviderShellState extends State<ProviderShell> {
   }
 }
 
-class ProviderScheduleScreen extends StatelessWidget {
+class ProviderScheduleScreen extends StatefulWidget {
   final String role;
   const ProviderScheduleScreen({super.key, required this.role});
 
   @override
+  State<ProviderScheduleScreen> createState() => _ProviderScheduleScreenState();
+}
+
+class _ProviderScheduleScreenState extends State<ProviderScheduleScreen> {
+  DateTime _focusedDay = DateTime.now();
+  DateTime _selectedDay = DateTime.now();
+  CalendarFormat _calendarFormat = CalendarFormat.week;
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _appointments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppointments();
+  }
+
+  Future<void> _loadAppointments() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await ApiClient().dio.get('/appointments');
+      final raw = res.data['data'] ?? res.data['appointments'] ?? res.data;
+      if (raw is List) {
+        _appointments = raw.whereType<Map<String, dynamic>>().toList();
+      } else {
+        _appointments = [];
+      }
+    } catch (e) {
+      _error = 'Unable to load schedule right now.';
+    }
+    if (mounted) {
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Schedule')),
-      body: Center(child: Text('Schedule Screen for $role')),
+      backgroundColor: NivaraColors.background,
+      appBar: AppBar(
+        backgroundColor: NivaraColors.surface,
+        elevation: 0,
+        title: Text('Schedule', style: NivaraTypography.h2()),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: NivaraColors.primary),
+            onPressed: _loadAppointments,
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        color: NivaraColors.primary,
+        onRefresh: _loadAppointments,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            NivaraCard(
+              padding: const EdgeInsets.all(12),
+              child: TableCalendar(
+                firstDay: DateTime.utc(2024, 1, 1),
+                lastDay: DateTime.utc(2030, 12, 31),
+                focusedDay: _focusedDay,
+                calendarFormat: _calendarFormat,
+                selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+                onDaySelected: (selected, focused) {
+                  setState(() {
+                    _selectedDay = selected;
+                    _focusedDay = focused;
+                  });
+                },
+                onFormatChanged: (format) {
+                  setState(() => _calendarFormat = format);
+                },
+                calendarStyle: const CalendarStyle(
+                  selectedDecoration: BoxDecoration(
+                    color: NivaraColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  todayDecoration: BoxDecoration(
+                    color: NivaraColors.primaryLight,
+                    shape: BoxShape.circle,
+                  ),
+                  todayTextStyle: TextStyle(
+                    color: NivaraColors.primaryDark,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                headerStyle: HeaderStyle(
+                  titleTextStyle: NivaraTypography.h3(),
+                  formatButtonTextStyle: NivaraTypography.caption(color: NivaraColors.primary),
+                  formatButtonDecoration: BoxDecoration(
+                    border: Border.all(color: NivaraColors.border),
+                    borderRadius: BorderRadius.circular(NivaraRadii.pill),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            NivaraSectionHeader(
+              title: 'Appointments',
+              subtitle: 'Booked consultations for your ${widget.role.replaceAll('_', ' ')} schedule',
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: NivaraLoadingState(message: 'Loading schedule...'),
+              )
+            else if (_error != null)
+              NivaraErrorState(message: _error!, onRetry: _loadAppointments)
+            else if (_appointments.isEmpty)
+              const NivaraEmptyState(
+                icon: Icons.calendar_today_outlined,
+                title: 'No appointments scheduled',
+                message: 'When clients book a consultation with you, it will appear here.',
+              )
+            else
+              ..._appointments.map((apt) {
+                final clientName = (apt['patientName'] ?? apt['userName'] ?? 'Client').toString();
+                final time = (apt['scheduledTime'] ?? apt['date'] ?? apt['createdAt'] ?? '').toString();
+                final status = (apt['status'] ?? 'scheduled').toString();
+                final mode = (apt['type'] ?? apt['consultationType'] ?? 'video').toString();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: NivaraCard(
+                    child: Row(
+                      children: [
+                        NivaraAvatar(name: clientName, size: 46),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(clientName, style: NivaraTypography.h3()),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${mode.toUpperCase()} • $time',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NivaraTypography.bodySmall(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        NivaraStatusBadge.teal(status.toUpperCase()),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
     );
   }
 }

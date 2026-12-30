@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Smartphone, QrCode, Star, ShieldCheck, Zap } from 'lucide-react';
+import { Smartphone, QrCode, Star, ShieldCheck, Zap, Download, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { APP_DOWNLOAD_CONFIG } from '@/lib/appDownloads';
 
 export default function DownloadPage() {
   return (
@@ -23,23 +24,45 @@ export default function DownloadPage() {
             Download the NIVARA app to access instant mental health support, track your well-being, and connect with experts on the go.
           </p>
           
-          <div className="flex flex-col sm:flex-row gap-6 mb-12">
-            <Button variant="primary" size="lg" className="h-16 px-8 gap-4 bg-white text-black hover:bg-slate-200">
-              <svg viewBox="0 0 384 512" className="w-6 h-6 fill-current"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.3 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.3zM34.4 43.4c2.8-84.4 79.8-115 163.2-115 1.6 68.6-59.1 115.6-163.2 115z" transform="translate(0, 100) scale(0.6)"/></svg>
-              <div className="text-left flex flex-col justify-center leading-tight">
-                <span className="text-[10px] font-semibold text-slate-600">Download on the</span>
-                <span className="text-lg font-bold">App Store</span>
-              </div>
-            </Button>
-            
-            <Button variant="outline" size="lg" className="h-16 px-8 gap-4 border-foreground/20 hover:bg-foreground/5">
-              <svg viewBox="0 0 512 512" className="w-6 h-6 fill-current text-foreground"><path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/></svg>
-              <div className="text-left flex flex-col justify-center leading-tight">
-                <span className="text-[10px] font-semibold text-muted-foreground">GET IT ON</span>
-                <span className="text-lg font-bold text-foreground">Google Play</span>
-              </div>
-            </Button>
+          <div className="flex flex-col sm:flex-row gap-6 mb-6">
+            <a
+              href={APP_DOWNLOAD_CONFIG.androidApkUrl}
+              download={APP_DOWNLOAD_CONFIG.androidFileName}
+              className="inline-flex"
+            >
+              <Button variant="primary" size="lg" className="h-16 px-8 gap-4 shadow-lg">
+                <Download className="w-6 h-6" />
+                <div className="text-left flex flex-col justify-center leading-tight">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider opacity-90">
+                    Direct APK • v{APP_DOWNLOAD_CONFIG.androidVersion} ({APP_DOWNLOAD_CONFIG.androidSizeLabel})
+                  </span>
+                  <span className="text-lg font-bold">Download for Android</span>
+                </div>
+              </Button>
+            </a>
+
+            <div className="relative inline-flex">
+              <Button
+                variant="outline"
+                size="lg"
+                disabled
+                aria-disabled="true"
+                className="h-16 px-8 gap-4 border-foreground/20 opacity-75 cursor-not-allowed"
+              >
+                <svg viewBox="0 0 384 512" className="w-6 h-6 fill-current"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.3 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.3zM34.4 43.4c2.8-84.4 79.8-115 163.2-115 1.6 68.6-59.1 115.6-163.2 115z" transform="translate(0, 100) scale(0.6)"/></svg>
+                <div className="text-left flex flex-col justify-center leading-tight">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-500">
+                    <Clock className="w-3 h-3" /> Coming Soon
+                  </span>
+                  <span className="text-lg font-bold text-foreground">App Store (iOS)</span>
+                </div>
+              </Button>
+            </div>
           </div>
+
+          <p className="text-xs text-muted-foreground mb-10">
+            Android tip: If prompted by your browser or phone, allow &ldquo;Install unknown apps&rdquo; to install the signed NIVARA APK.
+          </p>
 
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">

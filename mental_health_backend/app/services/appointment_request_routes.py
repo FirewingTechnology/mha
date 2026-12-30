@@ -129,14 +129,14 @@ async def get_psychiatrist_availability(
             return error_response(422, "Invalid date format", "ValidationError", ["Expected date YYYY-MM-DD"])
 
         # Fetch availability
-        avail = await psychiatrist_availability_collection.find_one({"doctor_id": doctor_id})
+        avail = await psychiatrist_availability_collection.find_one({"doctor_id": psychiatrist_id})
         if not avail:
             return error_response(404, "Doctor availability not configured", "Not Found", [])
 
         weekday = WEEKDAY_NAMES[day.weekday()]
         day_av = next((d for d in avail.get("availability", []) if d.get("day") == weekday), None)
         if not day_av:
-            return {"doctorId": doctor_id, "date": date, "slots": []}
+            return {"doctorId": psychiatrist_id, "date": date, "slots": []}
 
         # Build candidate slots from availability using given duration
         candidate_slots = []  # list of (start_dt, end_dt)
@@ -165,11 +165,11 @@ async def get_psychiatrist_availability(
         # Filter out slots that conflict with existing appointments
         free_slots = []
         for st_dt, en_dt in candidate_slots:
-            ok, msg, true_end_dt = await _doctor_is_available(doctor_id, st_dt, dur)
+            ok, msg, true_end_dt = await _doctor_is_available(psychiatrist_id, st_dt, dur)
             if not ok:
                 continue
             # Reuse existing conflict checker
-            if await _has_conflict(doctor_id, st_dt, true_end_dt):
+            if await _has_conflict(psychiatrist_id, st_dt, true_end_dt):
                 continue
             free_slots.append({
                 "start": st_dt.strftime("%H:%M"),
@@ -177,7 +177,7 @@ async def get_psychiatrist_availability(
                 "label": f"{st_dt.strftime('%H:%M')}-{en_dt.strftime('%H:%M')}"
             })
 
-        return {"doctorId": doctor_id, "date": date, "durationMinutes": dur, "slots": free_slots}
+        return {"doctorId": psychiatrist_id, "date": date, "durationMinutes": dur, "slots": free_slots}
     except Exception as e:
         return error_response(500, "Unexpected error", str(e), [])
 
@@ -280,7 +280,13 @@ async def decide_appointment(
                 "updatedBy": {"userId": current_user.get("userId"), "role": current_user.get("role")},
             }
 
-        await appointment_request_collection.update_one({"_id": ap["_id"]}, {"$set": upd})
+        res = await appointment_request_collection.find_one_and_update(
+            {"_id": ap["_id"], "status": {"$in": ["PENDING", "pending", None]}},
+            {"$set": upd},
+            return_document=True,
+        )
+        if not res:
+            return error_response(409, "Appointment has already been decided", "Conflict", [])
         ap.update(upd)
         ap["_id"] = str(ap["_id"])
         return {"message": f"Appointment {new_status.lower()}", "details": ap}

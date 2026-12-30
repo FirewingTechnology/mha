@@ -313,10 +313,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    ref.read(paymentsControllerProvider.notifier).initiateTopup(selectedAmount);
-                  },
+                  onPressed: ref.read(paymentsControllerProvider).isProcessing || selectedAmount <= 0
+                      ? null
+                      : () {
+                          Navigator.pop(ctx);
+                          ref.read(paymentsControllerProvider.notifier).initiateTopup(selectedAmount);
+                        },
                   child: Text("Proceed to Pay ₹${selectedAmount.toStringAsFixed(0)}", style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
@@ -324,6 +326,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           ),
         ),
       ),
-    );
+    ).whenComplete(customCtrl.dispose);
   }
 }

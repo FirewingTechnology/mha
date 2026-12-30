@@ -1,72 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'design_tokens.dart';
 
 class AppTheme {
-  static const Color primaryColor = Color(0xFFFF6B35);
-  static const Color secondaryColor = Color(0xFF0077B6);
-  static const Color backgroundLight = Color(0xFFF8F9FA);
-  static const Color textPrimary = Color(0xFF2D3142);
-  static const Color textSecondary = Color(0xFF5A6B7A);
-  static const Color errorColor = Color(0xFFE63946);
-  static const Color successColor = Color(0xFF2A9D8F);
-  static const Color backgroundDark = Color(0xFF1E1E2C);
-  static final List<BoxShadow> cardShadow = [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.05),
-      blurRadius: 10,
-      offset: const Offset(0, 4),
-    ),
-  ];
+  static const Color primaryColor = NivaraColors.primary;
+  static const Color secondaryColor = NivaraColors.secondary;
+  static const Color accentColor = NivaraColors.accent;
+  static const Color backgroundLight = NivaraColors.background;
+  static const Color textPrimary = NivaraColors.textPrimary;
+  static const Color textSecondary = NivaraColors.textSecondary;
+  static const Color errorColor = NivaraColors.error;
+  static const Color successColor = NivaraColors.success;
+  static const Color backgroundDark = NivaraColors.darkBackground;
+
+  static List<BoxShadow> get cardShadow => NivaraShadows.card;
 
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryColor,
-        primary: primaryColor,
-        secondary: secondaryColor,
-        surface: backgroundLight,
-        error: errorColor,
+        seedColor: NivaraColors.primary,
+        primary: NivaraColors.primary,
+        secondary: NivaraColors.secondary,
+        surface: NivaraColors.surface,
+        error: NivaraColors.error,
       ),
-      scaffoldBackgroundColor: backgroundLight,
-      textTheme: GoogleFonts.interTextTheme().copyWith(
-        displayLarge: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold, color: textPrimary),
-        displayMedium: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.bold, color: textPrimary),
-        titleLarge: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w600, color: textPrimary),
-        bodyLarge: GoogleFonts.inter(fontSize: 16, color: textPrimary),
-        bodyMedium: GoogleFonts.inter(fontSize: 14, color: textSecondary),
+      scaffoldBackgroundColor: NivaraColors.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: NivaraColors.background,
+        foregroundColor: NivaraColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        titleTextStyle: NivaraTypography.h2(),
+      ),
+      textTheme: GoogleFonts.dmSansTextTheme().copyWith(
+        displayLarge: GoogleFonts.manrope(fontSize: 30, fontWeight: FontWeight.w800, color: NivaraColors.textPrimary),
+        displayMedium: GoogleFonts.manrope(fontSize: 24, fontWeight: FontWeight.w700, color: NivaraColors.textPrimary),
+        titleLarge: GoogleFonts.manrope(fontSize: 20, fontWeight: FontWeight.w700, color: NivaraColors.textPrimary),
+        titleMedium: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700, color: NivaraColors.textPrimary),
+        bodyLarge: NivaraTypography.body(),
+        bodyMedium: NivaraTypography.bodySmall(),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
+          backgroundColor: NivaraColors.primary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NivaraRadii.md)),
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 24),
+          textStyle: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: NivaraColors.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(NivaraRadii.md),
+          borderSide: const BorderSide(color: NivaraColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(NivaraRadii.md),
+          borderSide: const BorderSide(color: NivaraColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryColor),
+          borderRadius: BorderRadius.circular(NivaraRadii.md),
+          borderSide: const BorderSide(color: NivaraColors.primary, width: 1.8),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: NivaraColors.surface,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(NivaraRadii.lg),
+          side: const BorderSide(color: NivaraColors.border),
+        ),
       ),
+    );
+  }
+
+  static ThemeData get darkTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        brightness: Brightness.dark,
+        seedColor: NivaraColors.primary,
+        primary: NivaraColors.secondary,
+        secondary: NivaraColors.accent,
+        surface: NivaraColors.darkSurface,
+      ),
+      scaffoldBackgroundColor: NivaraColors.darkBackground,
+      textTheme: GoogleFonts.dmSansTextTheme(ThemeData.dark().textTheme),
     );
   }
 }

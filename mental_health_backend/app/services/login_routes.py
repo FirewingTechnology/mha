@@ -541,8 +541,11 @@ async def reset_password(
                 ["Invalid or expired token"]
             )
 
-        # Enforce single use
-        reset_record = await password_resets_collection.find_one({"token": token, "email": email, "isUsed": False})
+        # Enforce atomic single use
+        reset_record = await password_resets_collection.find_one_and_update(
+            {"token": token, "email": email, "isUsed": False},
+            {"$set": {"isUsed": True, "usedAt": datetime.utcnow()}},
+        )
         if not reset_record:
             error_response(
                 status.HTTP_400_BAD_REQUEST,
@@ -633,8 +636,9 @@ async def request_otp(request: Request, otp_req: OTPRequest):
                 [f"No user found for username '{username}' and role '{role}'"]
             )
 
-        # Verify password
-        if not verify_password(password, existing_user["password"]):
+        # Verify password safely (handles passwordless/OAuth accounts)
+        stored_password = existing_user.get("password")
+        if not stored_password or not verify_password(password, stored_password):
             error_response(
                 status.HTTP_401_UNAUTHORIZED,
                 "Incorrect password",
@@ -722,14 +726,17 @@ async def verify_otp(request: Request, otp_verify: OTPVerifyRequest):
         username = otp_verify.username.lower().strip()
         otp = otp_verify.otp.strip()
 
-        # Find OTP record
-        otp_record = await otp_collection.find_one({
-            "username": username,
-            "role": role,
-            "otp": otp,
-            "isUsed": False,
-            "expiresAt": {"$gt": datetime.utcnow()}
-        })
+        # Atomically claim OTP record so concurrent requests cannot reuse it
+        otp_record = await otp_collection.find_one_and_update(
+            {
+                "username": username,
+                "role": role,
+                "otp": otp,
+                "isUsed": False,
+                "expiresAt": {"$gt": datetime.utcnow()}
+            },
+            {"$set": {"isUsed": True}}
+        )
 
         if not otp_record:
             error_response(
@@ -738,12 +745,6 @@ async def verify_otp(request: Request, otp_verify: OTPVerifyRequest):
                 "OTP is incorrect, expired, or already used",
                 ["OTP verification failed"]
             )
-
-        # Mark OTP as used
-        await otp_collection.update_one(
-            {"_id": otp_record["_id"]},
-            {"$set": {"isUsed": True}}
-        )
 
         # Get user data
         role_map = {
@@ -957,12 +958,19 @@ async def verify_mobile_otp(request: Request, otp_verify: MobileOTPVerifyRequest
             await otp_collection.update_one({"_id": otp_record["_id"]}, {"$inc": {"attempts": 1}})
             error_response(status.HTTP_401_UNAUTHORIZED, "Invalid OTP", "OTP does not match", ["OTP mismatch"])
 
-        await otp_collection.update_one({"_id": otp_record["_id"]}, {"$set": {"isUsed": True}})
+        claimed_otp = await otp_collection.find_one_and_update(
+            {"_id": otp_record["_id"], "isUsed": False},
+            {"$set": {"isUsed": True}}
+        )
+        if not claimed_otp:
+            error_response(status.HTTP_401_UNAUTHORIZED, "Invalid or expired OTP", "OTP already used", ["OTP already used"])
 
         # Get user
         role_map = {"psychiatrist": psychiatrist_collection, "counselor": counselor_collection, "user": patient_collection, "admin": admin_collection, "business_coach": business_coach_collection, "buddy": buddy_collection, "mentor": mentor_collection}
         collection = role_map.get(role)
-        existing_user = await collection.find_one({"_id": ObjectId(otp_record["userId"])})
+        existing_user = await collection.find_one({"_id": ObjectId(otp_record["userId"])}) if collection is not None else None
+        if not existing_user:
+            error_response(status.HTTP_404_NOT_FOUND, "User not found", "Account no longer exists", ["User not found"])
 
         role_id_field = {"psychiatrist": "doctorId", "counselor": "counselorId", "user": "patientId", "business_coach": "businessCoachId", "buddy": "buddyId", "mentor": "mentorId"}.get(role)
         role_based_id = existing_user.get(role_id_field)
