@@ -29,6 +29,9 @@ class AuthRepositoryImpl {
     String? experienceYears,
     String? licenseNumber,
     String? shortBio,
+    String? profilePhotoPath,
+    String? governmentIdPath,
+    String? certificatePath,
   }) async {
     final names = fullName.trim().split(' ');
     final firstName = names.isNotEmpty ? names.first : '';
@@ -48,6 +51,12 @@ class AuthRepositoryImpl {
       if (experienceYears != null && experienceYears.isNotEmpty) 'experienceYears': experienceYears,
       if (licenseNumber != null && licenseNumber.isNotEmpty) 'licenseNumber': licenseNumber,
       if (shortBio != null && shortBio.isNotEmpty) 'shortBio': shortBio,
+      if (profilePhotoPath != null && profilePhotoPath.isNotEmpty)
+        'profilePhoto': await MultipartFile.fromFile(profilePhotoPath),
+      if (governmentIdPath != null && governmentIdPath.isNotEmpty)
+        'governmentId': await MultipartFile.fromFile(governmentIdPath),
+      if (certificatePath != null && certificatePath.isNotEmpty)
+        'certificate': await MultipartFile.fromFile(certificatePath),
     });
     
     final res = await _dio.post('/register', data: formData);

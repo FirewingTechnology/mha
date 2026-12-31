@@ -7,7 +7,11 @@ import {
   RefreshCw, 
   CheckCircle, 
   XCircle, 
-  DollarSign
+  DollarSign,
+  Eye,
+  FileText,
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -16,6 +20,7 @@ export default function ProfessionalsHub({ role = 'psychiatrist', title = 'Psych
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [reviewingProf, setReviewingProf] = useState(null);
   const [editingRatesProf, setEditingRatesProf] = useState(null);
   const [newChatRate, setNewChatRate] = useState('');
   const [newCallRate, setNewCallRate] = useState('');
@@ -218,6 +223,15 @@ export default function ProfessionalsHub({ role = 'psychiatrist', title = 'Psych
 
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {/* View Profile & Submitted Docs Button */}
+                        <button
+                          onClick={() => setReviewingProf(p)}
+                          title="View Profile & Submitted Documents"
+                          className="p-1.5 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+
                         {/* Edit Rates Button */}
                         <button
                           onClick={() => {
@@ -234,9 +248,10 @@ export default function ProfessionalsHub({ role = 'psychiatrist', title = 'Psych
 
                         {/* Approve / Reject Button */}
                         <button
-                          onClick={() => approveMutation.mutate({ profId: p.doctorId || p.id, isApproved: !p.isApproved })}
+                          disabled={approveMutation.isPending}
+                          onClick={() => approveMutation.mutate({ profId: p.id || p.doctorId, isApproved: !p.isApproved })}
                           title={p.isApproved ? "Unapprove Professional" : "Approve Professional"}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 disabled:opacity-50 ${
                             p.isApproved
                               ? 'border border-rose-500/20 bg-rose-500/5 text-rose-600 hover:bg-rose-500/10'
                               : 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20'
@@ -278,6 +293,133 @@ export default function ProfessionalsHub({ role = 'psychiatrist', title = 'Psych
           </div>
         )}
       </div>
+
+      {/* Profile & KYC Documents Review Modal */}
+      {reviewingProf && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl text-card-foreground">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+              <div className="flex items-center gap-3">
+                {reviewingProf.profilePhoto ? (
+                  <img
+                    src={reviewingProf.profilePhoto}
+                    alt={reviewingProf.fullName}
+                    className="h-12 w-12 rounded-full object-cover border border-border"
+                  />
+                ) : (
+                  <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-lg">
+                    {(reviewingProf.fullName?.[0] || 'P').toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-lg font-bold">{reviewingProf.fullName}</h3>
+                  <p className="text-xs text-muted-foreground font-mono">
+                    {reviewingProf.email || 'N/A'} {reviewingProf.phoneNumber ? `• ${reviewingProf.phoneNumber}` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setReviewingProf(null)}
+                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="text-muted-foreground">Specialization</div>
+                <div className="font-semibold text-sm mt-0.5">{reviewingProf.specialization || 'General'}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="text-muted-foreground">Qualification & License</div>
+                <div className="font-semibold text-sm mt-0.5">
+                  {reviewingProf.qualification || 'N/A'} {reviewingProf.licenseNumber ? `(${reviewingProf.licenseNumber})` : ''}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="text-muted-foreground">Experience & Languages</div>
+                <div className="font-semibold text-sm mt-0.5">
+                  {reviewingProf.experienceYears || 0} yrs • {Array.isArray(reviewingProf.languages) ? reviewingProf.languages.join(', ') : (reviewingProf.languages || 'English')}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="text-muted-foreground">Consultation Rates</div>
+                <div className="font-semibold text-sm mt-0.5">
+                  Chat ₹{reviewingProf.chatRatePerMin} • Call ₹{reviewingProf.callRatePerMin} • Video ₹{reviewingProf.videoRatePerMin}
+                </div>
+              </div>
+            </div>
+
+            {reviewingProf.shortBio && (
+              <div className="mt-3 p-3 rounded-xl bg-muted/40 border border-border text-xs">
+                <div className="text-muted-foreground mb-1">Bio / About</div>
+                <p className="text-foreground leading-relaxed">{reviewingProf.shortBio}</p>
+              </div>
+            )}
+
+            <div className="mt-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                Submitted KYC Documents
+              </h4>
+              <div className="space-y-2">
+                {[
+                  { label: 'Profile Photo', url: reviewingProf.profilePhoto },
+                  { label: 'Government ID (Aadhaar / PAN / Passport)', url: reviewingProf.governmentIdUrl },
+                  { label: 'Professional Degree / License Certificate', url: reviewingProf.certificateUrl },
+                ].map((doc) => (
+                  <div
+                    key={doc.label}
+                    className="flex items-center justify-between p-3 rounded-xl border border-border bg-background text-xs"
+                  >
+                    <div className="flex items-center gap-2 font-medium">
+                      <FileText className="h-4 w-4 text-primary" />
+                      <span>{doc.label}</span>
+                    </div>
+                    {doc.url ? (
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-semibold hover:bg-primary/20"
+                      >
+                        View Document <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : (
+                      <span className="text-muted-foreground italic">Not submitted</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-3 border-t border-border pt-4">
+              <button
+                onClick={() => setReviewingProf(null)}
+                className="px-4 py-2 rounded-xl border border-input text-xs font-semibold hover:bg-muted"
+              >
+                Close
+              </button>
+              <button
+                disabled={approveMutation.isPending}
+                onClick={() => {
+                  approveMutation.mutate(
+                    { profId: reviewingProf.id || reviewingProf.doctorId, isApproved: !reviewingProf.isApproved },
+                    { onSuccess: () => setReviewingProf(null) }
+                  );
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold shadow-sm ${
+                  reviewingProf.isApproved
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                }`}
+              >
+                {reviewingProf.isApproved ? 'Unapprove Professional' : 'Approve Professional'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Rates Modal */}
       {editingRatesProf && (

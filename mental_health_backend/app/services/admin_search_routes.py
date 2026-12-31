@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Dict, Any, List
 from app.database.mongo import db, patient_collection, appointment_collection, payment_collection, psychiatrist_collection
@@ -17,7 +18,7 @@ async def global_search(q: str, admin: dict = Depends(get_admin)):
     
     try:
         results = []
-        regex_query = {"$regex": q, "$options": "i"}
+        regex_query = {"$regex": re.escape(q), "$options": "i"}
 
         # Search Patients
         patients = await patient_collection.find({

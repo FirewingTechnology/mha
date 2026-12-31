@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com',
+  baseURL: import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : ''),
   timeout: 60000,
 });
 
@@ -20,6 +20,8 @@ API.interceptors.response.use(
       // Token is invalid or expired
       if (error.config && !error.config.url.includes('/login')) {
         localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminRefreshToken');
+        localStorage.removeItem('adminUser');
         window.location.href = '/login';
       }
     }

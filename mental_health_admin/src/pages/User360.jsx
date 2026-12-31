@@ -21,7 +21,8 @@ import { toast } from 'react-toastify';
 import AddWalletBalanceModal from '../components/wallet/AddWalletBalanceModal';
 
 export default function User360() {
-  const { userId } = useParams();
+  const { userId: paramUserId, patientId } = useParams();
+  const userId = paramUserId || patientId;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('overview');

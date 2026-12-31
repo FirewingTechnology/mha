@@ -3,7 +3,7 @@ import ReactECharts from 'echarts-for-react';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { IndianRupee, TrendingDown, AlertCircle } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 
 export default function RevenueAnalytics() {
   const { data, isLoading, error } = useQuery({
@@ -27,7 +27,11 @@ export default function RevenueAnalytics() {
     grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
     xAxis: {
       type: 'category',
-      data: chartData.map(d => format(parseISO(d._id), 'MMM dd')),
+      data: chartData.map(d => {
+        if (!d?._id) return 'Unknown';
+        const parsed = parseISO(String(d._id));
+        return isValid(parsed) ? format(parsed, 'MMM dd') : String(d._id);
+      }),
       axisLine: { lineStyle: { color: '#888' } }
     },
     yAxis: {

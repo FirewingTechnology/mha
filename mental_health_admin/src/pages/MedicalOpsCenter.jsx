@@ -10,7 +10,11 @@ export default function MedicalOpsCenter() {
   const [socketConnected, setSocketConnected] = useState(false);
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, { path: '/socket.io' });
+    const token = localStorage.getItem('adminToken');
+    const socket = io(SOCKET_URL, {
+      path: '/socket.io',
+      auth: token ? { token } : undefined,
+    });
 
     socket.on('connect', () => {
       setSocketConnected(true);

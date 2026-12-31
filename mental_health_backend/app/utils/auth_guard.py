@@ -27,6 +27,15 @@ ROLE_COLLECTIONS = {
     "business_coaches": ("business_coaches", "_id"),
     "admin": ("admin", "_id"),
     "superadmin": ("admin", "_id"),
+    "super_admin": ("admin", "_id"),
+    "finance_manager": ("admin", "_id"),
+    "clinical_lead": ("admin", "_id"),
+    "support_agent": ("admin", "_id"),
+    "operations_admin": ("admin", "_id"),
+    "content_admin": ("admin", "_id"),
+    "compliance_admin": ("admin", "_id"),
+    "finance_admin": ("admin", "_id"),
+    "security_admin": ("admin", "_id"),
     "user": ("patients", "_id"),
     "patient": ("patients", "_id"),
     "patients": ("patients", "_id"),
@@ -63,7 +72,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme), request: Request
         exp = payload.get("exp")
         if not exp or datetime.utcnow().timestamp() > exp:
             # Access token expired, try refresh token
-            refresh_token = request.headers.get("X-Refresh-Token")
+            refresh_token = request.headers.get("X-Refresh-Token") if request is not None else None
             if not refresh_token:
                 raise HTTPException(status_code=401, detail="Token expired and no refresh token provided")
 

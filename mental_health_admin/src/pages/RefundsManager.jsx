@@ -150,7 +150,7 @@ export default function RefundsManager() {
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-destructive font-medium">
+                  <td colSpan={7} className="px-6 py-12 text-center text-destructive font-medium">
                     Failed to load refunds. <button onClick={() => refetch()} className="underline ml-2">Retry</button>
                   </td>
                 </tr>
@@ -199,7 +199,10 @@ export default function RefundsManager() {
 
       {/* Pagination */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Page {page}{data?.totalPages ? ` of ${data.totalPages}` : ''}</span>
+        {(() => {
+          const totalPages = data?.totalPages ?? (data?.pagination?.total ? Math.max(1, Math.ceil(data.pagination.total / (data.pagination.limit || 20))) : null);
+          return <span>Page {page}{totalPages ? ` of ${totalPages}` : ''}</span>;
+        })()}
         <div className="flex items-center gap-2">
           <button
             disabled={page <= 1 || isFetching}

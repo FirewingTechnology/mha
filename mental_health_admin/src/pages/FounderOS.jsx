@@ -135,8 +135,8 @@ const FounderOS = () => {
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
           <h3 className="text-lg font-bold text-slate-800 mb-4">Global Tenant Distribution</h3>
           <div className="space-y-4 mt-8">
-            {metrics.tenantDistribution && metrics.tenantDistribution.length > 0 ? (
-              metrics.tenantDistribution.map((t, i) => (
+            {(metrics.tenantDistribution || metrics.topTenants || []).length > 0 ? (
+              (metrics.tenantDistribution || metrics.topTenants || []).map((t, i) => (
                 <TenantBar key={i} name={t.name} value={t.value} color={t.color || "bg-blue-500"} />
               ))
             ) : (

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import API from '../api/axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { ShieldCheck, History, Lock } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 export default function ComplianceExplorer() {
   const { data: auditLogs, isLoading: isAuditLoading } = useQuery({
@@ -55,7 +55,7 @@ export default function ComplianceExplorer() {
                 <tbody>
                   {auditLogs?.map((log, i) => (
                     <tr key={i} className="border-b transition-colors hover:bg-muted/50">
-                      <td className="p-2 whitespace-nowrap">{format(new Date(log.timestamp), 'MM/dd HH:mm')}</td>
+                      <td className="p-2 whitespace-nowrap">{log.timestamp && isValid(new Date(log.timestamp)) ? format(new Date(log.timestamp), 'MM/dd HH:mm') : 'N/A'}</td>
                       <td className="p-2">{log.adminId || 'System'}</td>
                       <td className="p-2 font-medium">{log.action}</td>
                       <td className="p-2">{log.resourceId}</td>
@@ -88,7 +88,7 @@ export default function ComplianceExplorer() {
                 <tbody>
                   {securityLogs?.map((log, i) => (
                     <tr key={i} className="border-b transition-colors hover:bg-muted/50">
-                      <td className="p-2 whitespace-nowrap">{format(new Date(log.timestamp), 'MM/dd HH:mm')}</td>
+                      <td className="p-2 whitespace-nowrap">{log.timestamp && isValid(new Date(log.timestamp)) ? format(new Date(log.timestamp), 'MM/dd HH:mm') : 'N/A'}</td>
                       <td className="p-2">{log.ipAddress}</td>
                       <td className="p-2 font-medium text-rose-700">{log.eventType}</td>
                     </tr>

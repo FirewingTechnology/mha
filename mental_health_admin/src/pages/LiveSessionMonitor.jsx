@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './../components/ui/card';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 const sessionTypeIcon = (type) => {
@@ -51,7 +51,7 @@ export default function LiveSessionMonitor() {
   const { data: sessionsData, refetch } = useQuery({
     queryKey: ['activeSessions'],
     queryFn: async () => {
-      const res = await API.get('/live_sessions/active');
+      const res = await API.get('/api/live_sessions/active');
       return res.data;
     },
     refetchInterval: 10000,
@@ -71,9 +71,11 @@ export default function LiveSessionMonitor() {
 
   // Socket.IO for real-time updates
   useEffect(() => {
+    const token = localStorage.getItem('adminToken');
     const socket = io(SOCKET_URL, {
       transports: ['websocket'],
       withCredentials: true,
+      auth: token ? { token } : undefined,
     });
 
     socket.on('connect', () => {
@@ -102,7 +104,7 @@ export default function LiveSessionMonitor() {
   const handleForceEnd = async (sessionId) => {
     if (!window.confirm('Force end this session?')) return;
     try {
-      await API.post('/live_sessions/force_end', { sessionId });
+      await API.post('/api/live_sessions/force_end', { sessionId });
       refetch();
     } catch {
       alert('Failed to end session');

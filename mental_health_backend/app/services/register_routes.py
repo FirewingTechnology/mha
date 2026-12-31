@@ -55,6 +55,8 @@ async def register(request: Request,  # ✅ FIXED: Type hint for request paramet
     consultationMode: Optional[str] = Form(None),
     termsAccepted:Optional[bool] = Form(False),
     profilePhoto: Optional[UploadFile] = File(None),
+    governmentId: Optional[UploadFile] = File(None),
+    certificate: Optional[UploadFile] = File(None),
  
 ):
     try:
@@ -190,6 +192,30 @@ async def register(request: Request,  # ✅ FIXED: Type hint for request paramet
                     ["Image upload error"]
                 )
 
+        governmentIdUrl = None
+        if governmentId:
+            try:
+                governmentIdUrl = upload_profile_photo(governmentId.file)
+            except Exception as e:
+                error_response(
+                    status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    "Government ID upload failed",
+                    str(e),
+                    ["Document upload error"]
+                )
+
+        certificateUrl = None
+        if certificate:
+            try:
+                certificateUrl = upload_profile_photo(certificate.file)
+            except Exception as e:
+                error_response(
+                    status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    "Certificate upload failed",
+                    str(e),
+                    ["Document upload error"]
+                )
+
 
         # Generate custom ID
         try:
@@ -240,6 +266,8 @@ async def register(request: Request,  # ✅ FIXED: Type hint for request paramet
             "language": lang,#
             "termsAccepted": termsAccepted,
             "profilePhoto": profilePhotoUrl,
+            "governmentIdUrl": governmentIdUrl,
+            "certificateUrl": certificateUrl,
             "createdBy": {          
                 "role": "default"
             },

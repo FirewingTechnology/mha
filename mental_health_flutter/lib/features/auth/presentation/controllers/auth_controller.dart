@@ -159,6 +159,9 @@ class AuthController extends StateNotifier<AuthState> {
     String? experienceYears,
     String? licenseNumber,
     String? shortBio,
+    String? profilePhotoPath,
+    String? governmentIdPath,
+    String? certificatePath,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -176,6 +179,9 @@ class AuthController extends StateNotifier<AuthState> {
         experienceYears: experienceYears,
         licenseNumber: licenseNumber,
         shortBio: shortBio,
+        profilePhotoPath: profilePhotoPath,
+        governmentIdPath: governmentIdPath,
+        certificatePath: certificatePath,
       );
       await _handleTokenData(tokenData);
       return true;

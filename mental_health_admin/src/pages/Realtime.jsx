@@ -3,7 +3,7 @@ import { io } from 'socket.io-client';
 import { Activity, Users, Headphones, Clock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || 'https://mental-health-backend-5mt2.onrender.com';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
 export default function RealtimeCommandCenter() {
   const [liveUsers, setLiveUsers] = useState(0);
@@ -14,10 +14,12 @@ export default function RealtimeCommandCenter() {
 
   useEffect(() => {
     // Connect to the socket server
+    const token = localStorage.getItem('adminToken');
     const socket = io(SOCKET_URL, {
       transports: ['websocket'],
       autoConnect: true,
-      withCredentials: true
+      withCredentials: true,
+      auth: token ? { token } : undefined,
     });
 
     socket.on('connect', () => {

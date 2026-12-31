@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from bson import ObjectId
 import uuid
+import re
 
 from app.database.mongo import (
     db,
@@ -223,13 +224,14 @@ async def list_users(
                 match_filter["isActive"] = False
 
         if query:
+            safe_q = re.escape(query)
             match_filter["$or"] = [
-                {"firstName": {"$regex": query, "$options": "i"}},
-                {"lastName": {"$regex": query, "$options": "i"}},
-                {"email": {"$regex": query, "$options": "i"}},
-                {"phoneNumber": {"$regex": query, "$options": "i"}},
-                {"patientId": {"$regex": query, "$options": "i"}},
-                {"userId": {"$regex": query, "$options": "i"}},
+                {"firstName": {"$regex": safe_q, "$options": "i"}},
+                {"lastName": {"$regex": safe_q, "$options": "i"}},
+                {"email": {"$regex": safe_q, "$options": "i"}},
+                {"phoneNumber": {"$regex": safe_q, "$options": "i"}},
+                {"patientId": {"$regex": safe_q, "$options": "i"}},
+                {"userId": {"$regex": safe_q, "$options": "i"}},
             ]
 
         skip = (page - 1) * limit
@@ -822,12 +824,13 @@ async def list_professionals_by_role(
                 match_filter["liveStatus"] = "online"
 
         if query:
+            safe_q = re.escape(query)
             match_filter["$or"] = [
-                {"fullName": {"$regex": query, "$options": "i"}},
-                {"firstName": {"$regex": query, "$options": "i"}},
-                {"lastName": {"$regex": query, "$options": "i"}},
-                {"email": {"$regex": query, "$options": "i"}},
-                {"specialization": {"$regex": query, "$options": "i"}},
+                {"fullName": {"$regex": safe_q, "$options": "i"}},
+                {"firstName": {"$regex": safe_q, "$options": "i"}},
+                {"lastName": {"$regex": safe_q, "$options": "i"}},
+                {"email": {"$regex": safe_q, "$options": "i"}},
+                {"specialization": {"$regex": safe_q, "$options": "i"}},
             ]
 
         skip = (page - 1) * limit
@@ -856,8 +859,14 @@ async def list_professionals_by_role(
                 "callRatePerMin": float(p.get("callRatePerMin") or 25.0),
                 "videoRatePerMin": float(p.get("videoRatePerMin") or 35.0),
                 "profilePhoto": p.get("profilePhoto"),
+                "governmentIdUrl": p.get("governmentIdUrl"),
+                "certificateUrl": p.get("certificateUrl"),
                 "licenseNumber": p.get("licenseNumber"),
                 "qualification": p.get("qualification"),
+                "shortBio": p.get("shortBio"),
+                "gender": p.get("gender"),
+                "dateOfBirth": p.get("dateOfBirth").isoformat() if isinstance(p.get("dateOfBirth"), datetime) else str(p.get("dateOfBirth") or ""),
+                "consultationMode": p.get("consultationMode"),
                 "createdAt": p.get("createdAt").isoformat() if isinstance(p.get("createdAt"), datetime) else str(p.get("createdAt") or "")
             })
 
@@ -870,6 +879,20 @@ async def list_professionals_by_role(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def _build_prof_query(prof_id: str) -> list:
+    if ObjectId.is_valid(prof_id):
+        return [{"_id": ObjectId(prof_id)}]
+    return [
+        {"doctorId": prof_id},
+        {"psychiatristId": prof_id},
+        {"counselorId": prof_id},
+        {"mentorId": prof_id},
+        {"buddyId": prof_id},
+        {"businessCoachId": prof_id},
+        {"userId": prof_id},
+    ]
 
 
 @router.put("/professionals/{role}/{prof_id}/approve")
@@ -887,11 +910,13 @@ async def approve_professional(
         is_approved = payload.get("isApproved", True)
         admin_id = str(admin.get("_id") or admin.get("userId") or "admin")
 
-        query_or = [{"_id": ObjectId(prof_id)}] if ObjectId.is_valid(prof_id) else [{"doctorId": prof_id}, {"userId": prof_id}]
+        query_or = _build_prof_query(prof_id)
         res = await col.update_one(
             {"$or": query_or},
             {"$set": {"isApproved": is_approved, "updatedAt": datetime.utcnow()}}
         )
+        if res.matched_count == 0:
+            raise HTTPException(status_code=404, detail=f"Professional '{prof_id}' not found in {role}")
 
         # Shadow Dual-Write to PostgreSQL
         try:
@@ -914,6 +939,8 @@ async def approve_professional(
         })
 
         return {"success": True, "message": f"Professional successfully {'Approved' if is_approved else 'Unapproved'}"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -943,8 +970,10 @@ async def update_professional_rates(
         if video_rate is not None:
             updates["videoRatePerMin"] = float(video_rate)
 
-        query_or = [{"_id": ObjectId(prof_id)}] if ObjectId.is_valid(prof_id) else [{"doctorId": prof_id}, {"userId": prof_id}]
-        await col.update_one({"$or": query_or}, {"$set": updates})
+        query_or = _build_prof_query(prof_id)
+        res = await col.update_one({"$or": query_or}, {"$set": updates})
+        if res.matched_count == 0:
+            raise HTTPException(status_code=404, detail=f"Professional '{prof_id}' not found in {role}")
 
         await audit_logs_collection.insert_one({
             "action": "RATE_CHANGED",
@@ -957,6 +986,8 @@ async def update_professional_rates(
         })
 
         return {"success": True, "message": "Rates successfully updated."}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1242,6 +1273,8 @@ async def update_safety_event_status(
         })
 
         return {"success": True, "message": f"Safety event updated to '{new_status.upper()}'"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

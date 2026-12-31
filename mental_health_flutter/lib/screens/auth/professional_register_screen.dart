@@ -1,8 +1,10 @@
 import 'dart:ui';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/nivara_theme.dart';
 import '../../core/widgets/global_animated_background.dart';
 import '../../features/auth/presentation/controllers/auth_controller.dart';
@@ -42,10 +44,18 @@ class _ProfessionalRegisterScreenState
   final _bioCtrl = TextEditingController();
   final _licCtrl = TextEditingController();
 
-  // Step 3 — KYC (simulated)
-  bool _photoUploaded = false;
-  bool _idUploaded = false;
-  bool _certUploaded = false;
+  // Step 3 — KYC (real file/image paths)
+  String? _photoPath;
+  String? _photoName;
+  String? _idPath;
+  String? _idName;
+  String? _certPath;
+  String? _certName;
+  final ImagePicker _imagePicker = ImagePicker();
+
+  bool get _photoUploaded => _photoPath != null && _photoPath!.isNotEmpty;
+  bool get _idUploaded => _idPath != null && _idPath!.isNotEmpty;
+  bool get _certUploaded => _certPath != null && _certPath!.isNotEmpty;
 
   // ── Expertise categories ──────────────────────────────────────────────────
   static const _categories = [
@@ -136,6 +146,9 @@ class _ProfessionalRegisterScreenState
       experienceYears: _expCtrl.text.trim().isNotEmpty ? _expCtrl.text.trim() : null,
       licenseNumber: _licCtrl.text.trim().isNotEmpty ? _licCtrl.text.trim() : null,
       shortBio: _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
+      profilePhotoPath: _photoPath,
+      governmentIdPath: _idPath,
+      certificatePath: _certPath,
     );
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -618,6 +631,53 @@ class _ProfessionalRegisterScreenState
     );
   }
 
+  Future<void> _pickProfilePhoto() async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (!mounted) return;
+      if (picked == null || picked.path.isEmpty) {
+        return; // User cancelled; do not mark uploaded
+      }
+      setState(() {
+        _photoPath = picked.path;
+        _photoName = picked.name;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _showError('Could not pick photo: $e');
+    }
+  }
+
+  Future<void> _pickDocument(String type) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+      if (!mounted) return;
+      if (result == null || result.files.isEmpty || result.files.single.path == null || result.files.single.path!.isEmpty) {
+        return; // User cancelled; do not mark uploaded
+      }
+      final file = result.files.single;
+      setState(() {
+        if (type == 'id') {
+          _idPath = file.path;
+          _idName = file.name;
+        } else {
+          _certPath = file.path;
+          _certName = file.name;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _showError('Could not pick document: $e');
+    }
+  }
+
   // ── Step 3: KYC Upload ────────────────────────────────────────────────────
   Widget _buildStep3({Key? key}) {
     return Column(
@@ -642,23 +702,23 @@ class _ProfessionalRegisterScreenState
         _kycUploadTile(
           icon: Icons.person_rounded,
           title: 'Profile Photo',
-          subtitle: 'Clear face photo (JPG/PNG)',
+          subtitle: _photoUploaded ? (_photoName ?? 'Photo selected') : 'Clear face photo (JPG/PNG)',
           uploaded: _photoUploaded,
-          onTap: () => setState(() => _photoUploaded = true),
+          onTap: _pickProfilePhoto,
         ).animate().fadeIn(delay: 100.ms),
         _kycUploadTile(
           icon: Icons.credit_card_rounded,
           title: 'Government ID',
-          subtitle: 'Aadhaar / PAN / Passport',
+          subtitle: _idUploaded ? (_idName ?? 'Document selected') : 'Aadhaar / PAN / Passport (PDF/JPG)',
           uploaded: _idUploaded,
-          onTap: () => setState(() => _idUploaded = true),
+          onTap: () => _pickDocument('id'),
         ).animate().fadeIn(delay: 200.ms),
         _kycUploadTile(
           icon: Icons.verified_outlined,
           title: 'Professional Certificate',
-          subtitle: 'Degree or License (PDF/JPG)',
+          subtitle: _certUploaded ? (_certName ?? 'Certificate selected') : 'Degree or License (PDF/JPG)',
           uploaded: _certUploaded,
-          onTap: () => setState(() => _certUploaded = true),
+          onTap: () => _pickDocument('cert'),
         ).animate().fadeIn(delay: 300.ms),
         const SizedBox(height: 20),
         Container(
