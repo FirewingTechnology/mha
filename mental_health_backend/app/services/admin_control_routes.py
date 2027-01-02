@@ -252,7 +252,7 @@ async def list_users(
                 "patientId": u.get("patientId"),
                 "firstName": u.get("firstName") or "",
                 "lastName": u.get("lastName") or "",
-                "fullName": f"{u.get('firstName', '')} {u.get('lastName', '')}".strip() or "User",
+                "fullName": f"{u.get('firstName') or ''} {u.get('lastName') or ''}".strip() or "User",
                 "email": u.get("email"),
                 "phoneNumber": u.get("phoneNumber"),
                 "isActive": u.get("isActive", True),
@@ -380,7 +380,7 @@ async def get_user_360(user_id: str, admin: dict = Depends(get_admin_user_strict
             "userId": uid,
             "firstName": profile.get("firstName") or "",
             "lastName": profile.get("lastName") or "",
-            "fullName": f"{profile.get('firstName', '')} {profile.get('lastName', '')}".strip() or "User",
+            "fullName": f"{profile.get('firstName') or ''} {profile.get('lastName') or ''}".strip() or "User",
             "email": profile.get("email"),
             "phoneNumber": profile.get("phoneNumber"),
             "gender": profile.get("gender"),
@@ -840,7 +840,7 @@ async def list_professionals_by_role(
 
         results = []
         for p in pros:
-            name = p.get("fullName") or f"{p.get('firstName', '')} {p.get('lastName', '')}".strip() or "Professional"
+            name = p.get("fullName") or f"{p.get('firstName') or ''} {p.get('lastName') or ''}".strip() or "Professional"
             results.append({
                 "id": str(p["_id"]),
                 "doctorId": p.get("doctorId") or p.get("psychiatristId") or p.get("counselorId") or str(p["_id"]),

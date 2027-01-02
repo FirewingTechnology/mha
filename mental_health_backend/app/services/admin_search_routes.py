@@ -23,16 +23,20 @@ async def global_search(q: str, admin: dict = Depends(get_admin)):
         # Search Patients
         patients = await patient_collection.find({
             "$or": [{"firstName": regex_query}, {"lastName": regex_query}, {"email": regex_query}, {"mobileNumber": regex_query}]
-        }, {"_id": 0, "userId": 1, "firstName": 1, "lastName": 1, "email": 1}).limit(5).to_list(5)
+        }, {"_id": 1, "userId": 1, "patientId": 1, "firstName": 1, "lastName": 1, "email": 1}).limit(5).to_list(5)
         for p in patients:
-            results.append({"type": "PATIENT", "id": p.get("userId"), "label": f"{p.get('firstName')} {p.get('lastName')} - {p.get('email')}"})
+            pid = str(p.get("patientId") or p.get("userId") or p["_id"])
+            pname = f"{p.get('firstName') or ''} {p.get('lastName') or ''}".strip() or "Patient"
+            results.append({"type": "PATIENT", "id": pid, "label": f"{pname} - {p.get('email') or ''}"})
 
         # Search Professionals
         docs = await psychiatrist_collection.find({
             "$or": [{"firstName": regex_query}, {"lastName": regex_query}, {"email": regex_query}]
-        }, {"_id": 0, "doctorId": 1, "firstName": 1, "lastName": 1}).limit(5).to_list(5)
+        }, {"_id": 1, "doctorId": 1, "psychiatristId": 1, "firstName": 1, "lastName": 1}).limit(5).to_list(5)
         for d in docs:
-            results.append({"type": "PROFESSIONAL", "id": d.get("doctorId"), "label": f"Dr. {d.get('firstName')} {d.get('lastName')}"})
+            did = str(d.get("psychiatristId") or d.get("doctorId") or d["_id"])
+            dname = f"{d.get('firstName') or ''} {d.get('lastName') or ''}".strip() or "Professional"
+            results.append({"type": "PROFESSIONAL", "id": did, "label": f"Dr. {dname}"})
 
         # Search Appointments (by ID)
         appts = await appointment_collection.find({"appointmentId": regex_query}, {"_id": 0, "appointmentId": 1, "patientName": 1}).limit(5).to_list(5)
