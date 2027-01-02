@@ -378,14 +378,15 @@ async def create_wallet_hold(user_id: str, amount: float, reason: str = "Session
     return hold_id
 
 async def release_wallet_hold(hold_id: str, reason: str = "Hold Released"):
-    """Atomically releases the entire hold back to the user."""
+    """Atomically releases an active hold; only refunds wallet balance if debited upfront."""
     hold = await mongo_db["wallet_holds"].find_one_and_update(
         {"holdId": hold_id, "status": "active"},
         {"$set": {"status": "released", "updatedAt": datetime.utcnow()}},
     )
     if not hold:
         return
-    await update_wallet_balance(hold["userId"], hold["amount"], reason=reason, emit_socket_event=True)
+    if hold.get("debitedUpfront") is True and float(hold.get("amount", 0.0)) > 0:
+        await update_wallet_balance(hold["userId"], hold["amount"], reason=reason, emit_socket_event=True)
 
 async def commit_wallet_hold(hold_id: str, actual_cost: float, reason: str = "Session completed"):
     """Atomically commits a hold, reconciling the actual cost versus reserved amount."""
