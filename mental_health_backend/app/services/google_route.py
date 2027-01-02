@@ -7,6 +7,7 @@ import os
 import json
 import logging
 import secrets
+import httpx
 from typing import Optional, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
@@ -554,3 +555,100 @@ async def complete_profile(user_id: str, request: Request, current_user: dict = 
     except Exception as e:
         logger.exception("complete_profile error")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/google")
+async def mobile_google_login(request: Request, payload: dict):
+    """
+    Mobile Google Sign-In: verifies Google idToken from Flutter app,
+    finds or creates user in the requested role collection, and issues JWTs.
+    """
+    id_token = (payload.get("idToken") or "").strip()
+    if not id_token:
+        raise HTTPException(status_code=400, detail="idToken is required")
+
+    role_val = (payload.get("role") or "user").strip().lower()
+    rmap = _role_map()
+    if role_val not in rmap:
+        raise HTTPException(status_code=400, detail=f"Invalid role: {role_val}")
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": id_token},
+        )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid or expired Google ID token")
+
+    token_info = resp.json()
+    expected_client_ids = {
+        cid
+        for cid in [
+            os.getenv("GOOGLE_CLIENT_ID"),
+            os.getenv("GOOGLE_MOBILE_CLIENT_ID"),
+            "118947255561-audqifi0rd475b2tmio01qhr8n5hisrg.apps.googleusercontent.com",
+            "118947255561-avs60302pe8dcdad1qic3n2k09rf7akd.apps.googleusercontent.com",
+        ]
+        if cid
+    }
+    aud = token_info.get("aud")
+    if expected_client_ids and aud not in expected_client_ids:
+        raise HTTPException(status_code=401, detail="Google token audience mismatch")
+
+    email = (token_info.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="Google account email not available")
+
+    collection, prefix, id_field = rmap[role_val]
+    existing = await collection.find_one({"email": email})
+    if existing:
+        user_doc = existing
+        user_id_str = str(existing["_id"])
+    else:
+        user_doc, user_id_str = await _create_user_in_collection(
+            collection=collection,
+            prefix=prefix,
+            id_field=id_field,
+            email=email,
+            name=token_info.get("name") or token_info.get("given_name"),
+            role=role_val,
+            picture=token_info.get("picture"),
+        )
+
+    role_based_id = user_doc.get(id_field)
+    token_payload = {
+        "userId": user_id_str,
+        "email": email,
+        "role": role_val,
+        "roleUserId": role_based_id,
+    }
+    access_token = create_access_token(token_payload)
+    refresh_token = create_refresh_token(token_payload)
+
+    await sessions_collection.insert_one({
+        "userId": user_id_str,
+        "role": role_val,
+        "refreshToken": encrypt_token(refresh_token) if refresh_token else None,
+        "userAgent": request.headers.get("user-agent", "Unknown"),
+        "ipAddress": request.client.host if request.client else "Unknown",
+        "createdAt": datetime.utcnow(),
+        "expiresAt": datetime.utcnow() + timedelta(days=30),
+        "isActive": True,
+    })
+
+    await collection.update_one(
+        {"_id": user_doc["_id"]},
+        {"$set": {"refreshToken": refresh_token, "lastLogin": datetime.utcnow()}},
+    )
+
+    return {
+        "success": True,
+        "message": "Google login successful",
+        "data": {
+            "accessToken": access_token,
+            "refreshToken": refresh_token,
+            "userId": user_id_str,
+            "role": role_val,
+            "roleUserId": role_based_id,
+        },
+    }

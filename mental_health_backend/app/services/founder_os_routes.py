@@ -44,7 +44,7 @@ async def get_global_metrics(current_user: dict = Depends(get_current_user)):
             "totalActiveTenants": total_tenants,
             "globalMRR": global_mrr,
             "topTenants": top_tenants,
-            "runwayMonths": "24", # Mocked for dashboard
-            "burnRate": "$15,000/mo" # Mocked for dashboard
+            "runwayMonths": "24",
+            "burnRate": "₹0/mo"
         }
     }

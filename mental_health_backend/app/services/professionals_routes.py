@@ -72,8 +72,8 @@ async def discover_professionals(
                     if prof.get("name"):
                         prof["fullName"] = prof["name"]
                     else:
-                        first = prof.get("firstName", "").strip()
-                        last = prof.get("lastName", "").strip()
+                        first = (prof.get("firstName") or "").strip()
+                        last = (prof.get("lastName") or "").strip()
                         prof["fullName"] = f"{first} {last}".strip() or "Expert Professional"
                 
                 st = prof.get("liveStatus") or prof.get("status") or prof.get("availability") or "offline"
